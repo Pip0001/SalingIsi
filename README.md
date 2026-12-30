@@ -35,6 +35,14 @@ Keduanya mengikuti syarat prodi dan memakai kuota responden yang sama. Setiap ak
 
 Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi** per pertanyaan pilihan. Untuk skala linear, kamu bisa mengatur nilai awal (0 atau 1), nilai akhir (2–10), dan label kedua ujung skala.
 
+## Poster riset
+
+Di **Riset Saya → Buat Riset** atau **Edit Riset**, buka langkah **Detail** dan pilih **Pilih poster**. Unggah JPG, PNG atau WebP statis hingga 5 MB dan 25 megapiksel. Rasio 16:9 paling pas untuk kartu. Poster vertikal tetap ditampilkan utuh. Periksa pratinjau, lalu terbitkan atau simpan perubahan.
+
+Poster bersifat opsional. Gunakan **Ganti poster** atau **Hapus poster** untuk mengubahnya tanpa membuat versi pertanyaan baru. Poster muncul di Jelajahi, Tersimpan, Riset Saya dan tautan riset. Klik poster di detail riset untuk membuka ukuran penuh. Siapa pun yang memiliki URL gambar bisa membukanya, jadi hindari informasi pribadi.
+
+Setelah memperbarui kode, jalankan `npm ci` untuk memasang Sharp, lalu `npm run build` dan `npm start`. Server membuat tabel PostgreSQL `study_posters` otomatis. Gambar dikonversi menjadi WebP dengan sisi terpanjang hingga 1920 piksel dan gambar kecil hingga 720 piksel. Saat poster diganti atau riset dihapus, server menghapus gambar lama.
+
 ## Memilih responden dan mengedit riset
 
 Di **Riset Saya → Buat Riset → Detail**, centang satu atau beberapa program studi. Mahasiswa yang berasal dari salah satu prodi tersebut dapat mengisi. Pilih **Semua program studi** untuk membuka riset bagi seluruh prodi. Aturan ini berlaku di Jelajahi, tautan sukarela, dan kedua sisi pertukaran.

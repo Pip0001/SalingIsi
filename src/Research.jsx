@@ -1,3 +1,4 @@
+import { Poster, PosterPicker, posterUrl } from './Poster'
 import { accepts, audienceLabel } from '../shared/audience'
 import { ShareLink } from './SharedStudy'
 import { Answer, GoogleImport, QuestionEditor, blank } from './Questions'
@@ -64,6 +65,7 @@ export function Mine() {
       <div className="grid mygrid">
         {visible.map((s) => (
           <article key={s.id} className="card">
+            <Poster study={s} compact />
             <div className="cardtop">
               <Label s={s} />
               <Time s={s} />
@@ -222,6 +224,8 @@ export function Builder({ dialog: { back, id } }) {
     minutes: 5,
     audience: [],
   })
+  const [loadingPoster, setLoadingPoster] = useState(false)
+  const poster = data.posterUpload === undefined ? posterUrl(original?.poster) : data.posterUpload
   const [items, edit] = useState(() => ({
     survey: [blank], app: defaultTest,
     ...(original && { [original.type]: original.questions.map(questionSpec) }),
@@ -237,7 +241,7 @@ export function Builder({ dialog: { back, id } }) {
     u => data.audience !== null && u.id !== me.id && accepts(data.audience, u.program),
   ).length
   function quit() {
-    if (data.title || data.desc || data.task || data.url) ask(true)
+    if (poster || data.title || data.desc || data.task || data.url) ask(true)
     else exit()
   }
   function exit() {
@@ -250,6 +254,7 @@ export function Builder({ dialog: { back, id } }) {
   }
   function submit(e) {
     e.preventDefault()
+    if (loadingPoster) return
     if (step === 1) {
       if (data.audience === null) return say('Pilih program studi responden.', true)
       if (requiredPrograms.some(p => !accepts(data.audience, p)))
@@ -363,6 +368,8 @@ export function Builder({ dialog: { back, id } }) {
                 {...bind('desc')}
               />
             </label>
+            <PosterPicker src={poster} loading={loadingPoster} setLoading={setLoadingPoster}
+              onChange={posterUpload => update({ posterUpload })} />
             {data.type === 'app' && (
               <>
                 <label>
@@ -416,6 +423,7 @@ export function Builder({ dialog: { back, id } }) {
               <Label s={data} />
               <Time s={data} />
             </div>
+            <Poster study={data} src={poster} />
             <h2 className="detailtitle">{data.title}</h2>
             <p>{data.desc}</p>
             {data.type === 'app' && (
@@ -455,7 +463,7 @@ export function Builder({ dialog: { back, id } }) {
               Kembali
             </button>
           )}
-          <button className="primary" type="submit" disabled={busy}>
+          <button className="primary" type="submit" disabled={busy || loadingPoster}>
             {step === 3 ? (
               <>
                 <Send size={16} />

@@ -454,3 +454,34 @@ test('Arsip menjaga hasil dan pertukaran, pengiriman menutup permintaan pembatal
   assert.equal(finished.open, false)
   await act(1, 'delete', deletion(finished))
 })
+
+test('Poster riset aman, tersedia lewat tautan dan bisa diganti tanpa mengubah versi jawaban', async t => {
+  const sharp = (await import('sharp')).default
+  const image = await sharp({ create: { width: 800, height: 1200, channels: 3, background: 'blue' } }).png().toBuffer()
+  const posterUpload = 'data:image/png;base64,' + image.toString('base64')
+  const db = await testStore(t)
+  await db.start('owner', 1)
+  const create = upload => db.act('owner', 'create', { ...study, as: 1, posterUpload: upload })
+  await assert.rejects(create('data:image/png;base64,ZmFrZQ=='), Invalid)
+  await assert.rejects(create('https://example.org/photo.jpg'), Invalid)
+  const first = (await create(posterUpload)).studies[0]
+  assert.ok(first.poster)
+  assert.equal((await db.linkedStudy(first.share_key, null, 'guest')).study.poster, first.poster)
+  assert.equal((await sharp(await db.poster(first.poster, true)).metadata()).height, 720)
+  assert.equal((await sharp(await db.poster(first.poster)).metadata()).format, 'webp')
+  const edit = async (s, upload) => (await db.act('owner', 'edit', {
+    ...study, as: 1, id: s.id, revision: s.revision, posterUpload: upload,
+  })).studies[0]
+  const unchanged = await edit(first)
+  assert.equal(unchanged.poster, first.poster)
+  const replaced = await edit(unchanged, posterUpload)
+  assert.equal(replaced.version, first.version)
+  assert.notEqual(replaced.poster, first.poster)
+  assert.equal(await db.poster(first.poster), undefined)
+  const removed = await edit(replaced, null)
+  assert.equal(removed.poster, undefined)
+  assert.equal(await db.poster(replaced.poster), undefined)
+  const restored = await edit(removed, posterUpload)
+  await db.act('owner', 'delete', { as: 1, ...deletion(restored) })
+  assert.equal(await db.poster(restored.poster), undefined)
+})

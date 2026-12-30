@@ -73,6 +73,17 @@ const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname
     if (path.startsWith('/api/')) {
+      const poster = path.match(/^\/api\/poster\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(\/small)?$/)
+      if (poster && req.method === 'GET') {
+        const image = await store.poster(poster[1], Boolean(poster[2]))
+        if (!image) return json(404, { error: 'Poster tidak ditemukan.' })
+        res.writeHead(200, {
+          'Content-Type': 'image/webp',
+          'Cache-Control': 'private, max-age=300',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+        })
+        return res.end(image)
+      }
       const link = path.match(/^\/api\/isi\/([a-f0-9-]{36})$/)?.[1]
       const auth = path.match(/^\/api\/auth\/(login|logout|register|reset|demo)$/)?.[1]
       const rawToken = req.headers.cookie?.match(/(?:^|; *)si_session=([a-f0-9]{64})(?:;|$)/)?.[1]
@@ -113,11 +124,12 @@ const server = createServer(async (req, res) => {
       ) {
         return json(403, { error: 'Muat ulang halaman dan coba lagi.' })
       }
+      const limit = uid && ['/api/create', '/api/edit'].includes(path) ? 9000000 : 2000000
       let raw = ''
       req.setEncoding('utf8')
       for await (const chunk of req) {
         raw += chunk
-        if (raw.length > 2000000) throw new Invalid('Data terlalu besar.')
+        if (raw.length > limit) throw new Invalid('Data terlalu besar.')
       }
       let body
       try {

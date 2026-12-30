@@ -1,3 +1,4 @@
+import { Poster } from './Poster'
 import { audienceLabel } from '../shared/audience'
 import React, { useState, useEffect } from 'react'
 import { CheckCircle2, Link2, CircleAlert, Heart, ArrowLeftRight } from 'lucide-react'
@@ -148,6 +149,7 @@ export function SharedStudy({ shareKey }) {
             )}
             {mode !== 'volunteer' ? (
               <div className="share-choice">
+                <Poster study={data.study} />
                 <h1>{data.study.title}</h1>
                 <p className="description">{data.study.desc}</p>
                 <small>

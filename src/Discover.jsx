@@ -1,3 +1,4 @@
+import { Poster } from './Poster'
 import { accepts, audienceLabel } from '../shared/audience'
 import React, { useState } from 'react'
 import {
@@ -117,6 +118,7 @@ function ResearchCard({ s }) {
   }
   return (
     <article className="card">
+      <Poster study={s} compact onView={view} />
       <div className="cardtop">
         <Label s={s} />
         <Time s={s} />
@@ -406,6 +408,7 @@ export function StudyDetail({ dialog: { id, selected } }) {
     act('offer', { id, own: o.id }, { after: () => open('offerSent', { peer: s.owner }) })
   return (
     <Modal title="Detail riset">
+      <Poster study={s} />
       <div className="cardtop">
         <Label s={s} />
         <Time s={s} />

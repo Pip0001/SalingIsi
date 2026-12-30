@@ -1,3 +1,4 @@
+import { encodePoster } from './posters.js'
 import { day, settleDeadlines } from './deadlines.js'
 import { selection, accepts, audienceLabel } from '../shared/audience.js'
 import { isDeepStrictEqual } from 'node:util'
@@ -116,6 +117,11 @@ export async function createStore(url, namespace) {
     auth,
     tick,
     getUser: auth.user,
+    poster: async (key, small) => {
+      const [row] = await sql`SELECT ${sql(small ? 'thumbnail' : 'image')} AS bytes
+        FROM study_posters WHERE key=${key}`
+      return row?.bytes
+    },
     state: uid => snapshot(async tx => (await operations(tx)).state(uid)),
     linkedStudy: (key, token, guest) =>
       snapshot(async tx => (await operations(tx)).linked(key, token, guest)),
@@ -310,7 +316,7 @@ async function operations(sql) {
       if (reason) return { reason, title: s.title }
       const { title, desc, type, minutes, task, url, audience, questions } = s
       return {
-        study: { title, desc, type, minutes, task, url, audience, questions, version: s.version },
+        study: { title, desc, poster: s.poster, type, minutes, task, url, audience, questions, version: s.version },
         campus,
         owner: person(s.owner).name + (demo.some(u => u.id === s.owner) ? ' (demo)' : ''),
         account: account || null,
@@ -337,6 +343,19 @@ async function operations(sql) {
     await recordVolunteer(uid, s, swaps, body)
     return { sent: true }
   }
+  async function updatePoster(spec, upload, previous) {
+    if (upload === undefined) {
+      if (previous) spec.poster = previous
+      return
+    }
+    if (upload !== null) {
+      const poster = await encodePoster(upload)
+      check(poster, 'Poster tidak valid. Gunakan JPG, PNG atau WebP maksimal 5 MB dan 25 megapiksel.')
+      await sql`INSERT INTO study_posters ${sql(poster)}`
+      spec.poster = poster.key
+    }
+    if (previous) await sql`DELETE FROM study_posters WHERE key=${previous}`
+  }
   async function change(uid, token, action, body, now = Date.now()) {
     const { studies, swaps } = await read()
     const study = (id) => studies.find((s) => s.id === id)
@@ -352,6 +371,7 @@ async function operations(sql) {
       else await sql`DELETE FROM saved WHERE uid=${uid} AND sid=${s.id}`
     } else if (action === 'create') {
       const spec = validateStudy(body, users)
+      await updatePoster(spec, body.posterUpload)
       await sql`INSERT INTO studies (owner,spec,share_key,created)
         VALUES (${uid},${JSON.stringify(spec)},${randomUUID()},${Date.now()})`
     } else if (action === 'delete') {
@@ -370,6 +390,7 @@ async function operations(sql) {
           await sql`UPDATE swaps SET ${sql(x.sa === s.id ? 'ab' : 'aa')}=NULL WHERE id=${x.id}`
         }
       }
+      if (s.poster) await sql`DELETE FROM study_posters WHERE key=${s.poster}`
       await sql`DELETE FROM saved WHERE sid=${s.id}`
       await sql`DELETE FROM volunteers WHERE sid=${s.id}`
       await sql`DELETE FROM study_forms WHERE sid=${s.id}`
@@ -402,6 +423,7 @@ async function operations(sql) {
             await notify(isA ? x.b : x.a, 'Formulir “' + spec.title + '” diperbarui. Buka ulang sebelum mengisi.')
         }
       }
+      await updatePoster(spec, body.posterUpload, s.poster)
       await sql`UPDATE studies SET spec=${JSON.stringify(spec)} WHERE id=${s.id}`
       await discardInvalidOffers()
     } else if (action === 'pause') {

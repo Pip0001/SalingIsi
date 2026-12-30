@@ -52,3 +52,9 @@ CREATE INDEX IF NOT EXISTS active_deadlines ON swaps(deadline) WHERE status='act
 ALTER TABLE studies
   ADD COLUMN IF NOT EXISTS priority_until bigint NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS priority_left bigint NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS study_posters (
+  key uuid PRIMARY KEY,
+  image bytea NOT NULL,
+  thumbnail bytea NOT NULL
+);
