@@ -3,7 +3,8 @@ import { createServer } from 'node:http'
 import { readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve, extname, sep } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { users } from './seed.js'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { createStore, Invalid } from './store.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -34,6 +35,8 @@ if (!dev && !existsSync(resolve(dist, 'index.html'))) {
 }
 mkdirSync(resolve(root, 'data'), { recursive: true })
 const store = createStore(process.env.DB_PATH || resolve(root, 'data/demo.sqlite'))
+// One short-lived code per account. Only the local dashboard can issue codes.
+const codes = new Map()
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -62,6 +65,7 @@ const server = createServer(async (req, res) => {
       if (remote && !link) return json(403, { error: 'Gunakan tautan riset dari peneliti.' })
       let guest = req.headers.cookie?.match(/(?:^|; *)si_guest=([a-f0-9-]{36})(?:;|$)/)?.[1]
       let token = req.headers.cookie?.match(/(?:^|; *)si_demo=([a-f0-9-]{36})(?:;|$)/)?.[1]
+      if (remote) token = req.headers.cookie?.match(/(?:^|; *)si_link=([a-f0-9-]{36})(?:;|$)/)?.[1]
       if (link && req.method === 'GET') {
         if (!guest) {
           guest = randomUUID()
@@ -70,7 +74,7 @@ const server = createServer(async (req, res) => {
             'si_guest=' + guest + '; Path=/api/isi/; HttpOnly; SameSite=Lax; Max-Age=31536000',
           )
         }
-        return json(200, store.linkedStudy(link, token, guest))
+        return json(200, { ...store.linkedStudy(link, token, guest), remote })
       }
       if (req.method === 'GET' && path === '/api/state') {
         if (!token || !store.getUser(token)) {
@@ -102,6 +106,40 @@ const server = createServer(async (req, res) => {
         body = JSON.parse(raw)
       } catch {
         throw new Invalid('Format data tidak valid.')
+      }
+      if (path === '/api/link-code' && lan && !remote) {
+        const uid = store.getUser(token)
+        if (!uid || body?.as !== uid) throw new Invalid('Muat ulang halaman.')
+        const code = randomBytes(6).toString('hex')
+        codes.set(uid, { code, expires: Date.now() + 300000 })
+        return json(200, { code })
+      }
+      if (link && ['accounts', 'login'].includes(body?.action)) {
+        const info = store.linkedStudy(link, token, guest)
+        if (info.reason || info.account || !guest)
+          throw new Invalid(info.reason || 'Muat ulang halaman.')
+        if (body.action === 'accounts')
+          return json(200, { accounts: remote ? [] : users.map(({ id, name }) => ({ id, name })) })
+        let uid = body.uid
+        if (remote) {
+          uid = [...codes].find(
+            ([, entry]) => entry.code === body.code && entry.expires > Date.now(),
+          )?.[0]
+          if (!uid)
+            throw new Invalid('Kode salah atau kedaluwarsa. Minta kode baru dari pengelola demo.')
+        }
+        if (!Number.isInteger(uid)) throw new Invalid('Pilih akun demo.')
+        token = randomUUID()
+        store.start(token, uid)
+        if (remote) codes.delete(uid)
+        res.setHeader(
+          'Set-Cookie',
+          (remote ? 'si_link=' : 'si_demo=') +
+            token +
+            (remote ? '; Path=/api/isi/' : '; Path=/') +
+            '; HttpOnly; SameSite=Lax; Max-Age=604800',
+        )
+        return json(200, { ...store.linkedStudy(link, token, guest), remote })
       }
       if (link) return json(200, store.submitLinked(link, token, guest, body))
       return json(200, store.act(token, path.slice(5), body))

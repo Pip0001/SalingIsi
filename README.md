@@ -4,7 +4,7 @@ SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan u
 
 ## Dua cara berpartisipasi
 
-| Pilihan di Jelajahi | Kapan digunakan | Kapan peneliti melihat jawaban |
+| Pilihan di Jelajahi atau tautan riset | Kapan digunakan | Kapan peneliti melihat jawaban |
 | --- | --- | --- |
 | **Isi Sukarela** | Kamu ingin membantu tanpa meminta isian balik. | Segera setelah kamu mengirim jawaban. |
 | **Ajak Tukar** | Kamu punya riset sendiri dan ingin saling mengisi dengan pasangan. | Setelah keduanya mengirim jawaban. |
@@ -36,16 +36,30 @@ Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi**
 
 ## Bagikan tautan riset
 
-Setiap riset lama dan baru memiliki tautan unik `?isi=...`. Buka **Riset Saya → Salin tautan** dan kirim ke grup. Penerima langsung membuka formulir tanpa mencari di Jelajahi atau memiliki riset sendiri. Respons masuk sebagai isian sukarela dan dihitung dalam kuota riset. Tautan tetap berlaku selama alamat server dan basis data tetap sama serta riset masih menerima respons.
+Setiap riset lama dan baru memiliki tautan unik `?isi=...`. Buka **Riset Saya → Salin tautan** dan kirim ke grup. Penerima melihat detail riset dan dua pilihan tanpa perlu membuka Jelajahi.
+
+- **Isi Sukarela** membuka formulir tanpa perlu masuk atau punya riset. Jawaban langsung dihitung dalam kuota.
+- **Ajak Tukar** menggunakan akun aktif. Jika belum masuk, pilih akun demo di laptop atau masukkan kode pribadi lewat Wi-Fi. Kamu otomatis kembali ke riset yang sama. Pilih riset aktif milikmu, lalu tekan **Kirim Ajakan**. Masuk saja belum mengirim ajakan.
+
+Daftar pilihan mengikuti kuota, prodi kedua pihak dan riwayat pengisian. Jika belum ada riset yang cocok, kamu tetap bisa memilih **Isi Sukarela**. Setelah peneliti menerima ajakan, lanjutkan pengisian di menu **Pertukaran** masing-masing.
+
+Tautan tetap berlaku selama alamat server dan basis data tetap sama serta riset masih menerima respons.
 
 ### Uji coba lewat Wi-Fi
 
 1. Hubungkan laptop dan perangkat responden ke jaringan tepercaya yang sama. Alamat localhost hanya berlaku di perangkat sendiri.
 2. Hentikan server lama, jalankan `npm run build`, lalu `npm start -- --share-lan` di laptop.
-3. Buka http://127.0.0.1:3000 di laptop dan salin tautan dari Riset Saya. Biarkan server menyala selama pengisian. Mode ini membatasi akses API dari perangkat lain ke formulir yang dibagikan.
+3. Buka http://127.0.0.1:3000 di laptop dan salin tautan dari Riset Saya. Biarkan server menyala selama pengisian. Mode ini membatasi akses API dari perangkat lain ke halaman riset yang dibagikan dan tindakan terkait.
 4. Jika VPN atau adaptor lain aktif, pastikan alamat IP pada tautan sesuai dengan IPv4 Wi-Fi laptop. Di Windows, cek dengan `ipconfig` dan sesuaikan alamat pada tautan bila perlu.
 
-Tamu mengonfirmasi asal kampus dan memilih program studi jika diperlukan. Identitas tamu berdasarkan pernyataan sendiri. Cookie membantu mencegah isian berulang di browser yang sama, tetapi tidak dapat menjamin satu respons per orang di perangkat berbeda.
+### Masuk untuk bertukar melalui Wi-Fi
+
+1. Di laptop server, buka menu profil → **Ganti akun demo** dan pilih akun peserta yang akan mengajukan pertukaran. Contohnya, pilih Nadia untuk bertukar dengan Raka.
+2. Buka **Riset Saya → Buat kode masuk**. Kirim kode ke peserta secara pribadi. Kode berlaku lima menit, hanya bisa digunakan sekali dan digantikan oleh kode baru untuk akun yang sama.
+3. Di perangkat peserta, buka tautan → **Ajak Tukar** → masukkan kode → **Masuk dan lanjutkan**. Pilih riset dan kirim ajakan.
+4. Di laptop server, beralih kembali ke akun pemilik riset untuk menerima ajakan. Gunakan laptop tersebut untuk melanjutkan kedua peran di menu **Pertukaran**. Perangkat Wi-Fi hanya mendapat akses ke alur tautan.
+
+Kode ini untuk simulasi akun demo di jaringan tepercaya. Gunakan data fiktif. Untuk **Isi Sukarela**, tamu mengonfirmasi asal kampus dan memilih program studi jika diperlukan. Identitas tamu berdasarkan pernyataan sendiri. Cookie membantu mencegah isian berulang di browser yang sama, tetapi tidak dapat menjamin satu respons per orang di perangkat berbeda.
 
 Untuk grup di jaringan berbeda, gunakan server yang dapat dijangkau lewat internet. Amankan akses akun dan data sebelum membuka demo ke publik karena demo menyediakan fitur ganti akun.
 
@@ -129,4 +143,3 @@ Demo dimulai sebagai **Raka Pratama**. Buka **Pertukaran**, pilih **Bagas Maulan
 Untuk mencoba jalur sukarela, pilih **Ganti akun demo → Nara Wijaya**. Akun ini belum punya riset pada database baru. Isi salah satu kuesioner, lalu beralih ke akun pemiliknya untuk memeriksa hasil.
 
 Akun, kampus, dan jawaban awal merupakan data fiktif. Pergantian akun belum memakai autentikasi kampus, jadi gunakan demo ini dengan data simulasi.
-

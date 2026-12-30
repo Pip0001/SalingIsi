@@ -284,3 +284,30 @@ test('Tamu dan akun menggunakan validasi sukarela, batas prodi, dan kuota bersam
   assert.throws(() => db.act('user', 'volunteer', { ...data, as: 17, id: s.id }), Invalid)
   assert.equal(db.state(1).studies[0].voluntary, 2)
 })
+
+test('Ajakan lewat tautan terikat pada akun, riset tujuan dan syarat kedua pihak', (t) => {
+  const db = createStore(':memory:')
+  t.after(() => db.close())
+  db.start('a', 1)
+  db.start('b', 2)
+  db.start('empty', 17)
+  const key = db.state(1).studies.find((s) => s.id === 2).share_key
+  const offer = { action: 'offer', own: 1, account: 1, id: 3 }
+  const submit = (token, body) => db.submitLinked(key, token, 'browser', body)
+  assert.throws(() => submit(null, { ...offer, account: null }), Invalid)
+  assert.throws(() => submit('b', offer), Invalid)
+  assert.throws(() => submit('a', { ...offer, own: 2 }), Invalid)
+  assert.deepEqual(db.linkedStudy(key, 'empty', 'browser').offers, [])
+  assert.ok(db.linkedStudy(key, 'a', 'browser').offers.some((s) => s.id === 1))
+  db.act('a', 'pause', { as: 1, id: 1, paused: true })
+  assert.throws(() => submit('a', offer), Invalid)
+  db.act('a', 'pause', { as: 1, id: 1, paused: false })
+  assert.ok(submit('a', offer).offered)
+  assert.throws(() => submit('a', offer), Invalid)
+  assert.match(db.linkedStudy(key, 'a', 'browser').reason, /ajakan/)
+  const x = db.state(2).exchanges[0]
+  assert.equal(x.own, 2)
+  assert.equal(x.theirs, 1)
+  assert.equal(x.status, 'pending')
+  assert.ok(x.incoming)
+})

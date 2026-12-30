@@ -2274,3 +2274,10 @@ textarea:focus,
 .shared-sheet .success .lucide-circle-alert {color:var(--blue)}
 .share-meta {margin-bottom:20px;color:#4a5c78;font-size:13px}
 .share-error {color:#af2543; margin-top:12px}
+.share-choice, .share-choice form, .share-choice label {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.share-choice h1,.share-choice p,.share-choice h3 {margin:0}
+.share-choice h3 {margin-top:12px;font-size:17px}
+.share-choice small {color:#52617a;font-size:13px}
+.share-choice button {min-height:46px}
+.share-choice [role=alert] {color:#ad2436}
+.shared-sheet > .soft {margin-bottom:18px}

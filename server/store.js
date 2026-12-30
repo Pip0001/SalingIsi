@@ -266,6 +266,10 @@ export function createStore(path) {
     const account = token ? getUser(token) : null
     // Guest IDs are negative to keep them separate from campus account IDs.
     const guestRow = guest && db.prepare('SELECT id FROM guests WHERE token=?').get(guest)
+    if (guestRow && hasVolunteered(-guestRow.id, s.id)) {
+      if (body === undefined) return { reason: 'Kamu sudah mengisi riset ini.', title: s.title }
+      throw new Invalid('Kamu sudah mengisi riset ini.')
+    }
     let uid = account || (guestRow ? -guestRow.id : 0)
     if (body === undefined) {
       const reason = blocked(uid, s, swaps)
@@ -277,10 +281,20 @@ export function createStore(path) {
         owner: person(s.owner).name,
         account: account || null,
         name: person(account)?.name,
+        offers: account
+          ? studies
+              .filter((o) => o.owner === account && !blocked(s.owner, o, swaps))
+              .map(({ id, title }) => ({ id, title }))
+          : [],
         programs,
       }
     }
     check(body && body.account === (account || null), 'Akun berubah. Muat ulang formulir.')
+    if (body.action === 'offer') {
+      check(account, 'Masuk terlebih dahulu untuk mengajak tukar.')
+      change(account, token, 'offer', { id: s.id, own: body.own })
+      return { offered: true }
+    }
     if (!account) {
       check(guest && body.campusConfirmed === true, 'Konfirmasi keanggotaan kampus.')
       if (s.audience) check(body.program === s.audience, 'Program studi tidak sesuai.')
@@ -400,7 +414,10 @@ export function createStore(path) {
     state,
     linkedStudy: (key, token, guest) => linked(key, token, guest),
     submitLinked: (key, token, guest, body) => transaction(() => linked(key, token, guest, body)),
-    start: (token) => exec('INSERT INTO sessions VALUES (?,1)', token),
+    start: (token, uid = 1) => {
+      check(person(uid), 'Pilih akun demo yang tersedia.')
+      exec('INSERT INTO sessions VALUES (?,?)', token, uid)
+    },
     act: (token, action, body) =>
       transaction(() => {
         const uid = getUser(token)
