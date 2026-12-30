@@ -261,7 +261,7 @@ function Header() {
   const { campus, me, notices, exchanges, tab, open, go, menu, setMenu, act } = useSite()
   const unread = notices.some((n) => !n.seen)
   const todo = exchanges.filter(
-    (x) => (x.status === 'pending' && x.incoming) || (x.status === 'active' && !x.submitted),
+    (x) => (x.status === 'pending' && x.incoming) || (x.status === 'active' && (!x.submitted || x.cancellation === 'received')),
   ).length
   const ref = useRef(null)
   useEffect(() => {

@@ -11,7 +11,7 @@ import {
   Download,
   MonitorSmartphone,
   Pencil,
-  Pause,
+  Archive,
   Play,
   Plus,
   Send,
@@ -21,20 +21,22 @@ import { useSite, Label, Time, Progress, Modal, Hint, Select, types, date } from
 
 export function Mine() {
   const { myStudies, open, exchanges } = useSite()
+  const [archived, setArchived] = useState(false)
+  const visible = myStudies.filter(s => Boolean(s.paused) === archived)
   function toggle(s) {
     const n = exchanges.filter((x) => x.own === s.id && x.status === 'pending').length
     open('confirm', {
-      title: s.paused ? 'Aktifkan kembali riset?' : 'Jeda riset?',
+      title: s.paused ? 'Aktifkan kembali riset?' : 'Arsipkan riset?',
       danger: !s.paused,
       action: 'pause',
       data: { id: s.id, paused: !s.paused },
-      confirm: s.paused ? 'Aktifkan' : 'Jeda Riset',
+      confirm: s.paused ? 'Aktifkan' : 'Arsipkan',
       text: s.paused
         ? 'Riset akan tersedia lagi selama kuota masih ada.'
-        : 'Riset akan disembunyikan dari Jelajahi. ' +
+        : 'Riset pindah ke Arsip. Hasil tetap tersimpan dan tautan berhenti menerima respons baru. ' +
           (n ? n + ' ajakan yang belum diterima akan dibatalkan. ' : '') +
           'Pertukaran yang sudah aktif tetap bisa diselesaikan.',
-      msg: s.paused ? 'Riset diaktifkan' : 'Riset dijeda',
+      msg: s.paused ? 'Riset diaktifkan' : 'Riset dipindahkan ke Arsip',
     })
   }
   return (
@@ -46,14 +48,21 @@ export function Mine() {
           Buat Riset
         </button>
       </div>
-      {!myStudies.length && (
+      <div className="pills subnav">
+        <button aria-pressed={!archived} onClick={() => setArchived(false)}>Nonarsip</button>
+        <button aria-pressed={archived} onClick={() => setArchived(true)}>
+          Arsip ({myStudies.filter(s => s.paused).length})
+        </button>
+      </div>
+      {archived && !visible.length && <div className="empty">Belum ada riset di arsip.</div>}
+      {!archived && !visible.length && (
         <div className="empty">
-          <h3>Kamu belum punya riset</h3>
+          <h3>Belum ada riset di sini</h3>
           <p>Kamu tetap bisa membantu mahasiswa lain lewat Isi Sukarela di Jelajahi.</p>
         </div>
       )}
       <div className="grid mygrid">
-        {myStudies.map((s) => (
+        {visible.map((s) => (
           <article key={s.id} className="card">
             <div className="cardtop">
               <Label s={s} />
@@ -67,7 +76,7 @@ export function Mine() {
             <div className="between">
               <Progress s={s} />
               <span className={'status ' + (s.paused ? 'cancelled' : 'done')}>
-                {s.paused ? 'Dijeda' : s.open ? 'Aktif' : s.held ? 'Kuota terisi' : 'Selesai'}
+                {s.paused ? 'Diarsipkan' : s.open ? 'Aktif' : s.held ? 'Kuota terisi' : 'Selesai'}
               </span>
             </div>
             <small>
@@ -77,12 +86,12 @@ export function Mine() {
               <button className="secondary" onClick={() => open('create', { id: s.id })}>
                 <Pencil size={16} /> Edit Riset
               </button>
-              <ShareLink study={s} />
+              {!s.paused && <ShareLink study={s} />}
             </div>
             <div className="cardfoot">
               <button className="secondary" onClick={() => toggle(s)}>
-                {s.paused ? <Play size={16} /> : <Pause size={16} />}
-                {s.paused ? 'Aktifkan' : 'Jeda'}
+                {s.paused ? <Play size={16} /> : <Archive size={16} />}
+                {s.paused ? 'Aktifkan' : 'Arsipkan'}
               </button>
               <button className="soft" onClick={() => open('results', { id: s.id })}>
                 <ChartNoAxesColumn size={17} />
@@ -97,9 +106,19 @@ export function Mine() {
 }
 
 export function DeleteStudy({ dialog: { id, snapshot } }) {
-  const { study, exchanges, close, act, busy } = useSite()
+  const { study, exchanges, close, act, busy, go } = useSite()
   const s = study(id)
   const pending = exchanges.filter(x => x.own === id && x.status === 'pending').length
+  if (s.held) return (
+    <Modal title="Riset belum bisa dihapus">
+      <p>“{s.title}” masih memiliki {s.held} pertukaran aktif. Selesaikan pertukaran atau sepakati pembatalan dengan setiap pasangan.</p>
+      {!s.paused && <p>Untuk menghentikan respons baru tanpa kehilangan hasil, pilih Arsipkan di Riset Saya.</p>}
+      <div className="actions">
+        <button className="secondary" autoFocus onClick={close}>Kembali</button>
+        <button className="primary" onClick={() => go('tukar')}>Lihat Pertukaran</button>
+      </div>
+    </Modal>
+  )
   const changed = snapshot !== s.deleteState
   return (
     <Modal title="Hapus riset?" onClose={() => { if (!busy) close() }}>
@@ -107,11 +126,19 @@ export function DeleteStudy({ dialog: { id, snapshot } }) {
         <strong>“{s.title}”</strong>
         <p>Formulir, semua versinya, dan {s.count} respons akan dihapus permanen.
           Tautan yang sudah dibagikan tidak bisa digunakan lagi.</p>
-        {(s.held > 0 || pending > 0) && (
-          <p>{pending} ajakan tertunda dan {s.held} pertukaran aktif akan dibatalkan.
-            Jawaban yang masih terkunci ikut dihapus. Pasangan akan diberi tahu.</p>
-        )}
-        {s.count > 0 && <p>Unduh hasil terlebih dahulu jika kamu masih membutuhkannya.</p>}
+        {pending > 0 && <p>{pending} ajakan tertunda akan dibatalkan. Pasangan akan diberi tahu.</p>}
+        {s.count > 0 && <>
+          <p>Jawaban tidak bisa dipulihkan. Unduh salinan sebelum menghapus.</p>
+          {[s, ...s.archive].map(form => {
+            const results = s.results.filter(r => r.version === form.version)
+            return results.length > 0 && (
+              <button key={form.version} className="secondary"
+                onClick={() => downloadCSV({ ...s, ...form, results })}>
+                <Download size={16} /> Unduh CSV versi {form.version} ({results.length} respons)
+              </button>
+            )
+          })}
+        </>}
         {changed && <p role="alert">Data riset berubah. Tutup dialog dan periksa kembali.</p>}
       </div>
       <div className="actions">
@@ -415,7 +442,7 @@ export function Builder({ dialog: { back, id } }) {
             <Hint>
               {original
                 ? 'Tautan tetap sama. Jika pertanyaan atau tugas berubah, hasil dipisahkan per versi. Ajakan tertunda yang tidak lagi sesuai akan dibatalkan.'
-                : 'Setelah terbit, kamu bisa mengedit atau menjeda riset dari Riset Saya.'}
+                : 'Setelah terbit, kamu bisa mengedit atau mengarsipkan riset dari Riset Saya.'}
             </Hint>
           </div>
         )}

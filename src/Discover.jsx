@@ -374,7 +374,7 @@ export function Filter({ dialog: { f, patch } }) {
   )
 }
 function offerIssue(own, peer, exchanges) {
-  if (own.paused) return 'Riset ini dijeda. Aktifkan kembali di Riset Saya.'
+  if (own.paused) return 'Riset ini diarsipkan. Aktifkan kembali di Riset Saya.'
   if (own.count >= own.target) return 'Target responden riset ini sudah tercapai.'
   if (!own.open) return 'Semua slot tersisa sedang dipakai untuk pertukaran aktif.'
   if (!accepts(own.audience, peer.program)) {
@@ -397,7 +397,7 @@ export function StudyDetail({ dialog: { id, selected } }) {
   const x = exchanges.find(
     (x) => x.theirs === id && ['pending', 'active', 'done'].includes(x.status),
   )
-  const [own, setOwn] = useState(selected ?? myStudies[0]?.id)
+  const [own, setOwn] = useState(selected ?? myStudies.find(s => s.open)?.id ?? myStudies[0]?.id)
   const o = myStudies.find((c) => c.id === own)
   const issue = o && offerIssue(o, peer, exchanges)
   const start = () =>

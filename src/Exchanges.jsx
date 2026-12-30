@@ -17,7 +17,9 @@ import { useSite, Person, Modal, Label, Time, Hint, Empty, types, date } from '.
 const statusText = (x) =>
   ({
     pending: x.incoming ? 'Ajakan masuk' : 'Menunggu konfirmasi',
-    active: x.submitted ? 'Menunggu pasangan' : 'Giliranmu mengisi',
+    active: x.cancellation === 'received' ? 'Tanggapi pembatalan'
+      : x.cancellation === 'sent' ? 'Pembatalan diajukan'
+      : x.submitted ? 'Menunggu pasangan' : 'Giliranmu mengisi',
     rejected: 'Ditolak',
     cancelled: 'Dibatalkan',
     done: 'Selesai',
@@ -94,19 +96,18 @@ export function ExchangeInfo({ dialog: { id } }) {
       { id },
       { after: () => open('exchange', { id }), msg: 'Ajakan diterima. Pertukaran dimulai.' },
     )
-  const stop = (action) =>
-    open('confirm', {
-      action,
-      data: { id },
-      danger: true,
-      title: action === 'reject' ? 'Tolak ajakan?' : 'Batalkan pertukaran?',
-      confirm: action === 'reject' ? 'Ya, tolak' : 'Ya, batalkan',
-      text:
-        x.status === 'active'
-          ? 'Semua jawaban yang masih terkunci pada pertukaran ini akan dihapus. Kedua slot kembali tersedia.'
-          : name + ' akan menerima pemberitahuan dan ajakan ini akan ditutup.',
-      msg: action === 'reject' ? 'Ajakan ditolak' : 'Pertukaran dibatalkan',
-    })
+  const stop = (action) => {
+    const [title, confirm, text, msg] = {
+      reject: ['Tolak ajakan?', 'Ya, tolak', name + ' akan diberi tahu.', 'Ajakan ditolak'],
+      cancel: ['Tarik ajakan?', 'Ya, tarik', name + ' akan diberi tahu.', 'Ajakan ditarik'],
+      requestCancel: ['Ajukan pembatalan?', 'Ajukan pembatalan',
+        'Pertukaran tetap aktif sampai ' + name + ' setuju. Jika disetujui, jawaban terkunci dihapus dan kedua slot dilepas.',
+        'Permintaan pembatalan dikirim'],
+      approveCancel: ['Setujui pembatalan?', 'Ya, batalkan',
+        'Jawaban yang terkunci akan dihapus permanen dan kedua slot dilepas.', 'Pertukaran dibatalkan'],
+    }[action]
+    open('confirm', { action, data: { id }, danger: true, title, confirm, text, msg })
+  }
   return (
     <Modal title="Detail pertukaran">
       <div className="between">
@@ -147,7 +148,7 @@ export function ExchangeInfo({ dialog: { id } }) {
       </div>
       {ongoing(x) && (
         <Hint>
-          Jawaban terkunci sampai kalian berdua selesai. Jika pertukaran dibatalkan, jawaban yang
+          Jawaban terkunci sampai kalian berdua selesai. Jika kalian sepakat membatalkan, jawaban yang
           terkunci akan dihapus.
         </Hint>
       )}
@@ -168,12 +169,22 @@ export function ExchangeInfo({ dialog: { id } }) {
           <ArrowRight size={17} />
         </button>
       )}
-      {ongoing(x) && !(x.incoming && x.status === 'pending') && (
-        <>
-          <button className="link dangerlink" onClick={() => stop('cancel')}>
-            {x.status === 'pending' ? 'Tarik ajakan' : 'Batalkan pertukaran'}
-          </button>
-        </>
+      {x.cancellation && (
+        <p>{x.cancellation === 'received' ? name + ' meminta pembatalan.' : 'Menunggu persetujuan pasangan.'}
+          {' '}Mengirim jawaban akan menutup permintaan pembatalan.</p>
+      )}
+      {x.cancellation === 'received' && (
+        <div className="actions">
+          <button className="secondary" disabled={busy}
+            onClick={() => act('declineCancel', { id }, { msg: 'Pertukaran tetap aktif' })}>Tolak pembatalan</button>
+          <button className="danger" disabled={busy} onClick={() => stop('approveCancel')}>Setujui pembatalan</button>
+        </div>
+      )}
+      {x.status === 'pending' && !x.incoming && (
+        <button className="link dangerlink" onClick={() => stop('cancel')}>Tarik ajakan</button>
+      )}
+      {x.status === 'active' && !x.cancellation && (
+        <button className="link dangerlink" onClick={() => stop('requestCancel')}>Ajukan pembatalan</button>
       )}
       {x.status === 'done' && (
         <button className="primary block" onClick={() => open('results', { id: own.id })}>

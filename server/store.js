@@ -132,7 +132,7 @@ async function operations(sql) {
   function deletionState(s, swaps) {
     const open = swaps.filter(x => (x.sa === s.id || x.sb === s.id) &&
       ['pending', 'active'].includes(x.status))
-    return JSON.stringify([s.revision, s.count,
+    return JSON.stringify([s.revision, s.paused, s.count,
       open.map(x => [x.id, x.status, !!x.aa, !!x.ab])])
   }
 
@@ -161,6 +161,7 @@ async function operations(sql) {
       return {
         id: x.id,
         status: x.status,
+        cancellation: x.cancel_by == null ? null : x.cancel_by === uid ? 'sent' : 'received',
         incoming,
         updated: x.updated,
         peer: incoming ? x.a : x.b,
@@ -245,7 +246,7 @@ async function operations(sql) {
     if (s.owner === uid)
       return 'Kamu adalah pemilik riset ini. Bagikan tautan kepada mahasiswa lain.'
     if (hasVolunteered(uid, s.id)) return 'Kamu sudah mengisi riset ini.'
-    if (s.paused) return 'Peneliti sedang menjeda riset ini.'
+    if (s.paused) return 'Riset ini sedang diarsipkan.'
     if (!s.open) return 'Semua slot responden sudah terisi.'
     if (uid > 0 && !accepts(s.audience, person(uid).program))
       return 'Riset ini khusus mahasiswa ' + audienceLabel(s.audience) + '.'
@@ -332,10 +333,11 @@ async function operations(sql) {
         VALUES (${uid},${JSON.stringify(spec)},${randomUUID()},${Date.now()})`
     } else if (action === 'delete') {
       check(s && s.owner === uid, 'Hanya pemilik yang bisa menghapus riset ini.')
+      check(!s.held, 'Masih ada pertukaran aktif. Selesaikan atau sepakati pembatalan bersama pasangan.')
       check(body.confirmed === true && body.deleteState === deletionState(s, swaps),
         'Data riset berubah. Tutup dialog dan periksa kembali sebelum menghapus.')
       for (const x of swaps.filter(x => x.sa === s.id || x.sb === s.id)) {
-        if (x.status === 'pending' || x.status === 'active') {
+        if (x.status === 'pending') {
           await sql`UPDATE swaps SET status='cancelled', aa=NULL, ab=NULL, updated=${Date.now()}
             WHERE id=${x.id}`
           await notify(x.a === uid ? x.b : x.a,
@@ -380,7 +382,7 @@ async function operations(sql) {
       await sql`UPDATE studies SET spec=${JSON.stringify(spec)} WHERE id=${s.id}`
       await discardInvalidOffers()
     } else if (action === 'pause') {
-      check(s && s.owner === uid)
+      check(s && s.owner === uid && typeof body.paused === 'boolean')
       await sql`UPDATE studies SET paused=${body.paused ? 1 : 0} WHERE id=${s.id}`
       await discardInvalidOffers()
     } else if (action === 'volunteer') {
@@ -429,12 +431,23 @@ async function operations(sql) {
           await send('menolak ajakan tukarmu.')
         }
       } else if (action === 'cancel') {
-        check(
-          (isA && x.status === 'pending') || x.status === 'active',
-          'Pertukaran ini sudah ditutup.',
-        )
-        await sql`UPDATE swaps SET status='cancelled',aa=NULL,ab=NULL,updated=${now} WHERE id=${x.id}`
-        await send('membatalkan pertukaran. Jawaban yang masih terkunci dihapus.')
+        check(isA && x.status === 'pending', 'Hanya ajakan tertunda yang bisa ditarik.')
+        await sql`UPDATE swaps SET status='cancelled',updated=${now} WHERE id=${x.id}`
+        await send('menarik ajakan tukar.')
+      } else if (action === 'requestCancel') {
+        check(x.status === 'active' && !x.cancel_by, 'Permintaan tidak tersedia.')
+        await sql`UPDATE swaps SET cancel_by=${uid},updated=${now} WHERE id=${x.id}`
+        await send('meminta pembatalan pertukaran. Buka Pertukaran untuk menanggapi.')
+      } else if (action === 'approveCancel' || action === 'declineCancel') {
+        check(x.status === 'active' && x.cancel_by === other, 'Permintaan pembatalan tidak tersedia.')
+        if (action === 'approveCancel') {
+          await sql`UPDATE swaps SET status='cancelled',cancel_by=NULL,aa=NULL,ab=NULL,
+            updated=${now} WHERE id=${x.id}`
+          await send('menyetujui pembatalan. Jawaban yang masih terkunci dihapus.')
+        } else {
+          await sql`UPDATE swaps SET cancel_by=NULL,updated=${now} WHERE id=${x.id}`
+          await send('menolak pembatalan. Pertukaran tetap aktif.')
+        }
       } else if (action === 'submit') {
         check(
           x.status === 'active' && !(isA ? x.aa : x.ab),
@@ -443,7 +456,7 @@ async function operations(sql) {
         const values = validateAnswers(study(isA ? x.sb : x.sa), body)
         const done = !!(isA ? x.ab : x.aa)
         await sql`UPDATE swaps SET ${sql(isA ? 'aa' : 'ab')}=${JSON.stringify(values)},
-          status=${done ? 'done' : 'active'},updated=${now} WHERE id=${x.id}`
+          cancel_by=NULL,status=${done ? 'done' : 'active'},updated=${now} WHERE id=${x.id}`
         await send(
           done
             ? 'sudah mengisi. Hasil pertukaran tersedia di Riset Saya.'

@@ -39,18 +39,28 @@ Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi**
 
 Di **Riset Saya → Buat Riset → Detail**, centang satu atau beberapa program studi. Mahasiswa yang berasal dari salah satu prodi tersebut dapat mengisi. Pilih **Semua program studi** untuk membuka riset bagi seluruh prodi. Aturan ini berlaku di Jelajahi, tautan sukarela, dan kedua sisi pertukaran.
 
-Pilih **Riset Saya → Edit Riset** untuk mengubah detail, prodi, kuota, pertanyaan atau tugas uji aplikasi. Tinjau formulir lalu klik **Simpan Perubahan**. Tautan dan status jeda tetap sama.
+Pilih **Riset Saya → Edit Riset** untuk mengubah detail, prodi, kuota, pertanyaan atau tugas uji aplikasi. Tinjau formulir lalu klik **Simpan Perubahan**. Tautan dan status arsip tetap sama.
 
 - Target tidak boleh lebih kecil dari jumlah jawaban yang sudah diterima ditambah slot pertukaran aktif. Prodi pasangan aktif harus tetap disertakan. Ajakan tertunda yang tidak lagi memenuhi syarat akan dibatalkan.
 - Perubahan pertanyaan, tipe riset, tautan aplikasi atau tugas membuat versi baru. Responden yang masih membuka formulir lama perlu membukanya kembali. Setiap mahasiswa tetap hanya bisa mengirim satu respons per riset.
 - Di **Lihat Hasil**, pilih versi untuk melihat ringkasan, jawaban dan CSV dengan pertanyaan yang sesuai. Progres responden dihitung dari seluruh versi. Formulir lama yang hanya menargetkan satu prodi tetap didukung.
 - Saat server dijalankan, tabel PostgreSQL `study_forms` dibuat otomatis. Gunakan database yang sama agar tautan dan jawaban sebelumnya tetap tersedia.
 
-## Menghapus riset
+## Arsip dan penghapusan riset
 
-Di **Riset Saya**, klik ikon tempat sampah **Hapus** pada kartu riset. Periksa judul, jumlah respons dan pertukaran yang terdampak. Pilih **Batal** atau tekan Esc untuk kembali. Hanya pemilik yang dapat mengonfirmasi dengan **Ya, hapus riset**.
+Di **Riset Saya**, pilih **Arsipkan** untuk menghentikan pengumpulan respons baru. Riset hilang dari Jelajahi dan tautannya berhenti menerima respons. Ajakan yang belum diterima dibatalkan. Formulir, hasil setiap versi dan pertukaran aktif tetap tersedia. Buka **Arsip → Aktifkan** untuk menggunakan kembali tautan yang sama jika kuota masih tersedia.
 
-Unduh CSV setiap versi yang diperlukan sebelum menghapus. Setelah dikonfirmasi, formulir dan jawaban untuk riset itu tidak bisa dipulihkan. Tautan berhenti berfungsi dan riset hilang dari daftar tersimpan. Ajakan tertunda dan pertukaran aktif dibatalkan, jawaban terkunci dihapus, dan pasangan mendapat notifikasi. Hasil yang sudah diterima pasangan untuk risetnya sendiri tetap tersedia. Sistem menyimpan penanda penghapusan untuk menjaga riwayat pertukaran.
+**Hapus** hanya tersedia bagi pemilik. Jika masih ada pertukaran aktif, dialog mengarahkanmu ke **Pertukaran**. Selesaikan semua pertukaran atau sepakati pembatalan dengan setiap pasangan terlebih dahulu. Aturan ini juga berlaku untuk riset yang diarsipkan.
+
+1. Periksa judul, jumlah respons dan ajakan tertunda di dialog **Hapus**.
+2. Unduh CSV untuk setiap versi yang ingin disimpan. Pilih **Batal** atau tekan Esc untuk kembali.
+3. Pilih **Ya, hapus riset** untuk menghapus formulir dan semua jawabannya secara permanen. Tautan berhenti berfungsi, riset hilang dari daftar tersimpan dan pasangan mendapat notifikasi jika ajakan tertunda dibatalkan. Hasil yang sudah diterima pasangan untuk risetnya sendiri tetap tersedia beserta riwayat pertukaran.
+
+### Pembatalan pertukaran aktif
+
+Di **Pertukaran → Berlangsung**, buka detail dan pilih **Ajukan pembatalan**. Pasangan dapat memilih **Setujui pembatalan** atau **Tolak pembatalan**. Selama menunggu, kedua slot tetap terpakai dan jawaban tetap terkunci. Jika pasangan menolak atau salah satu pihak mengirim jawaban, permintaan ditutup dan alur pengisian berlanjut. Jika pasangan menyetujui, jawaban terkunci dihapus dan kedua slot dilepas.
+
+Saat server diperbarui, riset yang sebelumnya dijeda masuk ke Arsip. Server otomatis menambahkan kolom `swaps.cancel_by` di PostgreSQL saat dijalankan. Gunakan database yang sama.
 
 ## Bagikan tautan riset
 
