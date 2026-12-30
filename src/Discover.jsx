@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import {
   ArrowRightLeft,
+  Heart,
   Bookmark,
   ChevronDown,
   CirclePlay,
@@ -44,7 +45,7 @@ function Hero() {
             </svg>
           </span>
         </h1>
-        <p>Tukar kuesioner dan uji aplikasi bareng teman satu kampus.</p>
+        <p>Isi riset secara sukarela atau ajak teman kampus bertukar.</p>
         <div className="hero-actions">
           <button className="white" onClick={() => open('create')}>
             <Plus size={20} strokeWidth={2.4} />
@@ -127,28 +128,44 @@ function ResearchCard({ s }) {
         </button>
       </h3>
       <Person id={s.owner} />
-      <div className="cardfoot">
+      <div className="cardfoot participation">
         <Progress s={s} />
-        {swap ? (
-          <button className="soft" onClick={() => open('exchange', { id: swap.id })}>
-            {swap.status === 'done'
-              ? 'Selesai'
-              : swap.status === 'active'
-                ? 'Sedang aktif'
-                : swap.incoming
-                  ? 'Lihat Ajakan'
-                  : 'Menunggu'}
-          </button>
-        ) : available ? (
-          <button className="soft" onClick={view}>
-            <ArrowRightLeft size={17} />
-            Ajak Tukar
-          </button>
-        ) : (
-          <button className="secondary" onClick={view}>
-            Lihat Detail
-          </button>
-        )}
+        <div className="participation-actions">
+          {s.volunteered ? (
+            <span className="status done">
+              <CircleCheck size={15} />
+              Sudah diisi sukarela
+            </span>
+          ) : swap ? (
+            <button className="soft" onClick={() => open('exchange', { id: swap.id })}>
+              {swap.status === 'done'
+                ? 'Selesai'
+                : swap.status === 'active'
+                  ? 'Sedang aktif'
+                  : swap.incoming
+                    ? 'Lihat Ajakan'
+                    : 'Menunggu'}
+            </button>
+          ) : available ? (
+            <>
+              <button
+                className="secondary"
+                onClick={() => open('fill', { id: s.id, voluntary: true })}
+              >
+                <Heart size={16} />
+                Isi Sukarela
+              </button>
+              <button className="soft" onClick={view}>
+                <ArrowRightLeft size={17} />
+                Ajak Tukar
+              </button>
+            </>
+          ) : (
+            <button className="secondary" onClick={view}>
+              Lihat Detail
+            </button>
+          )}
+        </div>
       </div>
     </article>
   )
@@ -165,6 +182,7 @@ export function Discover({ savedOnly }) {
     if (savedOnly) return saved.includes(s.id)
     return (
       s.owner !== me.id &&
+      !s.volunteered &&
       s.open &&
       (!s.audience || s.audience === me.program) &&
       !exchanges.some((x) => x.theirs === s.id && ['active', 'done'].includes(x.status))
@@ -412,7 +430,9 @@ export function StudyDetail({ dialog: { id, selected } }) {
         </span>
       </div>
       <hr />
-      {x ? (
+      {s.volunteered ? (
+        <Hint>Kamu sudah mengisi riset ini secara sukarela.</Hint>
+      ) : x ? (
         <button className="primary block" onClick={() => open('exchange', { id: x.id })}>
           Lihat Pertukaran
         </button>
@@ -424,6 +444,15 @@ export function StudyDetail({ dialog: { id, selected } }) {
         </Hint>
       ) : (
         <>
+          <button className="secondary block" onClick={() => open('fill', { id, voluntary: true })}>
+            <Heart size={17} />
+            Isi Sukarela
+          </button>
+          <p className="vol-note">
+            Jawaban langsung diterima peneliti. Kamu tidak perlu punya riset.
+          </p>
+          <hr />
+          <h3 className="exchange-heading">Ajak Tukar</h3>
           {o ? (
             <>
               <div className="fields">

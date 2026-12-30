@@ -23,6 +23,12 @@ export const date = (t) =>
     minute: '2-digit',
   })
 export function Avatar({ id, size = 34 }) {
+  if (id === 17)
+    return (
+      <span className="avatar initials" aria-hidden="true" style={{ width: size, height: size }}>
+        NW
+      </span>
+    )
   return (
     <span
       aria-hidden="true"

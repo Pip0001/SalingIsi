@@ -18,7 +18,7 @@ const study = {
 function setup(t) {
   const store = createStore(':memory:')
   t.after(() => store.close())
-  const accounts = [1, 2, 3, 5, 9, 12, 13]
+  const accounts = [1, 2, 3, 5, 9, 12, 13, 17]
   for (const uid of accounts) {
     store.start('client' + uid)
     store.act('client' + uid, 'switch', { as: 1, uid })
@@ -133,7 +133,7 @@ test('Uji aplikasi butuh tautan yang valid dan konfirmasi pernah dibuka', (t) =>
   for (const params of [
     { target: 0 },
     { minutes: 80 },
-    { target: 16 },
+    { target: 17 },
     { audience: 'Lainnya' },
     { questions: [] },
     { questions: [{ text: 'Contoh', type: 'choice', options: ['ya', 'YA'] }] },
@@ -172,4 +172,54 @@ test('SQLite menyimpan riset, akun dan penanda saat server dijalankan kembali', 
   assert.equal(db.state(2).studies[0].title, study.title)
   assert.ok(db.state(2).saved.includes(1))
   db.close()
+})
+
+test('Akun tanpa riset bisa mengisi sukarela dan hasil langsung tersedia bagi peneliti', (t) => {
+  const { act, state } = setup(t)
+  assert.ok(!state(17).studies.some((s) => s.owner === 17))
+  const before = state(1).studies[0]
+  act(17, 'volunteer', { id: 1, ...good })
+  const after = state(1).studies[0]
+  assert.equal(after.count, before.count + 1)
+  assert.equal(after.voluntary, 1)
+  assert.equal(after.results[0].mode, 'volunteer')
+  assert.deepEqual(after.results[0].values, good.answers)
+  assert.equal(state(17).exchanges.length, 0)
+  assert.equal(state(17).studies[0].volunteered, true)
+  assert.equal(state(3).studies[0].results, undefined)
+  assert.throws(() => act(17, 'volunteer', { id: 1, ...good }), Invalid)
+})
+test('Pengisian sukarela memeriksa pemilik, prodi, izin, tugas aplikasi dan status riset', (t) => {
+  const { act } = setup(t)
+  assert.throws(() => act(1, 'volunteer', { id: 1, ...good }), Invalid)
+  assert.throws(() => act(2, 'volunteer', { id: 9, ...good }), Invalid)
+  assert.throws(() => act(17, 'volunteer', { id: 1, ...good, consent: false }), Invalid)
+  const response = {
+    id: 3,
+    consent: true,
+    answers: ['Ya, tanpa kendala', '4', 'Pesanan diproses dengan mudah.'],
+  }
+  assert.throws(() => act(17, 'volunteer', response), Invalid)
+  act(17, 'volunteer', { ...response, visited: true })
+  act(1, 'pause', { id: 1, paused: true })
+  assert.throws(() => act(17, 'volunteer', { id: 1, ...good }), Invalid)
+})
+test('Kedua cara pengisian mencegah respons ganda dan melindungi kuota aktif', (t) => {
+  const { act, offer, state } = setup(t)
+  const id = offer()
+  assert.throws(() => act(1, 'volunteer', { id: 2, ...good }), Invalid)
+  act(1, 'cancel', { id })
+  act(1, 'volunteer', { id: 2, ...good })
+  assert.throws(offer, Invalid)
+  assert.throws(() => act(2, 'offer', { id: 1, own: 2 }), Invalid)
+  const own = act(1, 'create', study).studies[0].id
+  const swap = act(1, 'offer', { id: 3, own }).exchanges[0].id
+  act(3, 'accept', { id: swap })
+  const answer = { id: own, consent: true, answers: ['Ya'] }
+  assert.throws(() => act(17, 'volunteer', answer), Invalid)
+  act(1, 'cancel', { id: swap })
+  const pending = act(1, 'offer', { id: 3, own }).exchanges[0].id
+  act(17, 'volunteer', answer)
+  assert.equal(state(1).exchanges.find((x) => x.id === pending).status, 'cancelled')
+  assert.throws(() => act(3, 'volunteer', answer), Invalid)
 })

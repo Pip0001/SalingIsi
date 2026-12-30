@@ -23,6 +23,7 @@ const roster = [
   ['Tasya Kirana', 1],
   ['Intan Safitri', 3],
   ['Rio Kurniawan', 4],
+  ['Nara Wijaya', 0],
 ]
 export const users = roster.map(([name, p], i) => ({
   id: i + 1,

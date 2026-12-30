@@ -1,6 +1,15 @@
 # SalingIsi
 
-SalingIsi adalah aplikasi web untuk bertukar kuesioner dan uji aplikasi antarmahasiswa satu kampus. Dua mahasiswa menyepakati pertukaran, lalu masing-masing mengisi riset pasangannya. Hasil baru tersedia setelah keduanya mengirim jawaban.
+SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan uji aplikasi. Kamu bisa langsung membantu secara sukarela, bahkan saat belum punya riset sendiri.
+
+## Dua cara berpartisipasi
+
+| Pilihan di Jelajahi | Kapan digunakan | Kapan peneliti melihat jawaban |
+| --- | --- | --- |
+| **Isi Sukarela** | Kamu ingin membantu tanpa meminta isian balik. | Segera setelah kamu mengirim jawaban. |
+| **Ajak Tukar** | Kamu punya riset sendiri dan ingin saling mengisi dengan pasangan. | Setelah keduanya mengirim jawaban. |
+
+Keduanya mengikuti syarat prodi dan memakai kuota responden yang sama. Setiap akun hanya bisa mengisi satu kali per riset. Jika sudah ada ajakan yang tertunda atau pertukaran aktif, buka **Pertukaran** untuk menanganinya terlebih dahulu. Slot yang dicadangkan untuk pertukaran aktif tetap tersedia bagi pasangan itu.
 
 ## Fitur
 
@@ -11,7 +20,7 @@ SalingIsi adalah aplikasi web untuk bertukar kuesioner dan uji aplikasi antarmah
 - **Katalog riset** dengan pencarian, filter durasi dan program studi, serta fitur simpan riset.
 - **Pengelolaan pertukaran** dengan notifikasi, status ajakan, dan riwayat.
 - **Hasil riset** dalam bentuk ringkasan, jawaban per respons, dan ekspor CSV.
-- **Demo 16 akun mahasiswa** dengan NIM dan program studi fiktif untuk mencoba kedua peran.
+- **Demo 17 akun mahasiswa** dengan NIM dan program studi fiktif untuk mencoba kedua peran.
 
 ## Tipe jawaban
 
@@ -24,6 +33,13 @@ SalingIsi adalah aplikasi web untuk bertukar kuesioner dan uji aplikasi antarmah
 | Memasukkan nilai atau waktu | Angka, tanggal, waktu |
 
 Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi** per pertanyaan pilihan. Untuk skala linear, kamu bisa mengatur nilai awal (0 atau 1), nilai akhir (2–10), dan label kedua ujung skala.
+
+## Cara mengisi secara sukarela
+
+1. Buka **Jelajahi** dan klik **Isi Sukarela** pada riset yang ingin kamu bantu.
+2. Baca tujuan riset. Untuk uji aplikasi, klik **Buka Aplikasi**, coba tugas lalu kembali ke formulir.
+3. Isi pertanyaan wajib, centang persetujuan, lalu pilih **Kirim Jawaban**.
+4. Pemilik riset mendapat notifikasi dan bisa membuka **Riset Saya → Lihat Hasil**. Tab **Per respons** dan kolom **Cara pengisian** di CSV membedakan jawaban **Sukarela** dan **Tukar**.
 
 ## Alur tukar riset
 
@@ -94,6 +110,8 @@ Jika menggunakan ZIP demo yang sudah menyertakan folder `dist/`, cukup jalankan 
 ## Mencoba demo
 
 Demo dimulai sebagai **Raka Pratama**. Buka **Pertukaran**, pilih **Bagas Maulana**, lalu klik **Mulai Mengisi**. Bagas sudah mengirim jawaban, jadi hasil akan terbuka setelah kamu mengirim jawabanmu. Untuk mencoba peran lain, gunakan **Ganti akun demo** dari menu profil.
+
+Untuk mencoba jalur sukarela, pilih **Ganti akun demo → Nara Wijaya**. Akun ini belum punya riset pada database baru. Isi salah satu kuesioner, lalu beralih ke akun pemiliknya untuk memeriksa hasil.
 
 Akun, kampus, dan jawaban awal merupakan data fiktif. Pergantian akun belum memakai autentikasi kampus, jadi gunakan demo ini dengan data simulasi.
 

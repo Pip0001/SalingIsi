@@ -76,6 +76,10 @@ export function createStore(path) {
       id INTEGER PRIMARY KEY, a INTEGER NOT NULL, b INTEGER NOT NULL, sa INTEGER REFERENCES studies,
       sb INTEGER REFERENCES studies, status TEXT, aa TEXT, ab TEXT, updated INTEGER, CHECK(a<>b)
     );
+    CREATE TABLE IF NOT EXISTS volunteers(
+      sid INTEGER NOT NULL REFERENCES studies, uid INTEGER NOT NULL,
+      answers TEXT NOT NULL, submitted INTEGER NOT NULL, PRIMARY KEY(sid,uid)
+    );
     CREATE TABLE IF NOT EXISTS saved(uid INTEGER,sid INTEGER REFERENCES studies,PRIMARY KEY(uid,sid));
     CREATE TABLE IF NOT EXISTS notices(id INTEGER PRIMARY KEY, uid INTEGER, body TEXT, seen INTEGER DEFAULT 0, created INTEGER);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid INTEGER);
@@ -91,25 +95,40 @@ export function createStore(path) {
       throw e
     }
   }
-  transaction(() => seed(db))
+  transaction(() => {
+    if (
+      !db
+        .prepare('PRAGMA table_info(notices)')
+        .all()
+        .some((c) => c.name === 'study_id')
+    )
+      db.exec('ALTER TABLE notices ADD COLUMN study_id INTEGER REFERENCES studies')
+    seed(db)
+  })
   const exec = (sql, ...params) => db.prepare(sql).run(...params)
   const all = (sql, ...params) => db.prepare(sql).all(...params)
   const person = (uid) => users.find((p) => p.id === uid)
   const first = (uid) => person(uid).name.split(' ')[0]
-  const notify = (uid, body) =>
-    exec('INSERT INTO notices (uid,body,created) VALUES (?,?,?)', uid, body, Date.now())
+  const notify = (uid, body, studyId = null) =>
+    exec(
+      'INSERT INTO notices (uid,body,created,study_id) VALUES (?,?,?,?)',
+      uid,
+      body,
+      Date.now(),
+      studyId,
+    )
   const getUser = (token) => db.prepare('SELECT uid FROM sessions WHERE token=?').get(token)?.uid
   function read() {
     const swaps = all('SELECT * FROM swaps ORDER BY updated DESC, id DESC')
-    const studies = all('SELECT * FROM studies ORDER BY created DESC, id DESC').map(
-      ({ spec, ...s }) => {
-        const related = swaps.filter((x) => x.sa === s.id || x.sb === s.id)
-        const count = related.filter((x) => x.status === 'done').length
-        const held = related.filter((x) => x.status === 'active').length
-        const fields = JSON.parse(spec)
-        return { ...s, ...fields, count, held, open: !s.paused && count + held < fields.target }
-      },
-    )
+    const studies = all(
+      'SELECT *, (SELECT COUNT(*) FROM volunteers WHERE sid=studies.id) AS voluntary FROM studies ORDER BY created DESC, id DESC',
+    ).map(({ spec, ...s }) => {
+      const related = swaps.filter((x) => x.sa === s.id || x.sb === s.id)
+      const count = s.voluntary + related.filter((x) => x.status === 'done').length
+      const held = related.filter((x) => x.status === 'active').length
+      const fields = JSON.parse(spec)
+      return { ...s, ...fields, count, held, open: !s.paused && count + held < fields.target }
+    })
     return { studies, swaps }
   }
   function state(uid) {
@@ -130,11 +149,29 @@ export function createStore(path) {
         peerSubmitted: !!(incoming ? x.aa : x.ab),
       }
     })
+    const volunteered = new Set(
+      all('SELECT sid FROM volunteers WHERE uid=?', uid).map((v) => v.sid),
+    )
+    const received = all(
+      'SELECT v.* FROM volunteers v JOIN studies s ON s.id=v.sid WHERE s.owner=?',
+      uid,
+    )
     for (const s of studies) {
+      s.volunteered = volunteered.has(s.id)
       if (s.owner !== uid) continue
       s.results = mine
         .filter((x) => x.status === 'done' && (s.id === x.sa || s.id === x.sb))
-        .map((x) => ({ date: x.updated, values: JSON.parse(x.sa === s.id ? x.ab : x.aa) }))
+        .map((x) => ({
+          mode: 'exchange',
+          date: x.updated,
+          values: JSON.parse(x.sa === s.id ? x.ab : x.aa),
+        }))
+        .concat(
+          received
+            .filter((v) => v.sid === s.id)
+            .map((v) => ({ mode: 'volunteer', date: v.submitted, values: JSON.parse(v.answers) })),
+        )
+        .sort((a, b) => b.date - a.date)
     }
     return {
       uid,
@@ -174,6 +211,8 @@ export function createStore(path) {
         )
     }
   }
+  const hasVolunteered = (uid, sid) =>
+    db.prepare('SELECT 1 FROM volunteers WHERE uid=? AND sid=?').get(uid, sid)
   function change(uid, token, action, body) {
     const { studies, swaps } = read()
     const study = (id) => studies.find((s) => s.id === id)
@@ -199,6 +238,27 @@ export function createStore(path) {
       check(s && s.owner === uid)
       exec('UPDATE studies SET paused=? WHERE id=?', body.paused ? 1 : 0, s.id)
       discardInvalidOffers()
+    } else if (action === 'volunteer') {
+      check(s && s.owner !== uid, 'Pilih riset mahasiswa lain.')
+      check(s.open, 'Riset dijeda atau semua slot sudah terisi.')
+      check(!s.audience || s.audience === person(uid).program, 'Program studi tidak sesuai.')
+      const hasExchange = swaps.some(
+        (x) =>
+          ['pending', 'active', 'done'].includes(x.status) &&
+          ((x.a === uid && x.sb === s.id) || (x.b === uid && x.sa === s.id)),
+      )
+      check(!hasExchange, 'Riset ini sudah diisi atau ada ajakan tukar untuk riset ini.')
+      check(!hasVolunteered(uid, s.id), 'Kamu sudah mengisi riset ini.')
+      const values = validateAnswers(s, body)
+      exec(
+        'INSERT INTO volunteers (sid,uid,answers,submitted) VALUES (?,?,?,?)',
+        s.id,
+        uid,
+        JSON.stringify(values),
+        Date.now(),
+      )
+      discardInvalidOffers()
+      notify(s.owner, 'Ada jawaban sukarela baru untuk “' + s.title + '”.', s.id)
     } else if (action === 'offer') {
       const o = study(body.own)
       check(o?.owner === uid && s && s.owner !== uid, 'Pilih risetmu dan riset mahasiswa lain.')
@@ -207,6 +267,10 @@ export function createStore(path) {
         (!s.audience || s.audience === person(uid).program) &&
           (!o.audience || o.audience === person(s.owner).program),
         'Program studi tidak sesuai dengan kriteria responden.',
+      )
+      check(
+        !hasVolunteered(uid, s.id) && !hasVolunteered(s.owner, o.id),
+        'Salah satu dari kalian sudah mengisi riset ini secara sukarela. Pilih riset lain.',
       )
       const pair = { a: uid, b: s.owner, sa: o.id, sb: s.id }
       check(

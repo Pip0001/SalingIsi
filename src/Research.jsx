@@ -42,6 +42,12 @@ export function Mine() {
           Buat Riset
         </button>
       </div>
+      {!myStudies.length && (
+        <div className="empty">
+          <h3>Kamu belum punya riset</h3>
+          <p>Kamu tetap bisa membantu mahasiswa lain lewat Isi Sukarela di Jelajahi.</p>
+        </div>
+      )}
       <div className="grid mygrid">
         {myStudies.map((s) => (
           <article key={s.id} className="card">
@@ -291,8 +297,8 @@ export function Builder({ dialog: { back } }) {
               </label>
             </div>
             <small>
-              Maksimal {max} mahasiswa demo sesuai program studi pilihanmu. Setiap responden perlu
-              ditukar dengan satu jawabanmu.
+              Maksimal {max} mahasiswa demo sesuai program studi pilihanmu. Respons sukarela dan
+              pertukaran memakai kuota yang sama.
             </small>
           </div>
         )}
@@ -360,11 +366,13 @@ export function Builder({ dialog: { back } }) {
   )
 }
 
+const modeLabel = (r) => (r.mode === 'volunteer' ? 'Sukarela' : 'Tukar')
 export function downloadCSV(s) {
   const rows = [
-    ['Waktu selesai (UTC)', ...s.questions.map((q) => q.text)],
+    ['Waktu selesai (UTC)', 'Cara pengisian', ...s.questions.map((q) => q.text)],
     ...s.results.map((r) => [
       new Date(r.date).toISOString(),
+      modeLabel(r),
       ...r.values.map((v) => (Array.isArray(v) ? JSON.stringify(v) : v)),
     ]),
   ]
@@ -391,7 +399,8 @@ export function Results({ dialog: { id } }) {
         </button>
       </div>
       <p className="description">
-        {s.held} pertukaran aktif. Hanya jawaban dari pertukaran yang selesai yang ditampilkan.
+        {s.voluntary} respons sukarela · {s.count - s.voluntary} hasil tukar · {s.held} pertukaran
+        aktif
       </p>
       <div className="pills">
         <button onClick={() => select('summary')} aria-pressed={mode === 'summary'}>
@@ -441,7 +450,7 @@ export function Results({ dialog: { id } }) {
         : s.results.map((r, i) => (
             <div className="result" key={i}>
               <b>
-                Respons {i + 1} · {date(r.date)}
+                Respons {i + 1} · {modeLabel(r)} · {date(r.date)}
               </b>
               {r.values.map((v, j) => (
                 <p key={j}>

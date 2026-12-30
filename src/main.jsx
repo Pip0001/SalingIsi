@@ -350,7 +350,12 @@ function Help() {
         {[
           [
             ClipboardList,
-            'Buat risetmu',
+            'Isi Sukarela',
+            'Temukan riset di Jelajahi dan pilih Isi Sukarela. Jawaban langsung masuk ke hasil tanpa perlu punya riset.',
+          ],
+          [
+            ClipboardList,
+            'Buat riset untuk bertukar',
             'Siapkan kuesioner atau tautan uji aplikasi beserta pertanyaan umpan balik.',
           ],
           [
@@ -443,9 +448,9 @@ function Notices() {
       {notices.length ? (
         <div className="notices">
           {notices.map((n) => (
-            <button key={n.id} onClick={() => go('tukar')}>
+            <button key={n.id} onClick={() => go(n.study_id ? 'riset' : 'tukar')}>
               <div className="bigicon">
-                <ArrowRightLeft size={18} />
+                {n.study_id ? <ClipboardList size={18} /> : <ArrowRightLeft size={18} />}
               </div>
               <span>
                 {n.body}

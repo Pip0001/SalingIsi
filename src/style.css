@@ -2250,3 +2250,15 @@ textarea:focus,
   .gimport .link {font-size:12px;margin-left:8px}
   .gimport .secondary {padding:0 8px}
 }
+
+.avatar.initials {display:grid;place-items:center;background:#e1eaff;color:#254fb6;font-size:12px;font-weight:750}
+.cardfoot.participation {display:grid;grid-template-columns:100%;gap:15px;padding-top:0;border:0}
+.participation .progress {display:flex;align-items:center;gap:12px}
+.participation .progress>div {flex:1;margin:0}
+.participation-actions {display:flex;gap:9px;align-items:center;min-height:40px}
+.participation-actions button {flex:1;padding-inline:5px;min-height:41px}
+.participation-actions .status {display:flex;gap:6px;align-items:center}
+.vol-note {font-size:13px;text-align:center;margin-top:8px}
+.vol-info {background:#edf4ff;color:#294880;padding:13px 16px;border-radius:12px;margin-bottom:18px}
+.exchange-heading {margin-bottom:14px}
+@media(max-width:360px){.participation-actions button svg {display:none}}

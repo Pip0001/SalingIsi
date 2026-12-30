@@ -190,10 +190,10 @@ export function ExchangeInfo({ dialog: { id } }) {
     </Modal>
   )
 }
-export function Fill({ dialog: { id } }) {
+export function Fill({ dialog: { id, voluntary = false } }) {
   const { study, exchange, open, busy, act, say, close } = useSite()
-  const x = exchange(id),
-    s = study(x.theirs)
+  const x = voluntary ? null : exchange(id),
+    s = study(voluntary ? id : x.theirs)
   const [answers, set] = useState(s.questions.map((q) => (q.type === 'multi' ? [] : ''))),
     [visited, visit] = useState(false),
     [consent, agree] = useState(false)
@@ -206,13 +206,19 @@ export function Fill({ dialog: { id } }) {
     const invalid = s.questions.findIndex((q, i) => !checkAnswer(q, answers[i]))
     if (invalid !== -1) return say('Periksa jawaban nomor ' + (invalid + 1) + '.', true)
     if (!filled) return say('Isi minimal satu jawaban.', true)
+    if (voluntary)
+      return act(
+        'volunteer',
+        { id, answers, visited, consent },
+        { msg: 'Terima kasih! Jawaban sukarelamu sudah diterima peneliti.' },
+      )
     act('submit', { id, answers, visited, consent }, { after: () => open('finished', { id }) })
   }
   const quit = () => {
     if (filled || visited || consent) leave(true)
     else close()
   }
-  if (x.status !== 'active' || x.submitted)
+  if (!voluntary && (x.status !== 'active' || x.submitted))
     return (
       <Modal title="Formulir ditutup">
         <p>Pertukaran sudah berakhir atau kamu sudah mengirim jawaban.</p>
@@ -233,7 +239,11 @@ export function Fill({ dialog: { id } }) {
       </Modal>
     )
   return (
-    <Modal title={s.type === 'app' ? 'Uji aplikasi' : 'Isi kuesioner'} wide onClose={quit}>
+    <Modal
+      title={voluntary ? 'Isi Sukarela' : s.type === 'app' ? 'Uji aplikasi' : 'Isi kuesioner'}
+      wide
+      onClose={quit}
+    >
       <form onSubmit={submit}>
         <div className="cardtop">
           <Label s={s} />
@@ -241,6 +251,12 @@ export function Fill({ dialog: { id } }) {
         </div>
         <h2 className="detailtitle">{s.title}</h2>
         <p className="description">{s.desc}</p>
+        {voluntary && (
+          <p className="vol-info">
+            Kamu membantu tanpa meminta isian balik. Peneliti langsung menerima jawaban setelah kamu
+            mengirimnya.
+          </p>
+        )}
         {s.type === 'app' && (
           <div className="taskbox">
             <b>Tugas uji</b>
@@ -278,8 +294,10 @@ export function Fill({ dialog: { id } }) {
             onChange={(e) => agree(e.target.checked)}
           />
           <span>
-            Saya bersedia berpartisipasi dan telah menjawab dengan jujur. Peneliti dapat melihat
-            jawaban saya setelah kami berdua selesai.
+            Saya bersedia berpartisipasi dan telah menjawab dengan jujur.{' '}
+            {voluntary
+              ? 'Saya setuju jawaban saya langsung dibagikan kepada peneliti.'
+              : 'Peneliti dapat melihat jawaban saya setelah kami berdua selesai.'}
           </span>
         </label>
         <button disabled={busy} className="primary block space">
