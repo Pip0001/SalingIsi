@@ -189,22 +189,30 @@ export function ExchangeInfo({ dialog: { id } }) {
 export function Fill({ dialog: { id, voluntary = false } }) {
   const { study, exchange, open, busy, act, say, close } = useSite()
   const x = voluntary ? null : exchange(id),
-    s = study(voluntary ? id : x.theirs)
+    current = study(voluntary ? id : x.theirs)
+  const [s] = useState(current)
   const [leaving, leave] = useState(false)
   const [dirty, markDirty] = useState(false)
   function send({ answers, visited, consent }) {
     if (voluntary)
       return act(
         'volunteer',
-        { id, answers, visited, consent },
+        { id, answers, visited, consent, version: s.version },
         { msg: 'Terima kasih! Jawaban sukarelamu sudah diterima peneliti.' },
       )
-    act('submit', { id, answers, visited, consent }, { after: () => open('finished', { id }) })
+    act('submit', { id, answers, visited, consent, version: s.version }, { after: () => open('finished', { id }) })
   }
   const quit = () => {
     if (dirty) leave(true)
     else close()
   }
+  if (current.version !== s.version)
+    return (
+      <Modal title="Formulir diperbarui">
+        <p>Peneliti telah mengubah pertanyaan atau tugas. Jawaban belum dikirim.</p>
+        <button className="primary" onClick={close}>Tutup dan buka ulang riset</button>
+      </Modal>
+    )
   if (!voluntary && (x.status !== 'active' || x.submitted))
     return (
       <Modal title="Formulir ditutup">
@@ -273,7 +281,7 @@ export function ResponseForm({
     const invalid = s.questions.findIndex((q, i) => !checkAnswer(q, answers[i]))
     if (invalid !== -1) return say('Periksa jawaban nomor ' + (invalid + 1) + '.', true)
     if (!filled) return say('Isi minimal satu jawaban.', true)
-    onSend({ answers, visited, consent })
+    onSend({ answers, visited, consent, version: s.version })
   }
   return (
     <form onSubmit={submit} onChange={() => markDirty?.(true)}>

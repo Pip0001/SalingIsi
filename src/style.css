@@ -2281,3 +2281,26 @@ textarea:focus,
 .share-choice button {min-height:46px}
 .share-choice [role=alert] {color:#ad2436}
 .shared-sheet > .soft {margin-bottom:18px}
+
+.manage-study { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; margin-top:16px; position:relative }
+.manage-study .share-link { margin:0; min-width:0 }
+.manage-study .secondary { font-size:13px; padding:9px 10px; width:100%; align-self:start; min-height:42px }
+.manage-study:has(input) { grid-template-columns:1fr }
+.audience-picker { min-width:0; padding:14px; margin:0; border:1px solid var(--border); border-radius:14px }
+.audience-picker legend { padding:0 5px; font-size:14px; font-weight:700 }
+.audience-top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap }
+.audience-top small { color:var(--darkblue); font-weight:700 }
+.audience-picker p { color:var(--sub); font-size:13px; line-height:1.55; margin:6px 0 }
+.audience-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; max-height:236px; overflow:auto; padding:3px 6px 3px 3px; margin-top:9px; scrollbar-width:thin }
+.fields .audience-picker label { flex-direction:row; align-items:center; font-size:13px; font-weight:600; line-height:1.4; gap:9px; cursor:pointer }
+.audience-list label { min-height:44px; padding:9px; border:1px solid var(--border); border-radius:10px }
+.audience-list label:hover { border-color:#a0b7ff }
+.audience-list label:has(:checked) { background:var(--pale); border-color:#94afff; color:var(--darkblue) }
+.fields .audience-picker input[type=checkbox] { margin:0; padding:0; flex:none; width:17px; height:17px; accent-color:var(--blue); appearance:auto }
+.audience-picker label:focus-within { outline:2px solid var(--blue); outline-offset:1px }
+@media(max-width:560px){
+  .audience-list {grid-template-columns:1fr}
+  .manage-study {grid-template-columns:1fr}
+}
+
+.audience-picker p[role=alert] { color:#ab2341; font-weight:600 }

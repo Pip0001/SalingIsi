@@ -1,3 +1,5 @@
+import { selection, accepts, audienceLabel } from '../shared/audience.js'
+import { isDeepStrictEqual } from 'node:util'
 import { currentProgram } from './campus.js'
 import { createAuth } from './auth.js'
 import { randomUUID } from 'node:crypto'
@@ -17,18 +19,22 @@ function integer(n, max) {
   check(Number.isInteger(n) && n > 0 && n <= max)
   return n
 }
-function validateStudy(data, users) {
+function validateStudy(data, users, previous) {
   const { title, desc, minutes, target, type, audience, questions, task, url } = data
   check(['app', 'survey'].includes(type))
-  check(!audience || programs.includes(audience))
+  const selected = selection(audience)
+  check((audience === undefined || typeof audience === 'string' || Array.isArray(audience)) &&
+    selected.length <= programs.length && selected.every(p => programs.includes(p)),
+    'Pilih program studi yang tersedia.')
+  const targets = programs.filter(p => selected.includes(p))
   check(Array.isArray(questions) && questions.length > 0 && questions.length <= limit)
   const fields = {
     title: line(title, 100, 5),
     desc: line(desc, 800, 10),
     minutes: integer(minutes, 60),
-    target: integer(target, users.length - 1),
+    target: integer(target, Math.max(users.length - 1, previous?.target ?? 0)),
     type,
-    audience: audience || '',
+    audience: targets.length === programs.length ? [] : targets,
   }
   // Guests from a new program can still respond through a shared link.
   if (type === 'app') {
@@ -36,7 +42,8 @@ function validateStudy(data, users) {
     fields.url = line(url, 2048)
     let parsed
     try {
-      parsed = new URL(fields.url)
+      parsed = fields.url === previous?.url && fields.url.startsWith('/uji.html?')
+        ? new URL(fields.url, 'http://localhost') : new URL(fields.url)
     } catch {
       throw new Invalid('Tautan aplikasi tidak valid.')
     }
@@ -52,18 +59,26 @@ function validateStudy(data, users) {
   }
   return fields
 }
+function response(raw) {
+  const parsed = JSON.parse(raw)
+  return Array.isArray(parsed) ? { version: 1, values: parsed } : parsed
+}
+
 function validateAnswers(s, body) {
+  check((body.version ?? 1) === s.version,
+    'Formulir telah berubah. Buka ulang riset sebelum mengirim jawaban.')
   const { answers } = body
   check(body.consent === true, 'Berikan persetujuan untuk berpartisipasi.')
   if (s.type === 'app')
     check(body.visited === true, 'Buka aplikasi dan coba tugas sebelum mengirim umpan balik.')
   check(Array.isArray(answers) && answers.length === s.questions.length, 'Lengkapi semua jawaban.')
   check(answers.some(answered), 'Isi minimal satu jawaban.')
-  return s.questions.map((q, i) => {
+  const values = s.questions.map((q, i) => {
     const a = answers[i]
     check(checkAnswer(q, a), 'Periksa jawaban nomor ' + (i + 1) + '.')
     return Array.isArray(a) ? a : a.trim()
   })
+  return { version: s.version, values }
 }
 export async function createStore(url, namespace) {
   const sql = connect(url, namespace)
@@ -121,7 +136,9 @@ async function operations(sql) {
       const count = s.voluntary + related.filter((x) => x.status === 'done').length
       const held = related.filter((x) => x.status === 'active').length
       const fields = JSON.parse(spec)
-      fields.audience = currentProgram(fields.audience)
+      fields.audience = selection(fields.audience).map(currentProgram)
+      fields.version ??= 1
+      fields.revision ??= 1
       return { ...s, ...fields, count, held, open: !s.paused && count + held < fields.target }
     })
     return { studies, swaps }
@@ -149,20 +166,24 @@ async function operations(sql) {
     )
     const received = await sql`SELECT v.* FROM volunteers v JOIN studies s ON s.id=v.sid
       WHERE s.owner=${uid}`
+    const archive = await sql`SELECT f.* FROM study_forms f JOIN studies s ON f.sid=s.id
+      WHERE s.owner=${uid} ORDER BY f.version DESC`
     for (const s of studies) {
       s.volunteered = volunteered.has(s.id)
       if (s.owner !== uid) continue
+      s.archive = archive.filter(f => f.sid === s.id)
+        .map(f => ({ version: f.version, questions: JSON.parse(f.questions) }))
       s.results = mine
         .filter((x) => x.status === 'done' && (s.id === x.sa || s.id === x.sb))
         .map((x) => ({
           mode: 'exchange',
           date: x.updated,
-          values: JSON.parse(x.sa === s.id ? x.ab : x.aa),
+          ...response(x.sa === s.id ? x.ab : x.aa),
         }))
         .concat(
           received
             .filter((v) => v.sid === s.id)
-            .map((v) => ({ mode: 'volunteer', date: v.submitted, values: JSON.parse(v.answers) })),
+            .map((v) => ({ mode: 'volunteer', date: v.submitted, ...response(v.answers) })),
         )
         .sort((a, b) => b.date - a.date)
     }
@@ -191,10 +212,13 @@ async function operations(sql) {
   }
   async function discardInvalidOffers() {
     const { studies, swaps } = await read()
+    const byId = new Map(studies.map(s => [s.id, s]))
     const full = new Set(studies.filter((s) => !s.open).map((s) => s.id))
     const confirmed = swaps.filter((y) => ['active', 'done'].includes(y.status))
     for (const x of swaps.filter((y) => y.status === 'pending')) {
-      if (!full.has(x.sa) && !full.has(x.sb) && !conflict(x, confirmed)) continue
+      if (!full.has(x.sa) && !full.has(x.sb) && !conflict(x, confirmed)
+          && accepts(byId.get(x.sa).audience, person(x.b).program)
+          && accepts(byId.get(x.sb).audience, person(x.a).program)) continue
       await sql`UPDATE swaps SET status='cancelled',updated=${Date.now()} WHERE id=${x.id}`
       for (const u of [x.a, x.b])
         await notify(
@@ -213,8 +237,8 @@ async function operations(sql) {
     if (hasVolunteered(uid, s.id)) return 'Kamu sudah mengisi riset ini.'
     if (s.paused) return 'Peneliti sedang menjeda riset ini.'
     if (!s.open) return 'Semua slot responden sudah terisi.'
-    if (uid > 0 && s.audience && s.audience !== person(uid).program)
-      return 'Riset ini khusus mahasiswa ' + s.audience + '.'
+    if (uid > 0 && !accepts(s.audience, person(uid).program))
+      return 'Riset ini khusus mahasiswa ' + audienceLabel(s.audience) + '.'
     const pair = swaps.find(
       (x) =>
         ['pending', 'active', 'done'].includes(x.status) &&
@@ -252,7 +276,7 @@ async function operations(sql) {
       if (reason) return { reason, title: s.title }
       const { title, desc, type, minutes, task, url, audience, questions } = s
       return {
-        study: { title, desc, type, minutes, task, url, audience, questions },
+        study: { title, desc, type, minutes, task, url, audience, questions, version: s.version },
         campus,
         owner: person(s.owner).name + (demo.some(u => u.id === s.owner) ? ' (demo)' : ''),
         account: account || null,
@@ -273,7 +297,7 @@ async function operations(sql) {
     }
     if (!account) {
       check(guest && body.campusConfirmed === true, 'Konfirmasi keanggotaan kampus.')
-      if (s.audience) check(body.program === s.audience, 'Program studi tidak sesuai.')
+      check(accepts(s.audience, body.program), 'Program studi tidak sesuai.')
       if (!uid) uid = -(await sql`INSERT INTO guests(token) VALUES (${guest}) RETURNING id`)[0].id
     }
     await recordVolunteer(uid, s, swaps, body)
@@ -296,6 +320,33 @@ async function operations(sql) {
       const spec = validateStudy(body, users)
       await sql`INSERT INTO studies (owner,spec,share_key,created)
         VALUES (${uid},${JSON.stringify(spec)},${randomUUID()},${Date.now()})`
+    } else if (action === 'edit') {
+      check(s && s.owner === uid, 'Hanya pemilik yang dapat mengedit riset.')
+      check(body.revision === s.revision, 'Riset sudah diubah. Tutup editor dan buka kembali.')
+      const spec = validateStudy(body, users, s)
+      check(spec.target >= s.count + s.held,
+        'Target minimal ' + (s.count + s.held) + ' termasuk pertukaran aktif.')
+      const active = swaps.filter(x => x.status === 'active' && (x.sa === s.id || x.sb === s.id))
+      for (const x of active) {
+        const peer = person(x.sa === s.id ? x.b : x.a)
+        check(accepts(spec.audience, peer.program),
+          'Sertakan ' + peer.program + ' karena masih ada pertukaran aktif.')
+      }
+      const changed = spec.type !== s.type || spec.task !== s.task || spec.url !== s.url ||
+        !isDeepStrictEqual(spec.questions, s.questions.map(questionSpec))
+      spec.revision = s.revision + 1
+      spec.version = changed ? s.version + 1 : s.version
+      if (changed) {
+        await sql`INSERT INTO study_forms (sid,version,questions)
+          VALUES (${s.id},${s.version},${JSON.stringify(s.questions)})`
+        for (const x of active) {
+          const isA = x.sa === s.id
+          if (!(isA ? x.ab : x.aa))
+            await notify(isA ? x.b : x.a, 'Formulir “' + spec.title + '” diperbarui. Buka ulang sebelum mengisi.')
+        }
+      }
+      await sql`UPDATE studies SET spec=${JSON.stringify(spec)} WHERE id=${s.id}`
+      await discardInvalidOffers()
     } else if (action === 'pause') {
       check(s && s.owner === uid)
       await sql`UPDATE studies SET paused=${body.paused ? 1 : 0} WHERE id=${s.id}`
@@ -308,8 +359,8 @@ async function operations(sql) {
       check(o?.owner === uid && s && s.owner !== uid, 'Pilih risetmu dan riset mahasiswa lain.')
       check(o.open && s.open, 'Salah satu riset sudah ditutup atau penuh.')
       check(
-        (!s.audience || s.audience === person(uid).program) &&
-          (!o.audience || o.audience === person(s.owner).program),
+        accepts(s.audience, person(uid).program) &&
+          accepts(o.audience, person(s.owner).program),
         'Program studi tidak sesuai dengan kriteria responden.',
       )
       check(

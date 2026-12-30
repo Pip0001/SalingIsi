@@ -1,3 +1,4 @@
+import { audienceLabel } from '../shared/audience'
 import React, { useState, useEffect } from 'react'
 import { CheckCircle2, Link2, CircleAlert, Heart, ArrowLeftRight } from 'lucide-react'
 import { useSite, Select } from './ui'
@@ -151,7 +152,7 @@ export function SharedStudy({ shareKey }) {
                 <p className="description">{data.study.desc}</p>
                 <small>
                   {data.study.type === 'app' ? 'Uji aplikasi' : 'Kuesioner'} · {data.study.minutes}{' '}
-                  menit · {data.study.audience || 'Semua program studi'}
+                  menit · {audienceLabel(data.study.audience)}
                 </small>
                 {data.account && (
                   <p>
@@ -249,7 +250,7 @@ export function SharedStudy({ shareKey }) {
                       />
                       Saya mahasiswa {data.campus}.
                     </label>
-                    {data.study.audience && (
+                    {data.study.audience.length > 0 && (
                       <div className="fields space">
                         <label>
                           Program studi kamu
@@ -259,12 +260,12 @@ export function SharedStudy({ shareKey }) {
                             onChange={(e) => setProgram(e.target.value)}
                           >
                             <option value="">Pilih program studi</option>
-                            {data.programs.map((p) => (
+                            {data.study.audience.map((p) => (
                               <option key={p}>{p}</option>
                             ))}
                           </Select>
                         </label>
-                        <small>Riset ini khusus mahasiswa {data.study.audience}.</small>
+                        <small>Riset ini khusus mahasiswa {audienceLabel(data.study.audience)}.</small>
                       </div>
                     )}
                   </>

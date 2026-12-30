@@ -321,5 +321,60 @@ test('Dua koneksi yang memperebutkan slot terakhir hanya menyimpan satu respons'
 test('Prodi tanpa akun tetap bisa menjadi target melalui tautan sukarela', async t => {
   const { act } = await setup(t)
   const data = await act(1, 'create', { ...study, audience: 'Bisnis Digital' })
-  assert.equal(data.studies[0].audience, 'Bisnis Digital')
+  assert.deepEqual(data.studies[0].audience, ['Bisnis Digital'])
+})
+
+test('Multi-prodi diterapkan pada tamu, akun, dan dua sisi pertukaran', async t => {
+  const { act } = await setup(t)
+  const audience = ['Sistem Informasi', 'Teknik Informatika']
+  const s = (await act(1, 'create', { ...study, audience, target: 6 })).studies[0]
+  const answer = { id: s.id, consent: true, answers: ['Ya'] }
+  await assert.rejects(act(5, 'volunteer', answer), Invalid)
+  await assert.rejects(act(5, 'offer', { id: s.id, own: 5 }), Invalid)
+  await assert.rejects(act(1, 'offer', { id: 5, own: s.id }), Invalid)
+  await act(2, 'volunteer', answer)
+  await act(17, 'volunteer', answer)
+  await act(3, 'offer', { id: s.id, own: 3 })
+  await assert.rejects(act(1, 'create', { ...study, audience: [...audience, 'Asal'] }), Invalid)
+})
+
+test('Edit menjaga tautan, versi jawaban lama, akses pemilik, serta konflik penyimpanan', async t => {
+  const db = await testStore(t)
+  await db.start('owner', 1)
+  await db.start('peer', 2)
+  const info = { ...study, target: 4, audience: ['Sistem Informasi','Teknik Informatika'] }
+  const s = (await db.act('owner', 'create', { as: 1, ...info })).studies[0]
+  const answer = { account: null, campusConfirmed: true, consent: true, answers: ['Ya'], program: 'Sistem Informasi' }
+  const send = (guest, args) => db.submitLinked(s.share_key, null, guest, { ...answer, ...args })
+  await assert.rejects(send('guest', { program: 'Animasi' }), Invalid)
+  await send('guest')
+  const edit = { ...info, id: s.id, revision: 1, questions: [{ type:'short', text:'Saranmu?' }] }
+  await assert.rejects(db.act('peer','edit',{ ...edit, as:2 }), Invalid)
+  const modified = (await db.act('owner','edit',{ ...edit, as:1 })).studies[0]
+  assert.equal(modified.share_key, s.share_key)
+  assert.equal(modified.archive[0].questions[0].text, study.questions[0].text)
+  assert.equal(modified.results[0].version, 1)
+  assert.equal(modified.version, 2)
+  await assert.rejects(db.act('owner','edit',{ ...edit, as:1 }), Invalid)
+  await assert.rejects(send('next', { version:1 }), /berubah/)
+  await send('next', { version:2, program:'Teknik Informatika', answers:['Lebih cepat'] })
+  const state = await db.state(1)
+  assert.equal(state.studies[0].count, 2)
+  assert.ok(state.studies[0].results.some(r => r.version === 2 && r.values[0] === 'Lebih cepat'))
+  assert.equal((await db.state(2)).studies[0].archive, undefined)
+  await assert.rejects(db.act('owner','edit',{ ...edit, revision:2, target:1, as:1 }), /minimal/)
+})
+
+test('Pertukaran aktif tetap memenuhi syarat dan jawaban terkunci tetap memakai versi awal', async t => {
+  const { act, state } = await setup(t)
+  const s = (await state(1)).studies.find(row => row.id === 1)
+  const form = { id:1, title:s.title, desc:s.desc, minutes:s.minutes, target:s.target,
+    type:s.type, revision:1, questions:study.questions }
+  await assert.rejects(act(1,'edit',{ ...form, audience:['Sistem Informasi'] }), /aktif/)
+  const edited = await act(1,'edit',{ ...form, audience:['Teknik Informatika'] })
+  const pending = edited.exchanges.find(x => x.peer === 12 && x.own === 1)
+  assert.equal(pending.status, 'cancelled')
+  const { id } = edited.exchanges.find(x => x.status === 'active' && x.own === 1)
+  const updated = await act(1,'submit',{ ...good, id })
+  assert.equal(updated.studies.find(s => s.id === 1).results[0].version, 1)
 })

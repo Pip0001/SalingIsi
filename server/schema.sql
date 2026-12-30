@@ -35,3 +35,9 @@ CREATE TABLE IF NOT EXISTS notices (
   created bigint NOT NULL, study_id integer REFERENCES studies
 );
 CREATE INDEX IF NOT EXISTS notices_by_user ON notices(uid,id DESC);
+CREATE TABLE IF NOT EXISTS study_forms (
+  sid integer NOT NULL REFERENCES studies,
+  version integer NOT NULL,
+  questions text NOT NULL,
+  PRIMARY KEY(sid,version)
+);

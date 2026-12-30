@@ -1,3 +1,4 @@
+import { accepts, audienceLabel } from '../shared/audience'
 import React, { useState } from 'react'
 import {
   ArrowRightLeft,
@@ -110,7 +111,7 @@ function ResearchCard({ s }) {
   const swap = exchanges.find(
     (x) => x.theirs === s.id && ['active', 'pending', 'done'].includes(x.status),
   )
-  const available = s.open && (!s.audience || s.audience === me.program)
+  const available = s.open && accepts(s.audience, me.program)
   function view() {
     open('study', { id: s.id })
   }
@@ -183,7 +184,7 @@ export function Discover({ savedOnly }) {
       s.owner !== me.id &&
       !s.volunteered &&
       s.open &&
-      (!s.audience || s.audience === me.program) &&
+      accepts(s.audience, me.program) &&
       !exchanges.some((x) => x.theirs === s.id && ['active', 'done'].includes(x.status))
     )
   })
@@ -376,8 +377,8 @@ function offerIssue(own, peer, exchanges) {
   if (own.paused) return 'Riset ini dijeda. Aktifkan kembali di Riset Saya.'
   if (own.count >= own.target) return 'Target responden riset ini sudah tercapai.'
   if (!own.open) return 'Semua slot tersisa sedang dipakai untuk pertukaran aktif.'
-  if (own.audience && own.audience !== peer.program) {
-    return `Risetmu memerlukan responden dari ${own.audience}. ${peer.name} berasal dari ${peer.program}.`
+  if (!accepts(own.audience, peer.program)) {
+    return `Risetmu memerlukan responden dari ${audienceLabel(own.audience)}. ${peer.name} berasal dari ${peer.program}.`
   }
   const previous = exchanges.find(
     (x) =>
@@ -421,7 +422,7 @@ export function StudyDetail({ dialog: { id, selected } }) {
       <div className="metadata">
         <span>
           <UsersRound size={16} />
-          {s.audience || 'Semua program studi'}
+          {audienceLabel(s.audience)}
         </span>
         <span>
           <ClipboardList size={16} />
@@ -435,7 +436,7 @@ export function StudyDetail({ dialog: { id, selected } }) {
         <button className="primary block" onClick={() => open('exchange', { id: x.id })}>
           Lihat Pertukaran
         </button>
-      ) : !s.open || (s.audience && s.audience !== me.program) ? (
+      ) : !s.open || !accepts(s.audience, me.program) ? (
         <Hint>
           {!s.open
             ? 'Riset ini ditutup atau kuotanya penuh.'
@@ -484,17 +485,17 @@ export function StudyDetail({ dialog: { id, selected } }) {
           {issue && (
             <div role="status">
               <Hint>{issue}</Hint>
-              {o.open && o.audience && o.audience !== peer.program && (
-                <button
+              {o.open && !accepts(o.audience, peer.program) && o.audience.map(program => (
+                <button key={program}
                   className="secondary block space"
                   onClick={() => {
-                    setFilters({ ...initial, program: o.audience })
+                    setFilters({ ...initial, program })
                     go('jelajahi')
                   }}
                 >
-                  Cari mahasiswa {o.audience}
+                  Cari mahasiswa {program}
                 </button>
-              )}
+              ))}
               {o.paused && (
                 <button className="secondary block space" onClick={() => go('riset')}>
                   Buka Riset Saya

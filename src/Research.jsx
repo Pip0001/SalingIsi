@@ -1,3 +1,4 @@
+import { accepts, audienceLabel } from '../shared/audience'
 import { ShareLink } from './SharedStudy'
 import { Answer, GoogleImport, QuestionEditor, blank } from './Questions'
 import { categories, questionSpec } from '../shared/questions'
@@ -9,6 +10,7 @@ import {
   ClipboardList,
   Download,
   MonitorSmartphone,
+  Pencil,
   Pause,
   Play,
   Plus,
@@ -66,7 +68,12 @@ export function Mine() {
             <small>
               {s.held} pertukaran aktif · {s.questions.length} pertanyaan
             </small>
-            <ShareLink study={s} />
+            <div className="manage-study">
+              <button className="secondary" onClick={() => open('create', { id: s.id })}>
+                <Pencil size={16} /> Edit Riset
+              </button>
+              <ShareLink study={s} />
+            </div>
             <div className="cardfoot">
               <button className="secondary" onClick={() => toggle(s)}>
                 {s.paused ? <Play size={16} /> : <Pause size={16} />}
@@ -94,12 +101,54 @@ const defaultTest = [
   { ...blank, type: 'scale', text: 'Aplikasi ini mudah digunakan.' },
   { ...blank, type: 'text', text: 'Apa yang perlu diperbaiki dari aplikasi ini?' },
 ]
-export function Builder({ dialog: { back } }) {
-  const { open, close, act, programs, users, me, say, busy, user, study } = useSite()
+function ProgramChoices({ options, value, onChange, recipient }) {
+  // null is an unfinished choice. Only [] explicitly opens the study to everyone.
+  const all = value?.length === 0
+  const chosen = value ?? []
+  const toggle = program => {
+    const selected = chosen.includes(program)
+      ? chosen.filter(p => p !== program)
+      : [...chosen, program]
+    onChange(selected.length ? selected : null)
+  }
+  return (
+    <fieldset className="audience-picker">
+      <legend>Program studi responden</legend>
+      <div className="audience-top">
+        <label>
+          <input type="checkbox" checked={all} onChange={() => onChange(all ? null : [])} />
+          Semua program studi
+        </label>
+        <small aria-live="polite">{all ? 'Semua' : chosen.length + ' dipilih'}</small>
+      </div>
+      <p>Centang satu atau beberapa prodi di bawah untuk membatasi responden.</p>
+      <div className="audience-list">
+        {options.map(program => (
+          <label key={program}>
+            <input type="checkbox" checked={chosen.includes(program)} onChange={() => toggle(program)} />
+            {program}
+          </label>
+        ))}
+      </div>
+      {value === null && <p role="alert">Pilih minimal satu prodi atau centang Semua program studi.</p>}
+      {recipient && <p>Untuk bertukar dengan {recipient.name}, sertakan {recipient.program} atau pilih semua prodi.</p>}
+    </fieldset>
+  )
+}
+
+export function Builder({ dialog: { back, id } }) {
+  const { open, close, act, programs, users, me, say, busy, user, study, exchanges } = useSite()
+  const [original] = useState(() => id ? study(id) : null)
+  const requiredPrograms = [...new Set(exchanges
+    .filter(x => x.own === id && x.status === 'active').map(x => user(x.peer).program))]
   const recipient = back ? user(study(back).owner) : null
   const [step, next] = useState(1),
     [confirm, ask] = useState(false)
-  const [data, set] = useState({
+  const [data, set] = useState(() => original ? {
+    type: original.type, title: original.title, desc: original.desc,
+    url: original.url ?? '', task: original.task ?? '', minutes: original.minutes,
+    target: original.target, audience: original.audience,
+  } : {
     type: 'survey',
     title: '',
     desc: '',
@@ -107,17 +156,21 @@ export function Builder({ dialog: { back } }) {
     task: '',
     target: 5,
     minutes: 5,
-    audience: '',
+    audience: [],
   })
-  const [items, edit] = useState({ survey: [blank], app: defaultTest })
+  const [items, edit] = useState(() => ({
+    survey: [blank], app: defaultTest,
+    ...(original && { [original.type]: original.questions.map(questionSpec) }),
+  }))
   const questions = items[data.type]
   const update = (patch) => set((d) => ({ ...d, ...patch }))
   const replace = (qs) => edit({ ...items, [data.type]: qs })
   const [preview, setPreview] = useState([])
   const bind = (k) => ({ value: data[k], onChange: (e) => update({ [k]: e.target.value }) })
-  const max = users.length - 1
+  const min = original ? Math.max(1, study(id).count + study(id).held) : 1
+  const max = Math.max(users.length - 1, original?.target || 0)
   const eligible = users.filter(
-    u => u.id !== me.id && (!data.audience || u.program === data.audience),
+    u => data.audience !== null && u.id !== me.id && accepts(data.audience, u.program),
   ).length
   function quit() {
     if (data.title || data.desc || data.task || data.url) ask(true)
@@ -134,9 +187,14 @@ export function Builder({ dialog: { back } }) {
   function submit(e) {
     e.preventDefault()
     if (step === 1) {
+      if (data.audience === null) return say('Pilih program studi responden.', true)
+      if (requiredPrograms.some(p => !accepts(data.audience, p)))
+        return say('Sertakan semua prodi pasangan aktif sebelum melanjutkan.', true)
+      if (recipient && !accepts(data.audience, recipient.program))
+        return say('Sertakan ' + recipient.program + ' untuk bertukar dengan ' + recipient.name + '.', true)
       if (data.title.trim().length < 5 || data.desc.trim().length < 10)
         return say('Lengkapi judul dan deskripsi.', true)
-      if (data.type === 'app' && (!/^https?:\/\//i.test(data.url) || data.task.trim().length < 5))
+      if (data.type === 'app' && data.url !== original?.url && (!/^https?:\/\//i.test(data.url) || data.task.trim().length < 5))
         return say('Cek petunjuk tugas dan tautan http atau https.', true)
       showStep(2)
     } else if (step === 2) {
@@ -149,11 +207,11 @@ export function Builder({ dialog: { back } }) {
       showStep(3)
     } else {
       act(
-        'create',
-        { ...data, minutes: +data.minutes, target: +data.target, questions },
+        original ? 'edit' : 'create',
+        { ...data, id, revision: original?.revision, minutes: +data.minutes, target: +data.target, questions },
         {
           goto: back ? null : 'riset',
-          msg: 'Riset berhasil diterbitkan',
+          msg: original ? 'Perubahan riset disimpan' : 'Riset berhasil diterbitkan',
           after: (d) => {
             if (back) open('study', { id: back, selected: d.studies[0].id })
           },
@@ -163,20 +221,20 @@ export function Builder({ dialog: { back } }) {
   }
   if (confirm)
     return (
-      <Modal title="Batalkan pembuatan riset?" onClose={() => ask(false)}>
-        <p>Riset yang belum diterbitkan akan hilang.</p>
+      <Modal title={original ? 'Buang perubahan?' : 'Batalkan pembuatan riset?'} onClose={() => ask(false)}>
+        <p>{original ? 'Riset sebelumnya tetap tersimpan.' : 'Riset yang belum diterbitkan akan hilang.'}</p>
         <div className="actions">
           <button className="secondary" onClick={() => ask(false)}>
             Lanjutkan
           </button>
           <button className="danger" onClick={exit}>
-            Batalkan Riset
+            {original ? 'Buang perubahan' : 'Batalkan Riset'}
           </button>
         </div>
       </Modal>
     )
   return (
-    <Modal wide title="Buat Riset" onClose={quit}>
+    <Modal wide title={original ? 'Edit Riset' : 'Buat Riset'} onClose={quit}>
       <div className="stepbar">
         {['Detail', 'Pertanyaan', 'Tinjau'].map((t, i) => (
           <div key={t} className={step >= i + 1 ? 'current' : ''}>
@@ -247,7 +305,7 @@ export function Builder({ dialog: { back } }) {
                   Tautan aplikasi atau prototipe
                   <input
                     required
-                    type="url"
+                    type={original?.url?.startsWith('/') && data.url === original.url ? 'text' : 'url'}
                     maxLength={2048}
                     placeholder="https://..."
                     {...bind('url')}
@@ -266,26 +324,11 @@ export function Builder({ dialog: { back } }) {
                 </label>
               </>
             )}
-            <label>
-              Program studi responden
-              <Select
-                value={data.audience}
-                onChange={(e) => {
-                  const audience = e.target.value
-                  update({ audience })
-                }}
-              >
-                <option value="">Semua program studi</option>
-                {programs
-                  .filter((p) => !recipient || recipient.program === p)
-                  .map((p) => (
-                    <option key={p}>{p}</option>
-                  ))}
-              </Select>
-            </label>
-            {recipient && (
-              <small>Prodi disesuaikan agar {recipient.name} bisa mengisi riset ini.</small>
-            )}
+            <ProgramChoices options={programs} value={data.audience}
+              onChange={audience => update({ audience })} recipient={recipient} />
+            {requiredPrograms.length > 0 && <Hint>
+              Pertukaran aktif memerlukan prodi {requiredPrograms.join(', ')}. Tetap sertakan prodi ini.
+            </Hint>}
             <div className="columns">
               <label>
                 Durasi (menit)
@@ -293,12 +336,12 @@ export function Builder({ dialog: { back } }) {
               </label>
               <label>
                 Target responden
-                <input type="number" required min="1" max={max} {...bind('target')} />
+                <input type="number" required min={min} max={max} {...bind('target')} />
               </label>
             </div>
             <small>
               {eligible} akun lain sesuai target prodi. Kamu juga bisa membagikan tautan
-              kepada responden tanpa akun. Batas target saat ini {max} responden.
+              kepada responden tanpa akun. Target {min}–{max} responden.
             </small>
           </div>
         )}
@@ -319,7 +362,7 @@ export function Builder({ dialog: { back } }) {
               </p>
             )}
             <p className="description">
-              {data.target} responden · {data.audience || 'Semua program studi'}
+              {data.target} responden · {audienceLabel(data.audience)}
             </p>
             <Hint>
               Pratinjau interaktif. Coba isi formulir ini. Jawaban uji hanya tampil di sini.
@@ -335,8 +378,9 @@ export function Builder({ dialog: { back } }) {
               />
             ))}
             <Hint>
-              Setelah terbit, pertanyaan tetap sama untuk semua responden. Kamu dapat menjeda riset
-              dari Riset Saya.
+              {original
+                ? 'Tautan tetap sama. Jika pertanyaan atau tugas berubah, hasil dipisahkan per versi. Ajakan tertunda yang tidak lagi sesuai akan dibatalkan.'
+                : 'Setelah terbit, kamu bisa mengedit atau menjeda riset dari Riset Saya.'}
             </Hint>
           </div>
         )}
@@ -351,7 +395,7 @@ export function Builder({ dialog: { back } }) {
             {step === 3 ? (
               <>
                 <Send size={16} />
-                Terbitkan Riset
+                {original ? 'Simpan Perubahan' : 'Terbitkan Riset'}
               </>
             ) : (
               <>
@@ -380,26 +424,45 @@ export function downloadCSV(s) {
   const csv = rows.map((r) => r.map(quote).join(',')).join('\r\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
-  a.download = 'SalingIsi-riset-' + s.id + '.csv'
+  a.download = 'SalingIsi-riset-' + s.id + '-v' + s.version + '.csv'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
 export function Results({ dialog: { id } }) {
-  const { study } = useSite(),
-    s = study(id)
+  const { study } = useSite()
+  const current = study(id)
+  const [version, pick] = useState(null)
+  const forms = [current, ...current.archive.filter(f => current.results.some(r => r.version === f.version))]
+  const form = forms.find(f => f.version === version) || current
+  const results = current.results.filter(r => r.version === form.version)
+  const s = { ...current, questions: form.questions, version: form.version, results, count: results.length }
   const [mode, select] = useState('summary')
   return (
     <Modal wide title="Hasil riset">
       <h2 className="detailtitle">{s.title}</h2>
+      {forms.length > 1 && (
+        <div className="fields space">
+          <label>Versi formulir
+            <Select value={form.version} onChange={e => pick(Number(e.target.value))}>
+              {forms.map(f => (
+                <option key={f.version} value={f.version}>
+                  Versi {f.version}{f === current ? ' (terbaru)' : ''} · {current.results.filter(r => r.version === f.version).length} respons
+                </option>
+              ))}
+            </Select>
+          </label>
+          <small>Ringkasan dan CSV mengikuti versi pilihan. Progres mencakup semua versi.</small>
+        </div>
+      )}
       <div className="between">
-        <Progress s={s} />
+        <Progress s={current} />
         <button className="primary" disabled={!s.count} onClick={() => downloadCSV(s)}>
           <Download size={17} />
           Unduh CSV
         </button>
       </div>
       <p className="description">
-        {s.voluntary} respons sukarela · {s.count - s.voluntary} hasil tukar · {s.held} pertukaran
+        {results.filter(r => r.mode === 'volunteer').length} respons sukarela · {results.filter(r => r.mode === 'exchange').length} hasil tukar · {s.held} pertukaran
         aktif
       </p>
       <div className="pills">

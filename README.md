@@ -35,6 +35,17 @@ Keduanya mengikuti syarat prodi dan memakai kuota responden yang sama. Setiap ak
 
 Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi** per pertanyaan pilihan. Untuk skala linear, kamu bisa mengatur nilai awal (0 atau 1), nilai akhir (2–10), dan label kedua ujung skala.
 
+## Memilih responden dan mengedit riset
+
+Di **Riset Saya → Buat Riset → Detail**, centang satu atau beberapa program studi. Mahasiswa yang berasal dari salah satu prodi tersebut dapat mengisi. Pilih **Semua program studi** untuk membuka riset bagi seluruh prodi. Aturan ini berlaku di Jelajahi, tautan sukarela, dan kedua sisi pertukaran.
+
+Pilih **Riset Saya → Edit Riset** untuk mengubah detail, prodi, kuota, pertanyaan atau tugas uji aplikasi. Tinjau formulir lalu klik **Simpan Perubahan**. Tautan dan status jeda tetap sama.
+
+- Target tidak boleh lebih kecil dari jumlah jawaban yang sudah diterima ditambah slot pertukaran aktif. Prodi pasangan aktif harus tetap disertakan. Ajakan tertunda yang tidak lagi memenuhi syarat akan dibatalkan.
+- Perubahan pertanyaan, tipe riset, tautan aplikasi atau tugas membuat versi baru. Responden yang masih membuka formulir lama perlu membukanya kembali. Setiap mahasiswa tetap hanya bisa mengirim satu respons per riset.
+- Di **Lihat Hasil**, pilih versi untuk melihat ringkasan, jawaban dan CSV dengan pertanyaan yang sesuai. Progres responden dihitung dari seluruh versi. Formulir lama yang hanya menargetkan satu prodi tetap didukung.
+- Saat server dijalankan, tabel PostgreSQL `study_forms` dibuat otomatis. Gunakan database yang sama agar tautan dan jawaban sebelumnya tetap tersedia.
+
 ## Bagikan tautan riset
 
 Setiap riset lama dan baru memiliki tautan unik `?isi=...`. Buka **Riset Saya → Salin tautan** dan kirim ke grup. Penerima melihat detail riset dan dua pilihan tanpa perlu membuka Jelajahi.
