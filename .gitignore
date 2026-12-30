@@ -1,0 +1,23 @@
+node_modules/
+dist/
+data/
+.env*
+*.log
+
+# Ekspor hasil riset
+*.csv
+
+# Database SQLite lokal, cadangan, dan file pendamping
+backups/
+*.db
+*.db-*
+*.db.*
+*.sqlite
+*.sqlite-*
+*.sqlite.*
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+
+# Paket demo
+[Ss]aling[Ii]si*.zip
