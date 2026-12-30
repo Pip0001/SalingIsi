@@ -1,0 +1,155 @@
+import React, { useEffect, useState } from 'react'
+import { Eye, EyeOff, KeyRound } from 'lucide-react'
+import { Select } from './ui'
+import './auth.css'
+
+function Password({ label, name, login }) {
+  const [visible, show] = useState(false)
+  const title = (visible ? 'Sembunyikan ' : 'Tampilkan ') + label.toLowerCase()
+  return (
+    <div className="auth-password">
+      <label htmlFor={name}>{label}</label>
+      <input id={name} name={name} type={visible ? 'text' : 'password'} required
+        minLength={10} maxLength={128} autoComplete={login ? 'current-password' : 'new-password'}
+        placeholder={login ? 'Masukkan kata sandi' : 'Minimal 10 karakter'} />
+      <button type="button" aria-label={title} title={title} onClick={() => show(!visible)}>
+        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  )
+}
+
+export function Auth() {
+  const [config, configure] = useState(null)
+  const [department, choose] = useState('')
+  const [error, fail] = useState('')
+  const [busy, wait] = useState(false)
+  const [code, setCode] = useState('')
+  const register = location.pathname === '/register'
+  const reset = location.pathname === '/forgot-password'
+  const login = !register && !reset
+  const key = new URLSearchParams(location.search).get('isi')
+  const query = /^[a-f0-9-]{36}$/.test(key || '') ? '?isi=' + key : ''
+  const destination = query ? '/' + query + '#tukar' : '/'
+  const title = register ? 'Buat akun' : reset ? 'Atur ulang kata sandi' : 'Masuk ke SalingIsi'
+  useEffect(() => {
+    document.title = title + ' · SalingIsi'
+    fetch('/api/auth/config').then(r => {
+      if (!r.ok) throw Error()
+      return r.json()
+    }).then(configure).catch(() => fail('Gagal terhubung ke server.'))
+  }, [title])
+
+  async function submit(event) {
+    event.preventDefault()
+    if (busy) return
+    const body = Object.fromEntries(new FormData(event.currentTarget))
+    const demo = Boolean(body.uid)
+    if (demo) body.uid = Number(body.uid)
+    body.remember = body.remember === 'on'
+    if (!login && body.password !== body.confirm) return fail('Konfirmasi kata sandi belum sama.')
+    const action = demo ? 'demo' : register ? 'register' : reset ? 'reset' : 'login'
+    wait(true)
+    fail('')
+    try {
+      const res = await fetch('/api/auth/' + action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      })
+      const result = await res.json()
+      if (!res.ok || !result.ok) return fail(result.error || 'Silakan coba lagi.')
+      if (result.recovery) setCode(result.recovery)
+      else location.replace(destination)
+    } catch {
+      fail('Koneksi terputus. Periksa jaringan dan coba lagi.')
+    } finally {
+      wait(false)
+    }
+  }
+
+  return (
+    <main className={'auth-shell' + (register && !code ? ' auth-wide' : '')}>
+      <div className="brand"><img src="/logo.svg" alt="" />Saling<span>Isi</span></div>
+      <section className="auth-card">
+        {code ? (
+          <>
+            <KeyRound size={30} color="var(--blue)" />
+            <h1>{reset ? 'Kata sandi diperbarui' : 'Akunmu siap'}</h1>
+            <p>Simpan kode pemulihan ini di pengelola kata sandi. Kode hanya tampil sekali dan diperlukan jika kamu lupa kata sandi. Jangan bagikan kepada siapa pun.</p>
+            <code>{code}</code>
+            <a className="primary" href={reset ? '/login' + query : destination}>
+              {reset ? 'Masuk dengan kata sandi baru' : 'Sudah saya simpan, lanjutkan'}
+            </a>
+          </>
+        ) : !config ? (
+          error ? <button onClick={() => location.reload()}>{error} Coba lagi</button> : <p>Memuat…</p>
+        ) : (
+          <>
+            <div>
+              <h1>{title}</h1>
+              <p>{reset ? 'Gunakan kode pemulihan yang kamu simpan saat membuat akun.'
+                : query ? 'Setelah masuk, kamu akan kembali ke riset untuk mengajak tukar.'
+                : register ? 'Gunakan identitas mahasiswa ' + config.campus + '.'
+                : 'Kelola riset dan temukan teman untuk saling mengisi.'}</p>
+            </div>
+            <form onSubmit={submit}>
+              {register ? (
+                <>
+                  <label>Nama lengkap<input name="name" required minLength={2} maxLength={80} autoComplete="name" /></label>
+                  <div className="auth-pair">
+                    <label>NIM<input name="nim" required minLength={4} maxLength={30} placeholder="Nomor induk mahasiswa" /></label>
+                    <label>Email kampus<input name="email" type="email" required autoComplete="email" placeholder={'nama@' + config.domain} /></label>
+                    <label>Jurusan
+                      <Select name="department" required value={department} onChange={e => choose(e.target.value)}>
+                        <option value="">Pilih jurusan</option>
+                        {Object.keys(config.departments).map(d => <option key={d}>{d}</option>)}
+                      </Select>
+                    </label>
+                    <label>Program studi
+                      <Select name="program" key={department} required disabled={!department} defaultValue="">
+                        <option value="">Pilih program studi</option>
+                        {config.departments[department]?.map(p => <option key={p}>{p}</option>)}
+                      </Select>
+                    </label>
+                  </div>
+                </>
+              ) : (
+                <label>Email kampus atau NIM
+                  <input name="identifier" required autoComplete="username" placeholder={'nama@' + config.domain + ' atau NIM'} />
+                </label>
+              )}
+              {reset && <label>Kode pemulihan<input name="recovery" required autoComplete="off" /></label>}
+              <div className={register ? 'auth-pair' : 'auth-passwords'}>
+                <Password label={reset ? 'Kata sandi baru' : 'Kata sandi'} name="password" login={login} />
+                {!login && <Password label="Konfirmasi kata sandi" name="confirm" />}
+              </div>
+              {login && <div className="auth-options">
+                <label><input name="remember" type="checkbox" /> Ingat saya</label>
+                <a href={'/forgot-password' + query}>Lupa kata sandi?</a>
+              </div>}
+              {error && <p role="alert">{error}</p>}
+              <button disabled={busy} className="primary">
+                {busy ? 'Memproses…' : register ? 'Daftar' : reset ? 'Simpan kata sandi' : 'Masuk'}
+              </button>
+            </form>
+            <p className="auth-foot">
+              {login ? 'Belum punya akun? ' : 'Sudah punya akun? '}
+              <a href={(login ? '/register' : '/login') + query}>{login ? 'Daftar' : 'Masuk'}</a>
+            </p>
+            {login && config.demo.length > 0 && (
+              <details>
+                <summary>Coba akun demo lokal</summary>
+                <form onSubmit={submit}>
+                  <Select name="uid" aria-label="Akun demo">
+                    {config.demo.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                  </Select>
+                  <button disabled={busy} className="secondary">Masuk ke demo</button>
+                </form>
+              </details>
+            )}
+          </>
+        )}
+      </section>
+      {query && <a href={'/' + query}>← Kembali ke riset tanpa masuk</a>}
+    </main>
+  )
+}

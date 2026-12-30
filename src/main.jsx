@@ -1,3 +1,4 @@
+import { Auth } from './Auth'
 import { SharedStudy } from './SharedStudy'
 import React, { useState, useRef, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,11 +11,10 @@ import {
   ChevronDown,
   GraduationCap,
   CircleHelp,
-  Check,
   CircleCheck,
   X,
   AlertCircle,
-  UsersRound,
+  LogOut,
   ClipboardList,
   LockKeyhole,
   Search,
@@ -44,6 +44,7 @@ async function api(action, body) {
         }
       : {},
   )
+  if (res.status === 401) location.replace('/login')
   const data = await res.json()
   if (!res.ok) throw Error(data.error || 'Gagal memuat data.')
   return data
@@ -162,13 +163,10 @@ function App() {
   const user = (id) => data.users.find((u) => u.id === id)
   const study = (id) => data.studies.find((s) => s.id === id)
   const me = user(data.uid)
-  const switchTo = (id, goto) =>
-    act('switch', { uid: id }, { goto, msg: 'Masuk sebagai ' + user(id).name })
   const myStudies = data.studies.filter((s) => s.owner === me.id)
   const exchange = (id) => data.exchanges.find((x) => x.id === id)
   const dialogs = {
     info: Help,
-    accounts: Accounts,
     notices: Notices,
     study: StudyDetail,
     filter: Filter,
@@ -195,7 +193,6 @@ function App() {
         go,
         close,
         tab,
-        switchTo,
         menu,
         setMenu,
         busy,
@@ -224,7 +221,6 @@ function App() {
           <GraduationCap size={18} />
           {data.campus}
         </span>
-        <button onClick={() => open('accounts')}>Ganti akun demo</button>
         <button onClick={() => open('info')}>Panduan</button>
       </footer>
       {Panel && <Panel key={dialog.kind + dialog.id} dialog={dialog} />}
@@ -311,7 +307,7 @@ function Header() {
           </button>
           <div className="profilearea" ref={ref}>
             <button className="profile" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-              <span className="sr-only">Menu profil dan akun demo</span>
+              <span className="sr-only">Menu profil dan akun</span>
               <Avatar id={me.id} size={38} />
               <span>
                 <b>{me.name}</b>
@@ -327,9 +323,16 @@ function Header() {
                 </small>
                 <small>Politeknik Digital Nusantara</small>
                 <hr />
-                <button onClick={() => open('accounts')}>
-                  <UsersRound size={17} />
-                  Ganti akun demo
+                <button onClick={async () => {
+                  try {
+                    await api('auth/logout', {})
+                    location.replace('/login')
+                  } catch {
+                    window.alert('Gagal keluar. Periksa koneksi lalu coba lagi.')
+                  }
+                }}>
+                  <LogOut size={17} />
+                  Keluar
                 </button>
                 <button onClick={() => open('info')}>
                   <CircleHelp size={17} />
@@ -390,10 +393,9 @@ function Help() {
       </div>
       <div className="hint">
         <div>
-          <b>Coba dua peran</b>
+          <b>Bagikan riset</b>
           <br />
-          Demo dimulai sebagai Raka. Coba isi riset Bagas di Pertukaran, atau ganti akun lewat foto
-          profil untuk menerima ajakanmu sendiri.
+          Salin tautan dari Riset Saya. Temanmu bisa mengisi sukarela tanpa akun atau masuk untuk bertukar.
         </div>
       </div>
       <div className="actions">
@@ -405,40 +407,6 @@ function Help() {
           Buat Riset
         </button>
       </div>
-    </Modal>
-  )
-}
-function Accounts() {
-  const { users, me, switchTo, campus } = useSite()
-  const [q, setQ] = useState('')
-  const list = users.filter((u) =>
-    [u.name, u.nim, u.program].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
-  )
-  return (
-    <Modal title="Ganti akun demo">
-      <p>Identitas fiktif di {campus}. Setiap akun punya riset dan kotak masuk sendiri.</p>
-      <input
-        placeholder="Cari nama, NIM, atau program studi"
-        aria-label="Cari akun"
-        className="account-search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      <div className="accounts">
-        {list.map((u) => (
-          <button disabled={u.id === me.id} onClick={() => switchTo(u.id, 'jelajahi')} key={u.id}>
-            <Avatar id={u.id} size={40} />
-            <span>
-              <b>{u.name}</b>
-              <small>
-                {u.nim} · {u.program}
-              </small>
-            </span>
-            {me.id === u.id && <Check size={20} />}
-          </button>
-        ))}
-      </div>
-      {!list.length && <p>Akun tidak ditemukan.</p>}
     </Modal>
   )
 }
@@ -472,5 +440,6 @@ function Notices() {
 }
 const shareKey = new URLSearchParams(location.search).get('isi')
 createRoot(document.getElementById('root')).render(
+  ['/login', '/register', '/forgot-password'].includes(location.pathname) ? <Auth /> :
   shareKey === null ? <App /> : <SharedStudy shareKey={shareKey} />,
 )

@@ -1,7 +1,8 @@
+import { createAuth } from './auth.js'
 import { randomUUID } from 'node:crypto'
 import { limit, questionSpec, checkAnswer, answered } from '../shared/questions.js'
 import { DatabaseSync } from 'node:sqlite'
-import { users, campus, programs, seed } from './seed.js'
+import { users as demo, campus, programs, seed } from './seed.js'
 
 export class Invalid extends Error {}
 function check(ok, message = 'Data tidak valid. Periksa kembali isianmu.') {
@@ -15,7 +16,7 @@ function integer(n, max) {
   check(Number.isInteger(n) && n > 0 && n <= max)
   return n
 }
-function validateStudy(data) {
+function validateStudy(data, users) {
   const { title, desc, minutes, target, type, audience, questions, task, url } = data
   check(['app', 'survey'].includes(type))
   check(!audience || programs.includes(audience))
@@ -29,7 +30,7 @@ function validateStudy(data) {
     audience: audience || '',
   }
   const possible = users.filter((p) => p.id !== data.as && (!audience || p.program === audience))
-  check(possible.length >= target, 'Target melebihi jumlah mahasiswa demo yang sesuai.')
+  check(possible.length >= target, 'Target melebihi jumlah mahasiswa yang sesuai.')
   if (type === 'app') {
     fields.task = line(task, 600, 5)
     fields.url = line(url, 2048)
@@ -84,7 +85,7 @@ export function createStore(path) {
     );
     CREATE TABLE IF NOT EXISTS saved(uid INTEGER,sid INTEGER REFERENCES studies,PRIMARY KEY(uid,sid));
     CREATE TABLE IF NOT EXISTS notices(id INTEGER PRIMARY KEY, uid INTEGER, body TEXT, seen INTEGER DEFAULT 0, created INTEGER);
-    CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid INTEGER);
+
   `)
   function transaction(fn) {
     db.exec('BEGIN IMMEDIATE')
@@ -120,7 +121,10 @@ export function createStore(path) {
   })
   const exec = (sql, ...params) => db.prepare(sql).run(...params)
   const all = (sql, ...params) => db.prepare(sql).all(...params)
-  const person = (uid) => users.find((p) => p.id === uid)
+  const auth = createAuth(db, Invalid, transaction)
+  const roster = () => [...demo, ...auth.profiles()]
+  const person = uid => demo.find(p => p.id === uid) ||
+    (uid > 0 ? db.prepare('SELECT id,name,program FROM accounts WHERE id=?').get(uid) : undefined)
   const first = (uid) => person(uid).name.split(' ')[0]
   const notify = (uid, body, studyId = null) =>
     exec(
@@ -130,7 +134,7 @@ export function createStore(path) {
       Date.now(),
       studyId,
     )
-  const getUser = (token) => db.prepare('SELECT uid FROM sessions WHERE token=?').get(token)?.uid
+  const getUser = auth.user
   function read() {
     const swaps = all('SELECT * FROM swaps ORDER BY updated DESC, id DESC')
     const studies = all(
@@ -188,7 +192,8 @@ export function createStore(path) {
     }
     return {
       uid,
-      users,
+      users: roster().map(({ id, name, program, nim, department }) =>
+        id === uid ? { id, name, program, nim, department } : { id, name: name + (demo.some(u => u.id === id) && uid >= 1001 ? ' (demo)' : ''), program }),
       programs,
       campus,
       studies,
@@ -278,7 +283,7 @@ export function createStore(path) {
       return {
         study: { title, desc, type, minutes, task, url, audience, questions },
         campus,
-        owner: person(s.owner).name,
+        owner: person(s.owner).name + (demo.some(u => u.id === s.owner) ? ' (demo)' : ''),
         account: account || null,
         name: person(account)?.name,
         offers: account
@@ -308,8 +313,8 @@ export function createStore(path) {
     const study = (id) => studies.find((s) => s.id === id)
     const s = study(body.id)
     if (action === 'switch') {
-      check(person(body.uid))
-      exec('UPDATE sessions SET uid=? WHERE token=?', body.uid, token)
+      check(demo.some(u => u.id === uid) && demo.some(u => u.id === body.uid))
+      exec('UPDATE logins SET uid=? WHERE token=?', body.uid, token)
     } else if (action === 'read') {
       exec('UPDATE notices SET seen=1 WHERE uid=?', uid)
     } else if (action === 'save') {
@@ -317,7 +322,7 @@ export function createStore(path) {
       if (body.saved) exec('INSERT OR IGNORE INTO saved VALUES (?,?)', uid, s.id)
       else exec('DELETE FROM saved WHERE uid=? AND sid=?', uid, s.id)
     } else if (action === 'create') {
-      const spec = validateStudy(body)
+      const spec = validateStudy(body, roster())
       exec(
         'INSERT INTO studies (owner,spec,share_key,created) VALUES (?,?,?,?)',
         uid,
@@ -410,13 +415,14 @@ export function createStore(path) {
     }
   }
   return {
+    auth,
     getUser,
     state,
     linkedStudy: (key, token, guest) => linked(key, token, guest),
     submitLinked: (key, token, guest, body) => transaction(() => linked(key, token, guest, body)),
     start: (token, uid = 1) => {
-      check(person(uid), 'Pilih akun demo yang tersedia.')
-      exec('INSERT INTO sessions VALUES (?,?)', token, uid)
+      check(demo.some(u => u.id === uid), 'Pilih akun demo yang tersedia.')
+      exec('INSERT INTO logins VALUES (?,?,?)', token, uid, Date.now() + 43200000)
     },
     act: (token, action, body) =>
       transaction(() => {

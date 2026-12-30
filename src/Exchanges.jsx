@@ -12,7 +12,7 @@ import {
   LockKeyhole,
   Send,
 } from 'lucide-react'
-import { useSite, Person, Modal, Label, Time, Hint, Empty, SwitchButton, types, date } from './ui'
+import { useSite, Person, Modal, Label, Time, Hint, Empty, types, date } from './ui'
 
 const statusText = (x) =>
   ({
@@ -168,10 +168,6 @@ export function ExchangeInfo({ dialog: { id } }) {
       )}
       {ongoing(x) && !(x.incoming && x.status === 'pending') && (
         <>
-          <div className="demo-switch">
-            <small>Simulasi dua peran</small>
-            <SwitchButton id={x.peer}>Coba sebagai {name}</SwitchButton>
-          </div>
           <button className="link dangerlink" onClick={() => stop('cancel')}>
             {x.status === 'pending' ? 'Tarik ajakan' : 'Batalkan pertukaran'}
           </button>
@@ -375,11 +371,7 @@ export function Finished({ dialog: { id } }) {
           <button className="primary" onClick={() => open('results', { id: x.own })}>
             Lihat Hasil
           </button>
-        ) : (
-          <SwitchButton id={x.peer} primary>
-            Coba sebagai {user(x.peer).name.split(' ')[0]}
-          </SwitchButton>
-        )}
+        ) : null}
       </div>
     </Modal>
   )

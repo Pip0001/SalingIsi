@@ -17,7 +17,7 @@ import {
 import { useSite, Label, Time, Progress, Modal, Hint, Select, types, date } from './ui'
 
 export function Mine() {
-  const { myStudies, open, exchanges, me, shareOrigin, say } = useSite()
+  const { myStudies, open, exchanges } = useSite()
   function toggle(s) {
     const n = exchanges.filter((x) => x.own === s.id && x.status === 'pending').length
     open('confirm', {
@@ -43,7 +43,6 @@ export function Mine() {
           Buat Riset
         </button>
       </div>
-      {shareOrigin && <LoginCode key={me.id} me={me} say={say} />}
       {!myStudies.length && (
         <div className="empty">
           <h3>Kamu belum punya riset</h3>
@@ -300,7 +299,7 @@ export function Builder({ dialog: { back } }) {
               </label>
             </div>
             <small>
-              Maksimal {max} mahasiswa demo sesuai program studi pilihanmu. Respons sukarela dan
+              Maksimal {max} mahasiswa sesuai program studi pilihanmu. Respons sukarela dan
               pertukaran memakai kuota yang sama.
             </small>
           </div>
@@ -465,37 +464,5 @@ export function Results({ dialog: { id } }) {
             </div>
           ))}
     </Modal>
-  )
-}
-
-function LoginCode({ me, say }) {
-  const [code, setCode] = useState('')
-  async function issue() {
-    try {
-      const response = await fetch('/api/link-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ as: me.id }),
-      })
-      const result = await response.json()
-      if (!result.code) return say(result.error)
-      setCode(result.code)
-    } catch {
-      say('Gagal membuat kode. Coba lagi.')
-    }
-  }
-  return (
-    <div className="share-meta">
-      <button className="secondary" onClick={issue}>
-        Buat kode masuk
-      </button>{' '}
-      untuk {me.name}
-      {code && (
-        <p>
-          Kode sekali pakai <strong>{code}</strong> berlaku 5 menit sejak dibuat. Kirim secara
-          pribadi kepada pengguna akun ini. Kode baru menggantikan kode lama.
-        </p>
-      )}
-    </div>
   )
 }

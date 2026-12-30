@@ -4,7 +4,6 @@ import {
   ClipboardList,
   MonitorSmartphone,
   Clock3,
-  ArrowRightLeft,
   Inbox,
   UsersRound,
   ChevronDown,
@@ -23,10 +22,11 @@ export const date = (t) =>
     minute: '2-digit',
   })
 export function Avatar({ id, size = 34 }) {
-  if (id === 17)
+  const site = useSite()
+  if (id >= 17)
     return (
       <span className="avatar initials" aria-hidden="true" style={{ width: size, height: size }}>
-        NW
+        {site?.user(id)?.name.split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase() || 'SI'}
       </span>
     )
   return (
@@ -151,15 +151,6 @@ export function Hint({ children }) {
       <CircleHelp size={18} />
       <div>{children}</div>
     </div>
-  )
-}
-export function SwitchButton({ id, children, primary = false }) {
-  const { switchTo } = useSite()
-  return (
-    <button className={primary ? 'primary' : 'secondary'} onClick={() => switchTo(id, 'tukar')}>
-      <ArrowRightLeft size={17} />
-      {children}
-    </button>
   )
 }
 export function Confirm({ dialog }) {

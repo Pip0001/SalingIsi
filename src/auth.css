@@ -1,0 +1,53 @@
+.auth-shell {
+  width: min(456px, calc(100% - 32px));
+  margin: auto;
+  padding: 36px 0;
+  display: grid;
+  gap: 22px;
+  line-height: 1.6;
+}
+.auth-shell.auth-wide { width: min(680px, calc(100% - 32px)) }
+.auth-shell .brand, .auth-shell > a { justify-self: center }
+.auth-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 12px 45px #20376b0d;
+  padding: clamp(22px, 5vw, 36px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.auth-card h1 { font-size: 24px; letter-spacing: -.6px; margin-bottom: 4px }
+.auth-card p { color: var(--sub) }
+.auth-card form, .auth-pair, .auth-passwords { display: grid; gap: 16px; min-width: 0 }
+.auth-card label, .auth-password { display: grid; min-width: 0; gap: 6px; font-weight: 650; font-size: 13px }
+.auth-card input:not([type=checkbox]), .auth-card select {
+  background: white;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  font-weight: 500;
+  font-size: 15px;
+  border: 1px solid #ccd5e3;
+  border-radius: 10px;
+}
+.auth-card select { padding-right: 32px; appearance: none }
+.auth-card select:disabled { background: var(--dim) }
+.auth-card :focus-visible { outline: 3px solid #305ef84d; outline-offset: 2px }
+.auth-card .auth-password input:not([type=checkbox]) { padding-right: 46px }
+.auth-password { position: relative }
+.auth-password button { position: absolute; right: 1px; bottom: 1px; width: 44px; height: 44px; color: var(--sub) }
+.auth-options, .auth-options label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px }
+.auth-options { justify-content: space-between; font-size: 13px }
+.auth-shell a:not(.primary), .auth-shell summary { color: var(--darkblue); font-weight: 700; cursor: pointer }
+.auth-shell a:not(.primary):hover { text-decoration: underline }
+.auth-card .primary { min-height: 46px; text-align: center }
+.auth-card .auth-foot { text-align: center; font-size: 13px }
+.auth-card details form { margin-top: 12px }
+.auth-card p[role=alert] { color: #a72639; background: #fff1f3; padding: 10px; border-radius: 8px }
+.auth-card code { padding: 14px; border-radius: 12px; background: var(--pale); overflow-wrap: anywhere; user-select: all }
+@media (min-width: 640px) {
+  .auth-pair { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}

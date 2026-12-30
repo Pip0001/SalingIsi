@@ -20,7 +20,8 @@ Keduanya mengikuti syarat prodi dan memakai kuota responden yang sama. Setiap ak
 - **Katalog riset** dengan pencarian, filter durasi dan program studi, serta fitur simpan riset.
 - **Pengelolaan pertukaran** dengan notifikasi, status ajakan, dan riwayat.
 - **Hasil riset** dalam bentuk ringkasan, jawaban per respons, dan ekspor CSV.
-- **Demo 17 akun mahasiswa** dengan NIM dan program studi fiktif untuk mencoba kedua peran.
+- **Akun mahasiswa** dengan NIM dan email unik, sesi login, logout, dan pemulihan kata sandi.
+- **Demo lokal opsional** dengan 17 identitas fiktif untuk simulasi.
 
 ## Tipe jawaban
 
@@ -39,7 +40,7 @@ Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi**
 Setiap riset lama dan baru memiliki tautan unik `?isi=...`. Buka **Riset Saya → Salin tautan** dan kirim ke grup. Penerima melihat detail riset dan dua pilihan tanpa perlu membuka Jelajahi.
 
 - **Isi Sukarela** membuka formulir tanpa perlu masuk atau punya riset. Jawaban langsung dihitung dalam kuota.
-- **Ajak Tukar** menggunakan akun aktif. Jika belum masuk, pilih akun demo di laptop atau masukkan kode pribadi lewat Wi-Fi. Kamu otomatis kembali ke riset yang sama. Pilih riset aktif milikmu, lalu tekan **Kirim Ajakan**. Masuk saja belum mengirim ajakan.
+- **Ajak Tukar** menggunakan akun aktif. Jika belum masuk, masuk dengan email atau NIM, atau buat akun baru. Kamu otomatis kembali ke riset yang sama. Pilih riset aktif milikmu, lalu tekan **Kirim Ajakan**. Masuk saja belum mengirim ajakan.
 
 Daftar pilihan mengikuti kuota, prodi kedua pihak dan riwayat pengisian. Jika belum ada riset yang cocok, kamu tetap bisa memilih **Isi Sukarela**. Setelah peneliti menerima ajakan, lanjutkan pengisian di menu **Pertukaran** masing-masing.
 
@@ -49,19 +50,12 @@ Tautan tetap berlaku selama alamat server dan basis data tetap sama serta riset 
 
 1. Hubungkan laptop dan perangkat responden ke jaringan tepercaya yang sama. Alamat localhost hanya berlaku di perangkat sendiri.
 2. Hentikan server lama, jalankan `npm run build`, lalu `npm start -- --share-lan` di laptop.
-3. Buka http://127.0.0.1:3000 di laptop dan salin tautan dari Riset Saya. Biarkan server menyala selama pengisian. Mode ini membatasi akses API dari perangkat lain ke halaman riset yang dibagikan dan tindakan terkait.
+3. Buka http://127.0.0.1:3000 di laptop dan salin tautan dari Riset Saya. Biarkan server menyala selama pengisian. Perangkat di jaringan yang sama dapat membuka aplikasi dan masuk ke akun masing-masing. Gunakan data uji karena HTTP lokal tidak mengenkripsi lalu lintas.
 4. Jika VPN atau adaptor lain aktif, pastikan alamat IP pada tautan sesuai dengan IPv4 Wi-Fi laptop. Di Windows, cek dengan `ipconfig` dan sesuaikan alamat pada tautan bila perlu.
 
-### Masuk untuk bertukar melalui Wi-Fi
+Penerima tautan bisa masuk dan menyelesaikan pertukaran di perangkat sendiri. Untuk **Isi Sukarela**, tamu mengonfirmasi asal kampus dan memilih program studi jika diperlukan. Identitas tamu berdasarkan pernyataan sendiri. Cookie membantu mencegah isian berulang di browser yang sama, tetapi tidak dapat menjamin satu respons per orang di perangkat berbeda.
 
-1. Di laptop server, buka menu profil → **Ganti akun demo** dan pilih akun peserta yang akan mengajukan pertukaran. Contohnya, pilih Nadia untuk bertukar dengan Raka.
-2. Buka **Riset Saya → Buat kode masuk**. Kirim kode ke peserta secara pribadi. Kode berlaku lima menit, hanya bisa digunakan sekali dan digantikan oleh kode baru untuk akun yang sama.
-3. Di perangkat peserta, buka tautan → **Ajak Tukar** → masukkan kode → **Masuk dan lanjutkan**. Pilih riset dan kirim ajakan.
-4. Di laptop server, beralih kembali ke akun pemilik riset untuk menerima ajakan. Gunakan laptop tersebut untuk melanjutkan kedua peran di menu **Pertukaran**. Perangkat Wi-Fi hanya mendapat akses ke alur tautan.
-
-Kode ini untuk simulasi akun demo di jaringan tepercaya. Gunakan data fiktif. Untuk **Isi Sukarela**, tamu mengonfirmasi asal kampus dan memilih program studi jika diperlukan. Identitas tamu berdasarkan pernyataan sendiri. Cookie membantu mencegah isian berulang di browser yang sama, tetapi tidak dapat menjamin satu respons per orang di perangkat berbeda.
-
-Untuk grup di jaringan berbeda, gunakan server yang dapat dijangkau lewat internet. Amankan akses akun dan data sebelum membuka demo ke publik karena demo menyediakan fitur ganti akun.
+Untuk akses dari jaringan berbeda, gunakan server dengan HTTPS, set `COOKIE_SECURE=1`, dan siapkan verifikasi kepemilikan email kampus sebelum membuka pendaftaran publik.
 
 ## Cara mengisi secara sukarela
 
@@ -136,10 +130,26 @@ Untuk pengembangan, jalankan `npm run dev`. Untuk menguji aturan pertukaran, val
 
 Jika menggunakan ZIP demo yang sudah menyertakan folder `dist/`, cukup jalankan `node server/index.js` dari folder proyek.
 
-## Mencoba demo
+## Akun mahasiswa
 
-Demo dimulai sebagai **Raka Pratama**. Buka **Pertukaran**, pilih **Bagas Maulana**, lalu klik **Mulai Mengisi**. Bagas sudah mengirim jawaban, jadi hasil akan terbuka setelah kamu mengirim jawabanmu. Untuk mencoba peran lain, gunakan **Ganti akun demo** dari menu profil.
+1. Buka [Daftar](http://127.0.0.1:3000/register). Isi nama lengkap, NIM, email kampus, jurusan, program studi dan kata sandi 10–128 karakter. Ketik ulang kata sandi untuk konfirmasi. NIM dan email harus unik.
+2. Simpan kode pemulihan yang muncul sekali setelah pendaftaran. Setelah itu lanjutkan ke aplikasi. Jika kamu datang dari **Ajak Tukar**, kamu akan kembali ke riset yang sama.
+3. Buka [Masuk](http://127.0.0.1:3000/login) dengan NIM atau email. Sesi biasa berlaku hingga 12 jam dengan cookie sesi. **Ingat saya** menyimpan sesi selama 30 hari. Gunakan **Profil → Keluar** untuk mencabut sesi perangkat ini.
+4. Jika lupa kata sandi, buka [Pemulihan akun](http://127.0.0.1:3000/forgot-password). Masukkan email atau NIM, kode pemulihan dan kata sandi baru. Semua sesi akun tersebut dicabut. Simpan kode pengganti lalu masuk kembali. Tidak ada pengiriman email atau pemulihan otomatis jika kode hilang.
 
-Untuk mencoba jalur sukarela, pilih **Ganti akun demo → Nara Wijaya**. Akun ini belum punya riset pada database baru. Isi salah satu kuesioner, lalu beralih ke akun pemiliknya untuk memeriksa hasil.
+### Konfigurasi kampus
 
-Akun, kampus, dan jawaban awal merupakan data fiktif. Pergantian akun belum memakai autentikasi kampus, jadi gunakan demo ini dengan data simulasi.
+Kampus, jurusan dan prodi bawaan adalah contoh. Untuk uji lokal, gunakan email seperti `ayu@pdn.ac.id` dan NIM yang belum dipakai. Server memeriksa domain, tetapi kepemilikan alamat email dan status mahasiswa belum diverifikasi. Untuk mengganti domain, jalankan di PowerShell sebelum menyalakan server.
+
+```powershell
+$env:CAMPUS_EMAIL_DOMAIN = "mahasiswa.kampus.ac.id"
+npm start
+```
+
+Sesuaikan data kampus dan daftar prodi di `server/seed.js` serta pemetaan jurusan di `server/auth.js`. Kata sandi diolah dengan scrypt dan salt acak. Database menyimpan hash token sesi dan kode pemulihan. Jaga kerahasiaan folder `data/` dan cadangan database. Gunakan data fiktif selama pengujian.
+
+## Mencoba demo lokal
+
+Secara default aplikasi meminta login. Untuk mencoba akun fiktif, hentikan server lalu jalankan `npm start -- --demo` di laptop. Buka **Masuk → Coba akun demo lokal** dan pilih Raka Pratama untuk mencoba Pertukaran, atau Nara Wijaya untuk mencoba akun tanpa riset. Keluar dahulu untuk memilih akun lain. Mode demo hanya tersedia pada server lokal 127.0.0.1 dan tidak aktif dalam mode berbagi Wi-Fi.
+
+Untuk mencoba pertukaran antar pengguna terdaftar, buat dua akun di browser atau profil browser berbeda. Buat riset pada setiap akun, lalu gunakan tautan dari **Riset Saya** untuk menguji ajakan. Akun contoh yang ditandai **(demo)** memerlukan operator demo untuk membalas ajakan.

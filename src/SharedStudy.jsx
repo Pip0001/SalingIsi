@@ -53,8 +53,6 @@ export function SharedStudy({ shareKey }) {
   const [program, setProgram] = useState('')
   const [confirmed, confirm] = useState(false)
   const [mode, setMode] = useState('choose')
-  const [accounts, setAccounts] = useState([])
-  const [identity, setIdentity] = useState('')
   const [own, setOwn] = useState('')
   function back() {
     setError('')
@@ -68,7 +66,13 @@ export function SharedStudy({ shareKey }) {
     }
     fetch(endpoint)
       .then((r) => r.json())
-      .then((result) => setData(result.error ? { reason: result.error } : result))
+      .then((result) => {
+        setData(result.error ? { reason: result.error } : result)
+        if (result.account && location.hash === '#tukar') {
+          setMode('offer')
+          history.replaceState(null, '', location.pathname + location.search)
+        }
+      })
       .catch(() =>
         setData({ reason: 'Server tidak terhubung. Muat ulang halaman untuk mencoba lagi.' }),
       )
@@ -90,14 +94,6 @@ export function SharedStudy({ shareKey }) {
       })
       const result = await res.json()
       if (!res.ok) return setError(result.error || 'Coba lagi.')
-      if (response.action === 'accounts') {
-        setAccounts(result.accounts)
-        return setMode('login')
-      }
-      if (response.action === 'login') {
-        setData(result)
-        return setMode('offer')
-      }
       if (result.offered) return setData({ offered: true, title: data.study.title })
       if (!result.sent) return setError(result.error || 'Periksa jawabanmu.')
       setData({ sent: true, title: data.study.title })
@@ -125,9 +121,7 @@ export function SharedStudy({ shareKey }) {
               Tunggu peneliti “{data.title}” menerima ajakanmu. Setelah diterima, kalian bisa saling
               mengisi lewat menu Pertukaran di akun masing-masing.
             </p>
-            {data.remote && (
-              <p>Untuk melanjutkan demo, buka akunmu di laptop yang menjalankan server.</p>
-            )}
+            <a className="primary" href="/#tukar">Lihat Pertukaran</a>
           </div>
         ) : data.reason || data.sent ? (
           <div className="success">
@@ -179,7 +173,7 @@ export function SharedStudy({ shareKey }) {
                       disabled={busy}
                       className="secondary"
                       onClick={() =>
-                        data.account ? setMode('offer') : send({ action: 'accounts' })
+                        data.account ? setMode('offer') : location.assign('/login?isi=' + encodeURIComponent(shareKey))
                       }
                     >
                       <ArrowLeftRight size={18} /> Ajak Tukar
@@ -189,53 +183,6 @@ export function SharedStudy({ shareKey }) {
                       kalian bisa saling mengisi.
                     </small>
                   </>
-                ) : mode === 'login' ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      send({
-                        action: 'login',
-                        uid: Number(identity),
-                        code: identity.trim().toLowerCase(),
-                      })
-                    }}
-                  >
-                    <h3>Masuk untuk bertukar</h3>
-                    {data.remote ? (
-                      <label>
-                        Kode masuk demo
-                        <input
-                          required
-                          autoComplete="one-time-code"
-                          value={identity}
-                          onChange={(e) => setIdentity(e.target.value)}
-                        />
-                        <small>
-                          Minta kode pribadi untuk akunmu dari pengelola demo melalui Riset Saya →
-                          Buat kode masuk.
-                        </small>
-                      </label>
-                    ) : (
-                      <label>
-                        Akun demo
-                        <Select
-                          required
-                          value={identity}
-                          onChange={(e) => setIdentity(e.target.value)}
-                        >
-                          <option value="">Pilih akun demo</option>
-                          {accounts.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.name}
-                            </option>
-                          ))}
-                        </Select>
-                      </label>
-                    )}
-                    <button disabled={busy} className="primary">
-                      Masuk dan lanjutkan
-                    </button>
-                  </form>
                 ) : data.offers.length ? (
                   <form
                     onSubmit={(e) => {
@@ -270,6 +217,7 @@ export function SharedStudy({ shareKey }) {
                       Riset yang sudah diisi atau sedang dipertukarkan dengan peneliti ini tidak
                       bisa dipilih.
                     </p>
+                    <a className="secondary" href="/#riset">Buka Riset Saya</a>
                     <button className="primary" onClick={() => setMode('volunteer')}>
                       Isi Sukarela
                     </button>

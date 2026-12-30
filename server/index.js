@@ -4,7 +4,8 @@ import { readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve, extname, sep } from 'node:path'
 import { users } from './seed.js'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { digest } from './auth.js'
+import { randomUUID } from 'node:crypto'
 import { createStore, Invalid } from './store.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -35,8 +36,15 @@ if (!dev && !existsSync(resolve(dist, 'index.html'))) {
 }
 mkdirSync(resolve(root, 'data'), { recursive: true })
 const store = createStore(process.env.DB_PATH || resolve(root, 'data/demo.sqlite'))
-// One short-lived code per account. Only the local dashboard can issue codes.
-const codes = new Map()
+const demoEnabled = process.argv.includes('--demo') && host === '127.0.0.1'
+const attempts = new Map()
+function limitLogin(ip) {
+  const now = Date.now()
+  for (const [key, entry] of attempts) if (entry.until <= now) attempts.delete(key)
+  const entry = attempts.get(ip) || { count: 0, until: now + 60000 }
+  attempts.set(ip, entry)
+  return ++entry.count <= 15
+}
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -48,7 +56,10 @@ const mime = {
 let vite
 const server = createServer(async (req, res) => {
   const json = (status, value) => {
-    if (shareOrigin && value.studies) value.shareOrigin = shareOrigin
+    if (value.studies) {
+      for (const study of value.studies) if (study.owner !== value.uid) delete study.share_key
+    }
+    if (shareOrigin && value.studies && req.socket.remoteAddress === '127.0.0.1') value.shareOrigin = shareOrigin
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -61,11 +72,20 @@ const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname
     if (path.startsWith('/api/')) {
       const link = path.match(/^\/api\/isi\/([a-f0-9-]{36})$/)?.[1]
-      const remote = lan && req.socket.remoteAddress !== '127.0.0.1'
-      if (remote && !link) return json(403, { error: 'Gunakan tautan riset dari peneliti.' })
+      const auth = path.match(/^\/api\/auth\/(login|logout|register|reset|demo)$/)?.[1]
+      const rawToken = req.headers.cookie?.match(/(?:^|; *)si_session=([a-f0-9]{64})(?:;|$)/)?.[1]
+      let token = rawToken ? digest(rawToken) : ''
+      let uid = token && store.getUser(token)
+      if (!uid || (!demoEnabled && users.some(u => u.id === uid))) {
+        token = ''
+        uid = null
+      }
+      if (req.method === 'GET' && path === '/api/auth/config')
+        return json(200, {
+          ...store.auth.config,
+          demo: demoEnabled ? users.map(({ id, name }) => ({ id, name })) : [],
+        })
       let guest = req.headers.cookie?.match(/(?:^|; *)si_guest=([a-f0-9-]{36})(?:;|$)/)?.[1]
-      let token = req.headers.cookie?.match(/(?:^|; *)si_demo=([a-f0-9-]{36})(?:;|$)/)?.[1]
-      if (remote) token = req.headers.cookie?.match(/(?:^|; *)si_link=([a-f0-9-]{36})(?:;|$)/)?.[1]
       if (link && req.method === 'GET') {
         if (!guest) {
           guest = randomUUID()
@@ -74,21 +94,17 @@ const server = createServer(async (req, res) => {
             'si_guest=' + guest + '; Path=/api/isi/; HttpOnly; SameSite=Lax; Max-Age=31536000',
           )
         }
-        return json(200, { ...store.linkedStudy(link, token, guest), remote })
+        return json(200, store.linkedStudy(link, token, guest))
       }
       if (req.method === 'GET' && path === '/api/state') {
-        if (!token || !store.getUser(token)) {
-          token = randomUUID()
-          store.start(token)
-          res.setHeader(
-            'Set-Cookie',
-            'si_demo=' + token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800',
-          )
-        }
-        return json(200, store.state(store.getUser(token)))
+        if (!uid) return json(401, { error: 'Masuk untuk melanjutkan.' })
+        return json(200, store.state(uid))
       }
+      if (!auth && !link && !uid) return json(401, { error: 'Sesi berakhir. Silakan masuk.' })
+      if (path === '/api/switch') return json(403, { error: 'Keluar dahulu untuk berganti akun.' })
       if (
-        (!token && !(link && guest)) ||
+        (link && !uid && !guest) ||
+        (req.headers.origin && !['http://' + req.headers.host, 'https://' + req.headers.host].includes(req.headers.origin)) ||
         req.method !== 'POST' ||
         !req.headers['content-type']?.startsWith('application/json') ||
         req.headers['sec-fetch-site'] === 'cross-site'
@@ -107,52 +123,25 @@ const server = createServer(async (req, res) => {
       } catch {
         throw new Invalid('Format data tidak valid.')
       }
-      if (path === '/api/link-code' && lan && !remote) {
-        const uid = store.getUser(token)
-        if (!uid || body?.as !== uid) throw new Invalid('Muat ulang halaman.')
-        const code = randomBytes(6).toString('hex')
-        codes.set(uid, { code, expires: Date.now() + 300000 })
-        return json(200, { code })
-      }
-      if (link && ['accounts', 'login'].includes(body?.action)) {
-        const info = store.linkedStudy(link, token, guest)
-        if (info.reason || info.account || !guest)
-          throw new Invalid(info.reason || 'Muat ulang halaman.')
-        if (body.action === 'accounts')
-          return json(200, { accounts: remote ? [] : users.map(({ id, name }) => ({ id, name })) })
-        let uid = body.uid
-        if (remote) {
-          uid = [...codes].find(
-            ([, entry]) => entry.code === body.code && entry.expires > Date.now(),
-          )?.[0]
-          if (!uid)
-            throw new Invalid('Kode salah atau kedaluwarsa. Minta kode baru dari pengelola demo.')
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Invalid('Format salah.')
+      if (auth) {
+        if (auth !== 'logout' && !limitLogin(req.socket.remoteAddress))
+          return json(429, { error: 'Terlalu banyak percobaan. Coba lagi dalam satu menit.' })
+        const result = await store.auth.authenticate(auth, body, token, demoEnabled)
+        if (auth !== 'reset') {
+          const age = result.token ? (result.seconds ? '; Max-Age=' + result.seconds : '') : '; Max-Age=0'
+          const secure = process.env.COOKIE_SECURE === '1' ? '; Secure' : ''
+          res.setHeader('Set-Cookie', 'si_session=' + (result.token || '') +
+            '; Path=/; HttpOnly; SameSite=Lax' + age + secure)
         }
-        if (!Number.isInteger(uid)) throw new Invalid('Pilih akun demo.')
-        token = randomUUID()
-        store.start(token, uid)
-        if (remote) codes.delete(uid)
-        res.setHeader(
-          'Set-Cookie',
-          (remote ? 'si_link=' : 'si_demo=') +
-            token +
-            (remote ? '; Path=/api/isi/' : '; Path=/') +
-            '; HttpOnly; SameSite=Lax; Max-Age=604800',
-        )
-        return json(200, { ...store.linkedStudy(link, token, guest), remote })
+        return json(200, { ok: true, recovery: result.recovery })
       }
       if (link) return json(200, store.submitLinked(link, token, guest, body))
       return json(200, store.act(token, path.slice(5), body))
     }
-    if (
-      lan &&
-      req.socket.remoteAddress !== '127.0.0.1' &&
-      path === '/' &&
-      !new URL(req.url, 'http://localhost').searchParams.has('isi')
-    )
-      return json(403, { error: 'Gunakan tautan riset dari peneliti.' })
     if (vite) return vite.middlewares(req, res)
-    const file = resolve(dist, '.' + (path === '/' ? '/index.html' : path))
+    const page = ['/', '/login', '/register', '/forgot-password'].includes(path)
+    const file = resolve(dist, '.' + (page ? '/index.html' : path))
     const type = mime[extname(file)]
     if (!file.startsWith(dist + sep) || !type || !existsSync(file))
       return json(404, { error: 'Halaman tidak ditemukan.' })
@@ -172,6 +161,12 @@ const server = createServer(async (req, res) => {
 })
 if (dev) {
   const { createServer: createVite } = await import('vite')
-  vite = await createVite({ server: { middlewareMode: true, hmr: { server } } })
+  vite = await createVite({
+    server: {
+      middlewareMode: true,
+      hmr: { server },
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/**', '**/*.sqlite*', '**/*.db*'] },
+    },
+  })
 }
 server.listen(port, host, () => console.log('SalingIsi berjalan di http://' + host + ':' + port))

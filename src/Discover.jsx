@@ -27,7 +27,6 @@ import {
   Hint,
   Empty,
   Select,
-  SwitchButton,
   types,
 } from './ui'
 
@@ -528,17 +527,13 @@ export function OfferSent({ dialog: { peer } }) {
         <CircleCheck size={50} />
         <h2>Menunggu {user(peer).name}</h2>
         <p>
-          Kamu bisa mulai mengisi setelah ajakan diterima. Untuk mencoba peran penerima, masuk
-          sebagai {user(peer).name.split(' ')[0]} di akun demo.
+          Kamu bisa mulai mengisi setelah ajakan diterima.
         </p>
       </div>
       <div className="actions">
         <button className="secondary" onClick={() => go('tukar')}>
           Lihat Pertukaran
         </button>
-        <SwitchButton id={peer} primary>
-          Coba sebagai {user(peer).name.split(' ')[0]}
-        </SwitchButton>
       </div>
     </Modal>
   )
