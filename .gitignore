@@ -21,3 +21,7 @@ backups/
 
 # Paket demo
 [Ss]aling[Ii]si*.zip
+data-backup*/
+*.dump
+*.sql.gz
+*.backup

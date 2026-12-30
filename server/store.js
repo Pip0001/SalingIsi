@@ -1,7 +1,7 @@
 import { createAuth } from './auth.js'
 import { randomUUID } from 'node:crypto'
 import { limit, questionSpec, checkAnswer, answered } from '../shared/questions.js'
-import { DatabaseSync } from 'node:sqlite'
+import { connect, initialize, write } from './database.js'
 import { users as demo, campus, programs, seed } from './seed.js'
 
 export class Invalid extends Error {}
@@ -65,81 +65,55 @@ function validateAnswers(s, body) {
     return Array.isArray(a) ? a : a.trim()
   })
 }
-export function createStore(path) {
-  const db = new DatabaseSync(path)
-  db.exec(`
-    PRAGMA foreign_keys=ON;
-    PRAGMA busy_timeout=4000;
-    CREATE TABLE IF NOT EXISTS studies(
-      id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, spec TEXT NOT NULL,
-      paused INTEGER DEFAULT 0, created INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS swaps(
-      id INTEGER PRIMARY KEY, a INTEGER NOT NULL, b INTEGER NOT NULL, sa INTEGER REFERENCES studies,
-      sb INTEGER REFERENCES studies, status TEXT, aa TEXT, ab TEXT, updated INTEGER, CHECK(a<>b)
-    );
-    CREATE TABLE IF NOT EXISTS guests(id INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL);
-    CREATE TABLE IF NOT EXISTS volunteers(
-      sid INTEGER NOT NULL REFERENCES studies, uid INTEGER NOT NULL,
-      answers TEXT NOT NULL, submitted INTEGER NOT NULL, PRIMARY KEY(sid,uid)
-    );
-    CREATE TABLE IF NOT EXISTS saved(uid INTEGER,sid INTEGER REFERENCES studies,PRIMARY KEY(uid,sid));
-    CREATE TABLE IF NOT EXISTS notices(id INTEGER PRIMARY KEY, uid INTEGER, body TEXT, seen INTEGER DEFAULT 0, created INTEGER);
-
-  `)
-  function transaction(fn) {
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const out = fn()
-      db.exec('COMMIT')
-      return out
-    } catch (e) {
-      db.exec('ROLLBACK')
-      throw e
-    }
+export async function createStore(url, namespace) {
+  const sql = connect(url, namespace)
+  try {
+    await write(sql, async tx => {
+      await initialize(tx)
+      await seed(tx)
+    })
+  } catch (error) {
+    await sql.end()
+    throw error
   }
-  transaction(() => {
-    if (
-      !db
-        .prepare('PRAGMA table_info(notices)')
-        .all()
-        .some((c) => c.name === 'study_id')
-    )
-      db.exec('ALTER TABLE notices ADD COLUMN study_id INTEGER REFERENCES studies')
-    seed(db)
-    if (
-      !db
-        .prepare('PRAGMA table_info(studies)')
-        .all()
-        .some((c) => c.name === 'share_key')
-    )
-      db.exec('ALTER TABLE studies ADD COLUMN share_key TEXT')
-    const assign = db.prepare('UPDATE studies SET share_key=? WHERE id=?')
-    for (const row of db.prepare('SELECT id FROM studies WHERE share_key IS NULL').all())
-      assign.run(randomUUID(), row.id)
-    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS by_share_key ON studies(share_key)')
-  })
-  const exec = (sql, ...params) => db.prepare(sql).run(...params)
-  const all = (sql, ...params) => db.prepare(sql).all(...params)
-  const auth = createAuth(db, Invalid, transaction)
-  const roster = () => [...demo, ...auth.profiles()]
-  const person = uid => demo.find(p => p.id === uid) ||
-    (uid > 0 ? db.prepare('SELECT id,name,program FROM accounts WHERE id=?').get(uid) : undefined)
-  const first = (uid) => person(uid).name.split(' ')[0]
+  const auth = createAuth(sql, Invalid)
+  const snapshot = fn => sql.begin('isolation level repeatable read read only', fn)
+  return {
+    auth,
+    getUser: auth.user,
+    state: uid => snapshot(async tx => (await operations(tx)).state(uid)),
+    linkedStudy: (key, token, guest) =>
+      snapshot(async tx => (await operations(tx)).linked(key, token, guest)),
+    submitLinked: (key, token, guest, body) =>
+      write(sql, async tx => (await operations(tx)).linked(key, token, guest, body)),
+    start: async (token, uid = 1) => {
+      check(demo.some(u => u.id === uid), 'Pilih akun demo yang tersedia.')
+      await sql`INSERT INTO logins VALUES (${token}, ${uid}, ${Date.now() + 43200000})`
+    },
+    act: (token, action, body) =>
+      write(sql, async tx => {
+        const uid = await auth.user(token, tx)
+        check(uid && body?.as === uid, 'Akun sudah berubah. Muat ulang halaman.')
+        const ops = await operations(tx)
+        await ops.change(uid, token, action, body)
+        return ops.state(await auth.user(token, tx))
+      }),
+    close: () => sql.end(),
+  }
+}
+
+async function operations(sql) {
+  const users = [...demo, ...await sql`SELECT id,name,nim,program,department FROM accounts ORDER BY id`]
+  const people = new Map(users.map(u => [u.id, u]))
+  const person = uid => people.get(uid)
+  const first = uid => person(uid).name.split(' ')[0]
   const notify = (uid, body, studyId = null) =>
-    exec(
-      'INSERT INTO notices (uid,body,created,study_id) VALUES (?,?,?,?)',
-      uid,
-      body,
-      Date.now(),
-      studyId,
-    )
-  const getUser = auth.user
-  function read() {
-    const swaps = all('SELECT * FROM swaps ORDER BY updated DESC, id DESC')
-    const studies = all(
-      'SELECT *, (SELECT COUNT(*) FROM volunteers WHERE sid=studies.id) AS voluntary FROM studies ORDER BY created DESC, id DESC',
-    ).map(({ spec, ...s }) => {
+    sql`INSERT INTO notices (uid,body,created,study_id) VALUES (${uid},${body},${Date.now()},${studyId})`
+
+  async function read() {
+    const swaps = await sql`SELECT * FROM swaps ORDER BY updated DESC, id DESC`
+    const studies = (await sql`SELECT *, (SELECT COUNT(*) FROM volunteers WHERE sid=studies.id)
+      AS voluntary FROM studies ORDER BY created DESC, id DESC`).map(({ spec, ...s }) => {
       const related = swaps.filter((x) => x.sa === s.id || x.sb === s.id)
       const count = s.voluntary + related.filter((x) => x.status === 'done').length
       const held = related.filter((x) => x.status === 'active').length
@@ -148,8 +122,8 @@ export function createStore(path) {
     })
     return { studies, swaps }
   }
-  function state(uid) {
-    const { studies, swaps } = read()
+  async function state(uid) {
+    const { studies, swaps } = await read()
     const mine = swaps.filter((x) => x.a === uid || x.b === uid)
     // aa is a's response to sb. Only the study owner receives it after both submit.
     const exchanges = mine.map((x) => {
@@ -167,12 +141,10 @@ export function createStore(path) {
       }
     })
     const volunteered = new Set(
-      all('SELECT sid FROM volunteers WHERE uid=?', uid).map((v) => v.sid),
+      (await sql`SELECT sid FROM volunteers WHERE uid=${uid}`).map(v => v.sid),
     )
-    const received = all(
-      'SELECT v.* FROM volunteers v JOIN studies s ON s.id=v.sid WHERE s.owner=?',
-      uid,
-    )
+    const received = await sql`SELECT v.* FROM volunteers v JOIN studies s ON s.id=v.sid
+      WHERE s.owner=${uid}`
     for (const s of studies) {
       s.volunteered = volunteered.has(s.id)
       if (s.owner !== uid) continue
@@ -192,14 +164,14 @@ export function createStore(path) {
     }
     return {
       uid,
-      users: roster().map(({ id, name, program, nim, department }) =>
+      users: users.map(({ id, name, program, nim, department }) =>
         id === uid ? { id, name, program, nim, department } : { id, name: name + (demo.some(u => u.id === id) && uid >= 1001 ? ' (demo)' : ''), program }),
       programs,
       campus,
       studies,
       exchanges,
-      saved: all('SELECT sid FROM saved WHERE uid=?', uid).map((row) => row.sid),
-      notices: all('SELECT * FROM notices WHERE uid=? ORDER BY id DESC LIMIT 50', uid),
+      saved: (await sql`SELECT sid FROM saved WHERE uid=${uid}`).map(row => row.sid),
+      notices: await sql`SELECT * FROM notices WHERE uid=${uid} ORDER BY id DESC LIMIT 50`,
     }
   }
   // A student may respond to any one study only once, including across reciprocal offers.
@@ -213,15 +185,15 @@ export function createStore(path) {
           (x.b === y.a && x.sa === y.sb)),
     )
   }
-  function discardInvalidOffers() {
-    const { studies, swaps } = read()
+  async function discardInvalidOffers() {
+    const { studies, swaps } = await read()
     const full = new Set(studies.filter((s) => !s.open).map((s) => s.id))
     const confirmed = swaps.filter((y) => ['active', 'done'].includes(y.status))
     for (const x of swaps.filter((y) => y.status === 'pending')) {
       if (!full.has(x.sa) && !full.has(x.sb) && !conflict(x, confirmed)) continue
-      exec("UPDATE swaps SET status='cancelled',updated=? WHERE id=?", Date.now(), x.id)
+      await sql`UPDATE swaps SET status='cancelled',updated=${Date.now()} WHERE id=${x.id}`
       for (const u of [x.a, x.b])
-        notify(
+        await notify(
           u,
           'Ajakan dengan ' +
             first(u === x.a ? x.b : x.a) +
@@ -229,8 +201,8 @@ export function createStore(path) {
         )
     }
   }
-  const hasVolunteered = (uid, sid) =>
-    db.prepare('SELECT 1 FROM volunteers WHERE uid=? AND sid=?').get(uid, sid)
+  const volunteers = new Set((await sql`SELECT uid,sid FROM volunteers`).map(v => v.uid + ':' + v.sid))
+  const hasVolunteered = (uid, sid) => volunteers.has(uid + ':' + sid)
   function blocked(uid, s, swaps) {
     if (s.owner === uid)
       return 'Kamu adalah pemilik riset ini. Bagikan tautan kepada mahasiswa lain.'
@@ -250,27 +222,22 @@ export function createStore(path) {
         : 'Kamu punya ajakan atau pertukaran untuk riset ini. Cek menu Pertukaran.'
     return ''
   }
-  function recordVolunteer(uid, s, swaps, body) {
+  async function recordVolunteer(uid, s, swaps, body) {
     const reason = blocked(uid, s, swaps)
     check(!reason, reason)
     const values = validateAnswers(s, body)
-    exec(
-      'INSERT INTO volunteers (sid,uid,answers,submitted) VALUES (?,?,?,?)',
-      s.id,
-      uid,
-      JSON.stringify(values),
-      Date.now(),
-    )
-    discardInvalidOffers()
-    notify(s.owner, 'Ada jawaban sukarela baru untuk “' + s.title + '”.', s.id)
+    await sql`INSERT INTO volunteers (sid,uid,answers,submitted)
+      VALUES (${s.id},${uid},${JSON.stringify(values)},${Date.now()})`
+    await discardInvalidOffers()
+    await notify(s.owner, 'Ada jawaban sukarela baru untuk “' + s.title + '”.', s.id)
   }
-  function linked(key, token, guest, body) {
-    const { studies, swaps } = read()
+  async function linked(key, token, guest, body) {
+    const { studies, swaps } = await read()
     const s = studies.find((item) => item.share_key === key)
     check(s, 'Tautan riset tidak ditemukan. Periksa tautan dari peneliti.')
-    const account = token ? getUser(token) : null
+    const account = token ? (await sql`SELECT uid FROM logins WHERE token=${token} AND expires>${Date.now()}`)[0]?.uid : null
     // Guest IDs are negative to keep them separate from campus account IDs.
-    const guestRow = guest && db.prepare('SELECT id FROM guests WHERE token=?').get(guest)
+    const guestRow = guest && (await sql`SELECT id FROM guests WHERE token=${guest}`)[0]
     if (guestRow && hasVolunteered(-guestRow.id, s.id)) {
       if (body === undefined) return { reason: 'Kamu sudah mengisi riset ini.', title: s.title }
       throw new Invalid('Kamu sudah mengisi riset ini.')
@@ -297,46 +264,41 @@ export function createStore(path) {
     check(body && body.account === (account || null), 'Akun berubah. Muat ulang formulir.')
     if (body.action === 'offer') {
       check(account, 'Masuk terlebih dahulu untuk mengajak tukar.')
-      change(account, token, 'offer', { id: s.id, own: body.own })
+      await change(account, token, 'offer', { id: s.id, own: body.own })
       return { offered: true }
     }
     if (!account) {
       check(guest && body.campusConfirmed === true, 'Konfirmasi keanggotaan kampus.')
       if (s.audience) check(body.program === s.audience, 'Program studi tidak sesuai.')
-      if (!uid) uid = -Number(exec('INSERT INTO guests(token) VALUES (?)', guest).lastInsertRowid)
+      if (!uid) uid = -(await sql`INSERT INTO guests(token) VALUES (${guest}) RETURNING id`)[0].id
     }
-    recordVolunteer(uid, s, swaps, body)
+    await recordVolunteer(uid, s, swaps, body)
     return { sent: true }
   }
-  function change(uid, token, action, body) {
-    const { studies, swaps } = read()
+  async function change(uid, token, action, body) {
+    const { studies, swaps } = await read()
     const study = (id) => studies.find((s) => s.id === id)
     const s = study(body.id)
     if (action === 'switch') {
       check(demo.some(u => u.id === uid) && demo.some(u => u.id === body.uid))
-      exec('UPDATE logins SET uid=? WHERE token=?', body.uid, token)
+      await sql`UPDATE logins SET uid=${body.uid} WHERE token=${token}`
     } else if (action === 'read') {
-      exec('UPDATE notices SET seen=1 WHERE uid=?', uid)
+      await sql`UPDATE notices SET seen=1 WHERE uid=${uid}`
     } else if (action === 'save') {
       check(s && s.owner !== uid)
-      if (body.saved) exec('INSERT OR IGNORE INTO saved VALUES (?,?)', uid, s.id)
-      else exec('DELETE FROM saved WHERE uid=? AND sid=?', uid, s.id)
+      if (body.saved) await sql`INSERT INTO saved VALUES (${uid},${s.id}) ON CONFLICT DO NOTHING`
+      else await sql`DELETE FROM saved WHERE uid=${uid} AND sid=${s.id}`
     } else if (action === 'create') {
-      const spec = validateStudy(body, roster())
-      exec(
-        'INSERT INTO studies (owner,spec,share_key,created) VALUES (?,?,?,?)',
-        uid,
-        JSON.stringify(spec),
-        randomUUID(),
-        Date.now(),
-      )
+      const spec = validateStudy(body, users)
+      await sql`INSERT INTO studies (owner,spec,share_key,created)
+        VALUES (${uid},${JSON.stringify(spec)},${randomUUID()},${Date.now()})`
     } else if (action === 'pause') {
       check(s && s.owner === uid)
-      exec('UPDATE studies SET paused=? WHERE id=?', body.paused ? 1 : 0, s.id)
-      discardInvalidOffers()
+      await sql`UPDATE studies SET paused=${body.paused ? 1 : 0} WHERE id=${s.id}`
+      await discardInvalidOffers()
     } else if (action === 'volunteer') {
       check(s, 'Riset tidak ditemukan.')
-      recordVolunteer(uid, s, swaps, body)
+      await recordVolunteer(uid, s, swaps, body)
     } else if (action === 'offer') {
       const o = study(body.own)
       check(o?.owner === uid && s && s.owner !== uid, 'Pilih risetmu dan riset mahasiswa lain.')
@@ -358,15 +320,9 @@ export function createStore(path) {
         ),
         'Salah satu riset sudah pernah diisi atau sedang dipertukarkan oleh pasangan ini.',
       )
-      exec(
-        "INSERT INTO swaps (a,b,sa,sb,status,updated) VALUES (?,?,?,?,'pending',?)",
-        uid,
-        s.owner,
-        o.id,
-        s.id,
-        Date.now(),
-      )
-      notify(s.owner, first(uid) + ' mengajakmu bertukar untuk riset “' + s.title + '”.')
+      await sql`INSERT INTO swaps (a,b,sa,sb,status,updated)
+        VALUES (${uid},${s.owner},${o.id},${s.id},'pending',${Date.now()})`
+      await notify(s.owner, first(uid) + ' mengajakmu bertukar untuk riset “' + s.title + '”.')
     } else {
       const x = swaps.find((y) => y.id === body.id)
       check(x && (x.a === uid || x.b === uid), 'Pertukaran tidak ditemukan.')
@@ -378,20 +334,20 @@ export function createStore(path) {
         check(!isA && x.status === 'pending', 'Ajakan sudah diproses atau bukan untukmu.')
         if (action === 'accept') {
           check(study(x.sa).open && study(x.sb).open, 'Riset sudah penuh atau ditutup.')
-          exec("UPDATE swaps SET status='active',updated=? WHERE id=?", now, x.id)
-          send('menerima ajakanmu. Yuk, mulai isi risetnya!')
-          discardInvalidOffers()
+          await sql`UPDATE swaps SET status='active',updated=${now} WHERE id=${x.id}`
+          await send('menerima ajakanmu. Yuk, mulai isi risetnya!')
+          await discardInvalidOffers()
         } else {
-          exec("UPDATE swaps SET status='rejected',updated=? WHERE id=?", now, x.id)
-          send('menolak ajakan tukarmu.')
+          await sql`UPDATE swaps SET status='rejected',updated=${now} WHERE id=${x.id}`
+          await send('menolak ajakan tukarmu.')
         }
       } else if (action === 'cancel') {
         check(
           (isA && x.status === 'pending') || x.status === 'active',
           'Pertukaran ini sudah ditutup.',
         )
-        exec("UPDATE swaps SET status='cancelled',aa=NULL,ab=NULL,updated=? WHERE id=?", now, x.id)
-        send('membatalkan pertukaran. Jawaban yang masih terkunci dihapus.')
+        await sql`UPDATE swaps SET status='cancelled',aa=NULL,ab=NULL,updated=${now} WHERE id=${x.id}`
+        await send('membatalkan pertukaran. Jawaban yang masih terkunci dihapus.')
       } else if (action === 'submit') {
         check(
           x.status === 'active' && !(isA ? x.aa : x.ab),
@@ -399,14 +355,9 @@ export function createStore(path) {
         )
         const values = validateAnswers(study(isA ? x.sb : x.sa), body)
         const done = !!(isA ? x.ab : x.aa)
-        exec(
-          'UPDATE swaps SET ' + (isA ? 'aa' : 'ab') + '=?,status=?,updated=? WHERE id=?',
-          JSON.stringify(values),
-          done ? 'done' : 'active',
-          now,
-          x.id,
-        )
-        send(
+        await sql`UPDATE swaps SET ${sql(isA ? 'aa' : 'ab')}=${JSON.stringify(values)},
+          status=${done ? 'done' : 'active'},updated=${now} WHERE id=${x.id}`
+        await send(
           done
             ? 'sudah mengisi. Hasil pertukaran tersedia di Riset Saya.'
             : 'sudah mengisi risetmu. Sekarang giliranmu!',
@@ -414,23 +365,5 @@ export function createStore(path) {
       } else throw new Invalid('Tindakan tidak dikenal.')
     }
   }
-  return {
-    auth,
-    getUser,
-    state,
-    linkedStudy: (key, token, guest) => linked(key, token, guest),
-    submitLinked: (key, token, guest, body) => transaction(() => linked(key, token, guest, body)),
-    start: (token, uid = 1) => {
-      check(demo.some(u => u.id === uid), 'Pilih akun demo yang tersedia.')
-      exec('INSERT INTO logins VALUES (?,?,?)', token, uid, Date.now() + 43200000)
-    },
-    act: (token, action, body) =>
-      transaction(() => {
-        const uid = getUser(token)
-        check(uid && body?.as === uid, 'Akun sudah berubah. Muat ulang halaman.')
-        change(uid, token, action, body)
-        return state(getUser(token))
-      }),
-    close: () => db.close(),
-  }
+  return { state, linked, change }
 }

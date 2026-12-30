@@ -244,20 +244,16 @@ const studies = [
     'Hal apa yang paling kamu butuhkan saat ini?',
   ),
 ]
-export function seed(db) {
-  if (db.prepare('SELECT id FROM studies LIMIT 1').get()) return
+export async function seed(sql) {
+  if ((await sql`SELECT id FROM studies LIMIT 1`).length) return
   const now = Date.now()
-  const insert = db.prepare('INSERT INTO studies (owner, spec, created) VALUES (?,?,?)')
-  studies.forEach((s, i) =>
-    insert.run(
-      i + 1,
-      JSON.stringify({ ...s, audience: i === 8 ? programs[0] : '' }),
-      now - (i + 16) * 3600000,
-    ),
-  )
-  const exchange = db.prepare(
-    'INSERT INTO swaps (a,b,sa,sb,status,aa,ab,updated) VALUES (?,?,?,?,?,?,?,?)',
-  )
+  for (const [i, s] of studies.entries()) {
+    const spec = JSON.stringify({ ...s, audience: i === 8 ? programs[0] : '' })
+    await sql`INSERT INTO studies (owner,spec,created)
+      VALUES (${i + 1}, ${spec}, ${now - (i + 16) * 3600000})`
+  }
+  const exchange = (a, b, sa, sb, status, aa, ab, updated) =>
+    sql`INSERT INTO swaps ${sql({ a, b, sa, sb, status, aa, ab, updated })}`
   const answers = (id, by) => {
     const s = studies[id - 1]
     const sample = {
@@ -349,12 +345,12 @@ export function seed(db) {
   for (const [key, peers] of Object.entries(pairs))
     for (const b of peers) {
       const a = Number(key)
-      exchange.run(a, b, a, b, 'done', answers(b, a), answers(a, b), now - (a + b) * 59000)
+      await exchange(a, b, a, b, 'done', answers(b, a), answers(a, b), now - (a + b) * 59000)
     }
-  exchange.run(13, 1, 13, 1, 'active', answers(1, 13), null, now - 1200000)
-  exchange.run(12, 1, 12, 1, 'pending', null, null, now - 260000)
-  db.exec('INSERT INTO saved VALUES (1,5),(1,8)')
-  const notify = db.prepare('INSERT INTO notices (uid,body,created) VALUES (?,?,?)')
-  notify.run(1, 'Bagas sudah mengisi risetmu. Giliranmu mengisi riset Bagas.', now - 1200000)
-  notify.run(1, 'Clara mengajakmu bertukar riset.', now - 260000)
+  await exchange(13, 1, 13, 1, 'active', answers(1, 13), null, now - 1200000)
+  await exchange(12, 1, 12, 1, 'pending', null, null, now - 260000)
+  await sql`INSERT INTO saved VALUES (1,5),(1,8)`
+  const notify = (uid, body, created) => sql`INSERT INTO notices ${sql({ uid, body, created })}`
+  await notify(1, 'Bagas sudah mengisi risetmu. Giliranmu mengisi riset Bagas.', now - 1200000)
+  await notify(1, 'Clara mengajakmu bertukar riset.', now - 260000)
 }

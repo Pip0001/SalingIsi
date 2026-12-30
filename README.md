@@ -112,23 +112,64 @@ Jika jendela unduhan belum muncul, pastikan kamu membuka Apps Script dari menu f
 | Antarmuka | React, CSS responsif, Lucide React |
 | Build dan pengembangan | Vite |
 | Server dan API | Node.js |
-| Database lokal | SQLite melalui `node:sqlite` |
+| Database lokal | PostgreSQL 16 melalui `postgres` (Postgres.js) |
 
 ## Menjalankan di lokal
 
-Gunakan **Node.js 24 LTS**. Setelah clone, buka terminal di folder proyek yang berisi `package.json`, lalu jalankan perintah berikut.
+Gunakan **Node.js 24 LTS**, npm dan PostgreSQL 16. Buka terminal PowerShell di folder proyek yang berisi `package.json`. Hentikan server versi lama dengan Ctrl+C. Server baru hanya menggunakan PostgreSQL. File SQLite lama tidak dibaca saat startup dan tidak dihapus.
 
-```bash
+### Pilihan A — Docker Desktop
+
+Pasang dan buka [Docker Desktop](https://www.docker.com/products/docker-desktop/) dengan Linux containers. Untuk instalasi pertama jalankan:
+
+```powershell
 npm ci
+npm run db:setup
+npm run db:start
 npm run build
 npm start
 ```
 
-Buka [http://127.0.0.1:3000](http://127.0.0.1:3000). Database SQLite dibuat otomatis saat server pertama kali berjalan. Biarkan terminal tetap menyala selama menggunakan aplikasi.
+- `db:setup` membuat `.env` dengan kata sandi acak dan `DATABASE_URL`. File yang sudah ada tidak ditimpa. Jika sudah memiliki `.env`, isi `POSTGRES_PASSWORD` dan `DATABASE_URL=postgresql://salingisi:PASSWORD@127.0.0.1:5433/salingisi` dengan kata sandi yang sama. Gunakan nilai alfanumerik acak. Jangan commit atau membagikan file ini.
+- `db:start` menjalankan PostgreSQL di `127.0.0.1:5433`. Data disimpan di volume Docker. Simpan `.env` karena mengubahnya tidak mengganti password di volume yang sudah diinisialisasi.
+- **Jika ingin mengimpor cadangan SQLite sehat**, lakukan setelah `db:start` dan sebelum `npm start` pertama. Jika file rusak atau ingin mulai dari nol, lewati impor.
+- Buka [Login](http://127.0.0.1:3000/login) atau [Daftar](http://127.0.0.1:3000/register). Tabel dan contoh riset dibuat otomatis saat database kosong. Biarkan terminal server menyala.
 
-Untuk pengembangan, jalankan `npm run dev`. Untuk menguji aturan pertukaran, validasi jawaban, dan simulasi impor Google Forms, jalankan `npm test`.
+Untuk menjalankan kembali, buka Docker Desktop, jalankan `npm run db:start` lalu `npm start`. Untuk berhenti, tekan Ctrl+C lalu jalankan `docker compose stop`. Hindari `docker compose down -v` karena menghapus volume data. Jika koneksi gagal, cek `docker compose ps`, port dan kredensial di `.env`. Variabel lingkungan yang sudah disetel di terminal lebih diutamakan.
 
-Jika menggunakan ZIP demo yang sudah menyertakan folder `dist/`, cukup jalankan `node server/index.js` dari folder proyek.
+### Pilihan B — PostgreSQL yang sudah terpasang
+
+Di psql sebagai administrator buat role dan database baru. Perintah `\password` meminta kata sandi tanpa menyimpannya di riwayat perintah.
+
+```sql
+CREATE ROLE salingisi LOGIN;
+\password salingisi
+CREATE DATABASE salingisi OWNER salingisi;
+```
+
+Buat `.env` di folder proyek. Ganti PASSWORD dengan kata sandi role tersebut. Gunakan URL encoding untuk karakter khusus. Sesuaikan port jika perlu.
+
+```dotenv
+DATABASE_URL=postgresql://salingisi:PASSWORD@127.0.0.1:5432/salingisi
+```
+
+Jalankan `npm ci`, `npm run build`, kemudian `npm start`. Tidak perlu menjalankan perintah Docker.
+
+### Impor opsional dari SQLite
+
+Hentikan server lama dan simpan cadangan seluruh folder data beserta file pendampingnya. Gunakan **salinan yang sehat** dan database PostgreSQL baru yang kosong. Jalankan dari root proyek setelah `npm ci` dan konfigurasi koneksi, sebelum server pertama kali dijalankan.
+
+```powershell
+npm run import:sqlite -- ".\data-backup\demo.sqlite"
+```
+
+Ganti jalur sesuai lokasi salinan. Importir membuka SQLite dalam mode baca saja, memeriksa integritas, lalu menyalin akun, riset, tautan, riwayat pertukaran, jawaban, penanda dan notifikasi dalam satu transaksi. Sesi login lama tidak dipindahkan. Masuk kembali setelah impor. Impor membatalkan transaksi jika database tujuan berisi data atau terjadi kesalahan.
+
+Jika muncul `database disk image is malformed`, hentikan impor. Simpan file asli untuk pemulihan terpisah. Gunakan cadangan lain atau jalankan server dengan PostgreSQL kosong dan buat akun baru. Migrasi tidak memperbaiki file SQLite yang rusak.
+
+### Pengembangan dan pengujian
+
+Gunakan `npm run dev` untuk pengembangan atau `npm start -- --share-lan` setelah build untuk uji Wi-Fi. Jalankan `npm test` dengan PostgreSQL aktif. Tes memakai schema acak terisolasi dan membersihkannya setelah selesai. Set `TEST_DATABASE_URL` untuk database pengujian terpisah dengan izin membuat schema. Jika tidak disetel, tes memakai `DATABASE_URL`. Gunakan database lokal untuk pengujian.
 
 ## Akun mahasiswa
 
@@ -146,7 +187,7 @@ $env:CAMPUS_EMAIL_DOMAIN = "mahasiswa.kampus.ac.id"
 npm start
 ```
 
-Sesuaikan data kampus dan daftar prodi di `server/seed.js` serta pemetaan jurusan di `server/auth.js`. Kata sandi diolah dengan scrypt dan salt acak. Database menyimpan hash token sesi dan kode pemulihan. Jaga kerahasiaan folder `data/` dan cadangan database. Gunakan data fiktif selama pengujian.
+Sesuaikan data kampus dan daftar prodi di `server/seed.js` serta pemetaan jurusan di `server/auth.js`. Kata sandi diolah dengan scrypt dan salt acak. Database menyimpan hash token sesi dan kode pemulihan. Jaga kerahasiaan `.env`, file SQLite lama dan cadangan PostgreSQL. Gunakan data fiktif selama pengujian.
 
 ## Mencoba demo lokal
 

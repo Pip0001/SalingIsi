@@ -1,6 +1,6 @@
 import { networkInterfaces } from 'node:os'
 import { createServer } from 'node:http'
-import { readFileSync, existsSync, mkdirSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve, extname, sep } from 'node:path'
 import { users } from './seed.js'
@@ -34,8 +34,7 @@ if (!dev && !existsSync(resolve(dist, 'index.html'))) {
   )
   process.exit(1)
 }
-mkdirSync(resolve(root, 'data'), { recursive: true })
-const store = createStore(process.env.DB_PATH || resolve(root, 'data/demo.sqlite'))
+const store = await createStore()
 const demoEnabled = process.argv.includes('--demo') && host === '127.0.0.1'
 const attempts = new Map()
 function limitLogin(ip) {
@@ -75,7 +74,7 @@ const server = createServer(async (req, res) => {
       const auth = path.match(/^\/api\/auth\/(login|logout|register|reset|demo)$/)?.[1]
       const rawToken = req.headers.cookie?.match(/(?:^|; *)si_session=([a-f0-9]{64})(?:;|$)/)?.[1]
       let token = rawToken ? digest(rawToken) : ''
-      let uid = token && store.getUser(token)
+      let uid = token && await store.getUser(token)
       if (!uid || (!demoEnabled && users.some(u => u.id === uid))) {
         token = ''
         uid = null
@@ -94,11 +93,11 @@ const server = createServer(async (req, res) => {
             'si_guest=' + guest + '; Path=/api/isi/; HttpOnly; SameSite=Lax; Max-Age=31536000',
           )
         }
-        return json(200, store.linkedStudy(link, token, guest))
+        return json(200, await store.linkedStudy(link, token, guest))
       }
       if (req.method === 'GET' && path === '/api/state') {
         if (!uid) return json(401, { error: 'Masuk untuk melanjutkan.' })
-        return json(200, store.state(uid))
+        return json(200, await store.state(uid))
       }
       if (!auth && !link && !uid) return json(401, { error: 'Sesi berakhir. Silakan masuk.' })
       if (path === '/api/switch') return json(403, { error: 'Keluar dahulu untuk berganti akun.' })
@@ -136,8 +135,8 @@ const server = createServer(async (req, res) => {
         }
         return json(200, { ok: true, recovery: result.recovery })
       }
-      if (link) return json(200, store.submitLinked(link, token, guest, body))
-      return json(200, store.act(token, path.slice(5), body))
+      if (link) return json(200, await store.submitLinked(link, token, guest, body))
+      return json(200, await store.act(token, path.slice(5), body))
     }
     if (vite) return vite.middlewares(req, res)
     const page = ['/', '/login', '/register', '/forgot-password'].includes(path)

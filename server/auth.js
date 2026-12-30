@@ -14,61 +14,53 @@ const clean = text => typeof text === 'string' ? text.trim() : ''
 const passwordHash = (password, salt) =>
   derive(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
 
-export function createAuth(db, Invalid, transaction) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS accounts (
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL, nim TEXT UNIQUE NOT NULL,
-      email TEXT UNIQUE NOT NULL, department TEXT NOT NULL, program TEXT NOT NULL,
-      salt TEXT NOT NULL, hash BLOB NOT NULL, recovery TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS logins (
-      token TEXT PRIMARY KEY, uid INTEGER NOT NULL, expires INTEGER NOT NULL
-    );
-  `)
+export function createAuth(sql, Invalid) {
   const ensure = (ok, msg) => { if (!ok) throw new Invalid(msg) }
-  const find = key => db.prepare('SELECT * FROM accounts WHERE nim=? OR email=?')
-    .get(clean(key).toUpperCase(), clean(key).toLowerCase())
-  const logout = token => db.prepare('DELETE FROM logins WHERE token=?').run(token)
-  function session(uid, old, remember = false) {
+  const find = async key => (await sql`SELECT * FROM accounts
+    WHERE nim=${clean(key).toUpperCase()} OR email=${clean(key).toLowerCase()}`)[0]
+  async function session(tx, uid, old, remember = false) {
     const token = secret()
     const seconds = remember ? 30 * 86400 : 12 * 3600
-    logout(old)
-    db.prepare('DELETE FROM logins WHERE expires <= ?').run(Date.now())
-    db.prepare('INSERT INTO logins VALUES (?,?,?)').run(digest(token), uid, Date.now() + seconds * 1000)
+    await tx`DELETE FROM logins WHERE token=${old} OR expires <= ${Date.now()}`
+    await tx`INSERT INTO logins VALUES (${digest(token)}, ${uid}, ${Date.now() + seconds * 1000})`
     return { token, seconds: remember ? seconds : null }
   }
   async function authenticate(action, body, old, demoEnabled = false) {
     if (action === 'logout') {
-      logout(old)
+      await sql`DELETE FROM logins WHERE token=${old}`
       return {}
     }
     if (action === 'demo' && demoEnabled && demo.some(u => u.id === body.uid))
-      return session(body.uid, old)
+      return sql.begin(tx => session(tx, body.uid, old))
     ensure(['register', 'login', 'reset'].includes(action), 'Permintaan tidak valid.')
     const { password, department, program } = body
     ensure(typeof password === 'string' && password.length <= 128, 'Periksa kata sandi.')
     if (action === 'login') {
-      const user = find(body.identifier)
+      const user = await find(body.identifier)
       const hash = await passwordHash(password, user?.salt || secret())
-      ensure(user && timingSafeEqual(user.hash, hash) && find(body.identifier)?.salt === user.salt,
-        'Email, NIM, atau kata sandi salah.')
-      return session(user.id, old, body.remember === true)
+      const invalid = 'Email, NIM, atau kata sandi salah.'
+      ensure(user && timingSafeEqual(user.hash, hash), invalid)
+      return sql.begin(async tx => {
+        const [current] = await tx`SELECT salt FROM accounts WHERE id=${user.id} FOR UPDATE`
+        ensure(current?.salt === user.salt, invalid)
+        return session(tx, user.id, old, body.remember === true)
+      })
     }
     ensure(password.trim().length >= 10, 'Gunakan minimal 10 karakter untuk kata sandi.')
     ensure(password === body.confirm, 'Konfirmasi kata sandi belum sama.')
     const salt = secret()
     const recovery = randomBytes(16).toString('hex')
     if (action === 'reset') {
-      const user = find(body.identifier)
+      const user = await find(body.identifier)
       const previous = digest(clean(body.recovery).toLowerCase())
       const invalid = 'Identitas atau kode pemulihan salah.'
       ensure(user && timingSafeEqual(Buffer.from(previous), Buffer.from(user.recovery)), invalid)
       const hash = await passwordHash(password, salt)
-      return transaction(() => {
-        const result = db.prepare('UPDATE accounts SET salt=?, hash=?, recovery=? WHERE id=? AND recovery=?')
-          .run(salt, hash, digest(recovery), user.id, previous)
-        ensure(result.changes === 1, invalid)
-        db.prepare('DELETE FROM logins WHERE uid=?').run(user.id)
+      return sql.begin(async tx => {
+        const result = await tx`UPDATE accounts SET salt=${salt}, hash=${hash}, recovery=${digest(recovery)}
+          WHERE id=${user.id} AND recovery=${previous}`
+        ensure(result.count === 1, invalid)
+        await tx`DELETE FROM logins WHERE uid=${user.id}`
         return { recovery }
       })
     }
@@ -82,18 +74,21 @@ export function createAuth(db, Invalid, transaction) {
     ensure(typeof department === 'string' && Object.hasOwn(departments, department) &&
       departments[department].includes(program), 'Periksa jurusan dan program studi.')
     const hash = await passwordHash(password, salt)
-    return transaction(() => {
-      ensure(!demo.some(u => u.nim === nim) && !find(nim) && !find(email), 'NIM atau email sudah terdaftar.')
-      const id = db.prepare('SELECT coalesce(max(id), 1000) + 1 AS id FROM accounts').get().id
-      db.prepare('INSERT INTO accounts (id,name,nim,email,department,program,salt,hash,recovery) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(id, name, nim, email, department, program, salt, hash, digest(recovery))
-      return { ...session(id, old), recovery }
+    return sql.begin(async tx => {
+      const duplicate = 'NIM atau email sudah terdaftar.'
+      ensure(!demo.some(u => u.nim === nim), duplicate)
+      const [created] = await tx`INSERT INTO accounts
+        (name,nim,email,department,program,salt,hash,recovery)
+        VALUES (${name},${nim},${email},${department},${program},${salt},${hash},${digest(recovery)})
+        ON CONFLICT DO NOTHING RETURNING id`
+      ensure(created, duplicate)
+      return { ...await session(tx, created.id, old), recovery }
     })
   }
   return {
     authenticate,
     config: { campus, departments, domain },
-    profiles: () => db.prepare('SELECT id,name,nim,program,department FROM accounts').all(),
-    user: token => db.prepare('SELECT uid FROM logins WHERE token=? AND expires>?').get(token, Date.now())?.uid,
+    user: async (token, db = sql) =>
+      (await db`SELECT uid FROM logins WHERE token=${token} AND expires>${Date.now()}`)[0]?.uid,
   }
 }

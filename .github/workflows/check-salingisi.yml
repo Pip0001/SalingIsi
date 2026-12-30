@@ -14,6 +14,20 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: salingisi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d salingisi_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/salingisi_test
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,3 +38,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Check server startup and PostgreSQL login
+        run: |
+          node server/index.js &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/auth/config
+          curl -fsS -c "$RUNNER_TEMP/cookies" -H 'Content-Type: application/json' \
+            -d '{"email":"test@pdn.ac.id","nim":"991234","name":"Uji CI","password":"test-password","confirm":"test-password","department":"Teknologi Informasi","program":"Teknik Informatika"}' \
+            http://127.0.0.1:3000/api/auth/register -o /dev/null
+          curl -fsS -b "$RUNNER_TEMP/cookies" http://127.0.0.1:3000/api/state -o /dev/null
