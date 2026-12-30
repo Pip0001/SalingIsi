@@ -2312,3 +2312,9 @@ textarea:focus,
 .delete-study strong { font-size:16px }
 .delete-study p { color:#52617a }
 .delete-study p[role=alert] { color:#ad2436 }
+
+.deadline-info { display:grid; gap:5px; margin-top:16px; padding:14px; border-radius:12px; background:#f4f6ff; font-size:13px }
+.deadline { display:inline-flex; align-items:center; gap:5px; color:#405391; font-size:12px; font-weight:650 }
+.deadline.urgent { color:#ab4218 }
+.priority-tag { display:inline-block; align-self:flex-start; width:fit-content; background:#fff3d6; color:#774609; font-size:12px; font-weight:700; padding:5px 9px; border-radius:8px }
+.cardtop + .priority-tag { margin-top:12px }

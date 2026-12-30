@@ -35,6 +35,9 @@ if (!dev && !existsSync(resolve(dist, 'index.html'))) {
   process.exit(1)
 }
 const store = await createStore()
+setInterval(() => {
+  store.tick().catch(error => console.error('Gagal memeriksa tenggat pertukaran', error.message))
+}, 60000).unref()
 const demoEnabled = process.argv.includes('--demo') && host === '127.0.0.1'
 const attempts = new Map()
 function limitLogin(ip) {

@@ -22,9 +22,24 @@ const statusText = (x) =>
       : x.submitted ? 'Menunggu pasangan' : 'Giliranmu mengisi',
     rejected: 'Ditolak',
     cancelled: 'Dibatalkan',
+    expired: 'Kedaluwarsa',
     done: 'Selesai',
   })[x.status]
 const ongoing = (x) => x.status === 'active' || x.status === 'pending'
+function Deadline({ x }) {
+  const end = Math.min(x.deadline, x.cancelDue ?? Infinity)
+  const minutes = Math.ceil((end - Date.now()) / 60000)
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor(minutes / 60) % 24
+  const duration = days ? days + ' hari ' + hours + ' jam'
+    : hours ? hours + ' jam ' + minutes % 60 + ' menit' : minutes + ' menit'
+  return (
+    <time className={'deadline' + (minutes <= 360 ? ' urgent' : '')}
+      dateTime={new Date(end).toISOString()} title={date(end)}>
+      <Clock3 size={14} /> {minutes > 0 ? 'Sisa ' + duration : 'Waktu habis'}
+    </time>
+  )
+}
 function Status({ x }) {
   return <span className={'status ' + x.status}>{statusText(x)}</span>
 }
@@ -64,7 +79,7 @@ export function Exchanges() {
             </div>
             <div className="swapstatus">
               <Status x={x} />
-              <small>{date(x.updated)}</small>
+               {x.status === 'active' ? <Deadline x={x} /> : <small>{date(x.updated)}</small>}
             </div>
             <ChevronRight size={20} />
           </button>
@@ -101,7 +116,7 @@ export function ExchangeInfo({ dialog: { id } }) {
       reject: ['Tolak ajakan?', 'Ya, tolak', name + ' akan diberi tahu.', 'Ajakan ditolak'],
       cancel: ['Tarik ajakan?', 'Ya, tarik', name + ' akan diberi tahu.', 'Ajakan ditarik'],
       requestCancel: ['Ajukan pembatalan?', 'Ajukan pembatalan',
-        'Pertukaran tetap aktif sampai ' + name + ' setuju. Jika disetujui, jawaban terkunci dihapus dan kedua slot dilepas.',
+        name + ' punya maksimal 24 jam untuk merespons. Jika disetujui atau waktu habis, jawaban terkunci dihapus dan kedua slot dilepas. Tenggat awal tetap berlaku.',
         'Permintaan pembatalan dikirim'],
       approveCancel: ['Setujui pembatalan?', 'Ya, batalkan',
         'Jawaban yang terkunci akan dihapus permanen dan kedua slot dilepas.', 'Pertukaran dibatalkan'],
@@ -114,6 +129,13 @@ export function ExchangeInfo({ dialog: { id } }) {
         <Person id={x.peer} detail />
         <Status x={x} />
       </div>
+      {x.status === 'active' && (
+        <div className="deadline-info">
+          <Deadline x={x} />
+          <span>Tenggat pertukaran · {date(x.deadline)}</span>
+          {x.cancelDue && <span>Batas tanggapan pembatalan · {date(Math.min(x.cancelDue, x.deadline))}</span>}
+        </div>
+      )}
       <div className="swapdetails">
         {[theirs, own].map((s, i) => !s ? (
           <div key="deleted"><b>Riset telah dihapus</b></div>
@@ -148,8 +170,8 @@ export function ExchangeInfo({ dialog: { id } }) {
       </div>
       {ongoing(x) && (
         <Hint>
-          Jawaban terkunci sampai kalian berdua selesai. Jika kalian sepakat membatalkan, jawaban yang
-          terkunci akan dihapus.
+          Waktu pengisian 72 jam sejak ajakan diterima. Jawaban terkunci sampai kalian berdua selesai.
+          Jika waktu habis, jawaban terkunci dihapus dan riset pihak yang sudah mengisi mendapat prioritas 24 jam.
         </Hint>
       )}
       {x.status === 'pending' && x.incoming && (
@@ -171,7 +193,7 @@ export function ExchangeInfo({ dialog: { id } }) {
       )}
       {x.cancellation && (
         <p>{x.cancellation === 'received' ? name + ' meminta pembatalan.' : 'Menunggu persetujuan pasangan.'}
-          {' '}Mengirim jawaban akan menutup permintaan pembatalan.</p>
+          {' '}Tanpa tanggapan, pertukaran otomatis ditutup saat waktu habis. Mengirim jawaban menutup permintaan pembatalan.</p>
       )}
       {x.cancellation === 'received' && (
         <div className="actions">

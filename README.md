@@ -50,17 +50,26 @@ Pilih **Riset Saya → Edit Riset** untuk mengubah detail, prodi, kuota, pertany
 
 Di **Riset Saya**, pilih **Arsipkan** untuk menghentikan pengumpulan respons baru. Riset hilang dari Jelajahi dan tautannya berhenti menerima respons. Ajakan yang belum diterima dibatalkan. Formulir, hasil setiap versi dan pertukaran aktif tetap tersedia. Buka **Arsip → Aktifkan** untuk menggunakan kembali tautan yang sama jika kuota masih tersedia.
 
-**Hapus** hanya tersedia bagi pemilik. Jika masih ada pertukaran aktif, dialog mengarahkanmu ke **Pertukaran**. Selesaikan semua pertukaran atau sepakati pembatalan dengan setiap pasangan terlebih dahulu. Aturan ini juga berlaku untuk riset yang diarsipkan.
+**Hapus** hanya tersedia bagi pemilik. Jika masih ada pertukaran aktif, dialog mengarahkanmu ke **Pertukaran**. Selesaikan semua pertukaran, sepakati pembatalan dengan setiap pasangan, atau tunggu hingga tenggat berakhir. Aturan ini juga berlaku untuk riset yang diarsipkan.
 
 1. Periksa judul, jumlah respons dan ajakan tertunda di dialog **Hapus**.
 2. Unduh CSV untuk setiap versi yang ingin disimpan. Pilih **Batal** atau tekan Esc untuk kembali.
 3. Pilih **Ya, hapus riset** untuk menghapus formulir dan semua jawabannya secara permanen. Tautan berhenti berfungsi, riset hilang dari daftar tersimpan dan pasangan mendapat notifikasi jika ajakan tertunda dibatalkan. Hasil yang sudah diterima pasangan untuk risetnya sendiri tetap tersedia beserta riwayat pertukaran.
 
-### Pembatalan pertukaran aktif
+### Tenggat dan pengingat pertukaran
 
-Di **Pertukaran → Berlangsung**, buka detail dan pilih **Ajukan pembatalan**. Pasangan dapat memilih **Setujui pembatalan** atau **Tolak pembatalan**. Selama menunggu, kedua slot tetap terpakai dan jawaban tetap terkunci. Jika pasangan menolak atau salah satu pihak mengirim jawaban, permintaan ditutup dan alur pengisian berlanjut. Jika pasangan menyetujui, jawaban terkunci dihapus dan kedua slot dilepas.
+- Setelah ajakan diterima, kedua pihak punya **72 jam** untuk mengisi. Lihat sisa waktu di **Pertukaran → Berlangsung** dan tanggal batas di detail pertukaran. Pengingat di menu notifikasi dikirim sekali kepada pihak yang belum mengisi saat tersisa 24 jam.
+- Pilih **Ajukan pembatalan** untuk meminta persetujuan pasangan. Pasangan bisa memilih **Setujui pembatalan** atau **Tolak pembatalan** dalam **24 jam**. Tenggat awal tetap berlaku jika lebih dekat. Pasangan mendapat pengingat saat batas tanggapan tersisa maksimal 6 jam.
+- Selama menunggu, kedua slot tetap terpakai. Jika pasangan menolak atau salah satu pihak mengirim jawaban, permintaan ditutup dan pertukaran dilanjutkan dengan tenggat semula. Jika pasangan menyetujui, jawaban terkunci dihapus dan kedua slot dilepas.
+- Tanpa tanggapan hingga batas pembatalan, pertukaran otomatis dibatalkan. Jika batas pengisian lebih dulu tercapai, statusnya **Kedaluwarsa**. Kedua pihak mendapat notifikasi, slot dilepas dan jawaban terkunci dihapus tanpa dibagikan. Lihat **Pertukaran → Riwayat**. Riset dapat dihapus setelah semua pertukaran aktif berakhir.
 
-Saat server diperbarui, riset yang sebelumnya dijeda masuk ke Arsip. Server otomatis menambahkan kolom `swaps.cancel_by` di PostgreSQL saat dijalankan. Gunakan database yang sama.
+### Prioritas riset
+
+Jika waktu habis dan hanya satu pihak sudah mengirim jawaban, riset milik pengisi mendapat **24 jam prioritas**. Ini juga berlaku untuk pembatalan otomatis tanpa tanggapan. Pembatalan atas kesepakatan bersama dan pertukaran tanpa jawaban tidak memberi prioritas.
+
+Kartu **Prioritas** tampil lebih dulu di Jelajahi bagi responden yang memenuhi syarat. Filter pencarian, prodi dan kuota tetap berlaku. Cek waktu berakhir di **Riset Saya**. Setiap kompensasi menambah 24 jam. Saat riset diarsipkan, sisa prioritas disimpan hingga diaktifkan kembali.
+
+Server memeriksa tenggat setiap menit dan saat dijalankan kembali. Notifikasi tersedia di aplikasi. Gunakan database PostgreSQL yang sama. Saat pembaruan pertama, server menambahkan kolom otomatis dan memberi pertukaran aktif lama 72 jam serta permintaan pembatalan lama 24 jam sejak migrasi. Restart berikutnya mempertahankan tenggat tersebut.
 
 ## Bagikan tautan riset
 

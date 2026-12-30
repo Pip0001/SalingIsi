@@ -122,6 +122,7 @@ function ResearchCard({ s }) {
         <Time s={s} />
         <Save s={s} />
       </div>
+      {s.priority && <span className="priority-tag">Prioritas</span>}
       <h3>
         <button className="cardtitle" onClick={view}>
           {s.title}
@@ -201,13 +202,14 @@ export function Discover({ savedOnly }) {
           .includes(f.query.trim().toLowerCase())
       )
     })
-    .sort((a, b) =>
-      f.sort === 'new'
+    .sort((a, b) => {
+      if (!savedOnly && a.priority !== b.priority) return a.priority ? -1 : 1
+      return f.sort === 'new'
         ? b.created - a.created
         : f.sort === 'short'
           ? a.minutes - b.minutes
-          : a.count / a.target - b.count / b.target,
-    )
+          : a.count / a.target - b.count / b.target
+    })
   const n = Number(!!f.max) + Number(!!f.program)
   return (
     <>

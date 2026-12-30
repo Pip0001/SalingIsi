@@ -73,6 +73,8 @@ export function Mine() {
               </button>
             </div>
             <h3>{s.title}</h3>
+            {s.priority && <span className="priority-tag">Prioritas hingga {date(s.priority_until)}</span>}
+            {s.priority_left > 0 && <small>Prioritas dilanjutkan saat riset diaktifkan.</small>}
             <div className="between">
               <Progress s={s} />
               <span className={'status ' + (s.paused ? 'cancelled' : 'done')}>
@@ -111,7 +113,7 @@ export function DeleteStudy({ dialog: { id, snapshot } }) {
   const pending = exchanges.filter(x => x.own === id && x.status === 'pending').length
   if (s.held) return (
     <Modal title="Riset belum bisa dihapus">
-      <p>“{s.title}” masih memiliki {s.held} pertukaran aktif. Selesaikan pertukaran atau sepakati pembatalan dengan setiap pasangan.</p>
+      <p>“{s.title}” masih memiliki {s.held} pertukaran aktif. Selesaikan pertukaran, sepakati pembatalan, atau tunggu sampai tenggat berakhir.</p>
       {!s.paused && <p>Untuk menghentikan respons baru tanpa kehilangan hasil, pilih Arsipkan di Riset Saya.</p>}
       <div className="actions">
         <button className="secondary" autoFocus onClick={close}>Kembali</button>

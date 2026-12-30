@@ -42,3 +42,13 @@ CREATE TABLE IF NOT EXISTS study_forms (
   questions text NOT NULL,
   PRIMARY KEY(sid,version)
 );
+
+ALTER TABLE swaps
+  ADD COLUMN IF NOT EXISTS deadline bigint,
+  ADD COLUMN IF NOT EXISTS cancel_due bigint,
+  ADD COLUMN IF NOT EXISTS reminded boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS cancel_reminded boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS active_deadlines ON swaps(deadline) WHERE status='active';
+ALTER TABLE studies
+  ADD COLUMN IF NOT EXISTS priority_until bigint NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS priority_left bigint NOT NULL DEFAULT 0;

@@ -1,3 +1,4 @@
+import { day, settleDeadlines } from './deadlines.js'
 import { selection, accepts, audienceLabel } from '../shared/audience.js'
 import { isDeepStrictEqual } from 'node:util'
 import { currentProgram } from './campus.js'
@@ -86,31 +87,50 @@ export async function createStore(url, namespace) {
     await write(sql, async tx => {
       await initialize(tx)
       await seed(tx)
+      const now = Date.now()
+      // Legacy exchanges get a full window once, even after a long migration.
+      await tx`UPDATE swaps SET deadline=${now + 3 * day},
+        cancel_due=CASE WHEN cancel_by IS NOT NULL THEN ${now + day}::bigint END
+        WHERE status='active' AND deadline IS NULL`
+      await settleDeadlines(tx, now)
     })
   } catch (error) {
     await sql.end()
     throw error
   }
   const auth = createAuth(sql, Invalid)
-  const snapshot = fn => sql.begin('isolation level repeatable read read only', fn)
+  const tick = () => write(sql, tx => settleDeadlines(tx, Date.now()))
+  const snapshot = async fn => {
+    const now = Date.now()
+    const [due] = await sql`SELECT 1 FROM swaps WHERE status='active'
+      AND (deadline <= ${now} OR cancel_due <= ${now}) LIMIT 1`
+    if (due) await tick()
+    return sql.begin('isolation level repeatable read read only', fn)
+  }
+  const mutate = fn => write(sql, async tx => {
+    const now = Date.now()
+    await settleDeadlines(tx, now)
+    return fn(tx, now)
+  })
   return {
     auth,
+    tick,
     getUser: auth.user,
     state: uid => snapshot(async tx => (await operations(tx)).state(uid)),
     linkedStudy: (key, token, guest) =>
       snapshot(async tx => (await operations(tx)).linked(key, token, guest)),
     submitLinked: (key, token, guest, body) =>
-      write(sql, async tx => (await operations(tx)).linked(key, token, guest, body)),
+      mutate(async tx => (await operations(tx)).linked(key, token, guest, body)),
     start: async (token, uid = 1) => {
       check(demo.some(u => u.id === uid), 'Pilih akun demo yang tersedia.')
       await sql`INSERT INTO logins VALUES (${token}, ${uid}, ${Date.now() + 43200000})`
     },
     act: (token, action, body) =>
-      write(sql, async tx => {
+      mutate(async (tx, now) => {
         const uid = await auth.user(token, tx)
         check(uid && body?.as === uid, 'Akun sudah berubah. Muat ulang halaman.')
         const ops = await operations(tx)
-        await ops.change(uid, token, action, body)
+        await ops.change(uid, token, action, body, now)
         return ops.state(await auth.user(token, tx))
       }),
     close: () => sql.end(),
@@ -161,6 +181,8 @@ async function operations(sql) {
       return {
         id: x.id,
         status: x.status,
+        deadline: x.deadline,
+        cancelDue: x.cancel_due,
         cancellation: x.cancel_by == null ? null : x.cancel_by === uid ? 'sent' : 'received',
         incoming,
         updated: x.updated,
@@ -179,6 +201,7 @@ async function operations(sql) {
     const archive = await sql`SELECT f.* FROM study_forms f JOIN studies s ON f.sid=s.id
       WHERE s.owner=${uid} ORDER BY f.version DESC`
     for (const s of studies) {
+      s.priority = s.priority_until > Date.now() && !s.paused
       s.volunteered = volunteered.has(s.id)
       if (s.owner !== uid) continue
       s.deleteState = deletionState(s, swaps)
@@ -314,7 +337,7 @@ async function operations(sql) {
     await recordVolunteer(uid, s, swaps, body)
     return { sent: true }
   }
-  async function change(uid, token, action, body) {
+  async function change(uid, token, action, body, now = Date.now()) {
     const { studies, swaps } = await read()
     const study = (id) => studies.find((s) => s.id === id)
     const s = study(body.id)
@@ -383,7 +406,13 @@ async function operations(sql) {
       await discardInvalidOffers()
     } else if (action === 'pause') {
       check(s && s.owner === uid && typeof body.paused === 'boolean')
-      await sql`UPDATE studies SET paused=${body.paused ? 1 : 0} WHERE id=${s.id}`
+      if (body.paused && !s.paused) {
+        await sql`UPDATE studies SET paused=1,priority_until=0,
+          priority_left=${Math.max(0, s.priority_until - now)} WHERE id=${s.id}`
+      } else if (!body.paused && s.paused) {
+        await sql`UPDATE studies SET paused=0,priority_left=0,
+          priority_until=${s.priority_left ? now + s.priority_left : 0} WHERE id=${s.id}`
+      }
       await discardInvalidOffers()
     } else if (action === 'volunteer') {
       check(s, 'Riset tidak ditemukan.')
@@ -416,14 +445,13 @@ async function operations(sql) {
       const x = swaps.find((y) => y.id === body.id)
       check(x && (x.a === uid || x.b === uid), 'Pertukaran tidak ditemukan.')
       const isA = x.a === uid,
-        other = isA ? x.b : x.a,
-        now = Date.now()
+        other = isA ? x.b : x.a
       const send = (words) => notify(other, first(uid) + ' ' + words)
       if (action === 'accept' || action === 'reject') {
         check(!isA && x.status === 'pending', 'Ajakan sudah diproses atau bukan untukmu.')
         if (action === 'accept') {
           check(study(x.sa).open && study(x.sb).open, 'Riset sudah penuh atau ditutup.')
-          await sql`UPDATE swaps SET status='active',updated=${now} WHERE id=${x.id}`
+          await sql`UPDATE swaps SET status='active',deadline=${now + 3 * day},updated=${now} WHERE id=${x.id}`
           await send('menerima ajakanmu. Yuk, mulai isi risetnya!')
           await discardInvalidOffers()
         } else {
@@ -436,16 +464,16 @@ async function operations(sql) {
         await send('menarik ajakan tukar.')
       } else if (action === 'requestCancel') {
         check(x.status === 'active' && !x.cancel_by, 'Permintaan tidak tersedia.')
-        await sql`UPDATE swaps SET cancel_by=${uid},updated=${now} WHERE id=${x.id}`
+        await sql`UPDATE swaps SET cancel_by=${uid},cancel_due=${now + day},cancel_reminded=false,updated=${now} WHERE id=${x.id}`
         await send('meminta pembatalan pertukaran. Buka Pertukaran untuk menanggapi.')
       } else if (action === 'approveCancel' || action === 'declineCancel') {
         check(x.status === 'active' && x.cancel_by === other, 'Permintaan pembatalan tidak tersedia.')
         if (action === 'approveCancel') {
-          await sql`UPDATE swaps SET status='cancelled',cancel_by=NULL,aa=NULL,ab=NULL,
+          await sql`UPDATE swaps SET status='cancelled',cancel_by=NULL,cancel_due=NULL,aa=NULL,ab=NULL,
             updated=${now} WHERE id=${x.id}`
           await send('menyetujui pembatalan. Jawaban yang masih terkunci dihapus.')
         } else {
-          await sql`UPDATE swaps SET cancel_by=NULL,updated=${now} WHERE id=${x.id}`
+          await sql`UPDATE swaps SET cancel_by=NULL,cancel_due=NULL,updated=${now} WHERE id=${x.id}`
           await send('menolak pembatalan. Pertukaran tetap aktif.')
         }
       } else if (action === 'submit') {
@@ -456,7 +484,7 @@ async function operations(sql) {
         const values = validateAnswers(study(isA ? x.sb : x.sa), body)
         const done = !!(isA ? x.ab : x.aa)
         await sql`UPDATE swaps SET ${sql(isA ? 'aa' : 'ab')}=${JSON.stringify(values)},
-          cancel_by=NULL,status=${done ? 'done' : 'active'},updated=${now} WHERE id=${x.id}`
+          cancel_by=NULL,cancel_due=NULL,status=${done ? 'done' : 'active'},updated=${now} WHERE id=${x.id}`
         await send(
           done
             ? 'sudah mengisi. Hasil pertukaran tersedia di Riset Saya.'
