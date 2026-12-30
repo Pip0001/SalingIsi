@@ -46,6 +46,12 @@ Pilih **Riset Saya → Edit Riset** untuk mengubah detail, prodi, kuota, pertany
 - Di **Lihat Hasil**, pilih versi untuk melihat ringkasan, jawaban dan CSV dengan pertanyaan yang sesuai. Progres responden dihitung dari seluruh versi. Formulir lama yang hanya menargetkan satu prodi tetap didukung.
 - Saat server dijalankan, tabel PostgreSQL `study_forms` dibuat otomatis. Gunakan database yang sama agar tautan dan jawaban sebelumnya tetap tersedia.
 
+## Menghapus riset
+
+Di **Riset Saya**, klik ikon tempat sampah **Hapus** pada kartu riset. Periksa judul, jumlah respons dan pertukaran yang terdampak. Pilih **Batal** atau tekan Esc untuk kembali. Hanya pemilik yang dapat mengonfirmasi dengan **Ya, hapus riset**.
+
+Unduh CSV setiap versi yang diperlukan sebelum menghapus. Setelah dikonfirmasi, formulir dan jawaban untuk riset itu tidak bisa dipulihkan. Tautan berhenti berfungsi dan riset hilang dari daftar tersimpan. Ajakan tertunda dan pertukaran aktif dibatalkan, jawaban terkunci dihapus, dan pasangan mendapat notifikasi. Hasil yang sudah diterima pasangan untuk risetnya sendiri tetap tersedia. Sistem menyimpan penanda penghapusan untuk menjaga riwayat pertukaran.
+
 ## Bagikan tautan riset
 
 Setiap riset lama dan baru memiliki tautan unik `?isi=...`. Buka **Riset Saya → Salin tautan** dan kirim ke grup. Penerima melihat detail riset dan dua pilihan tanpa perlu membuka Jelajahi.

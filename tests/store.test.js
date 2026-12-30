@@ -15,7 +15,7 @@ const study = {
 }
 async function setup(t) {
   const store = await testStore(t)
-  const accounts = [1, 2, 3, 5, 9, 12, 13, 17]
+  const accounts = [1, 2, 3, 5, 9, 12, 13, 14, 17]
   for (const uid of accounts) {
     await store.start('client' + uid)
     await store.act('client' + uid, 'switch', { as: 1, uid })
@@ -377,4 +377,47 @@ test('Pertukaran aktif tetap memenuhi syarat dan jawaban terkunci tetap memakai 
   const { id } = edited.exchanges.find(x => x.status === 'active' && x.own === 1)
   const updated = await act(1,'submit',{ ...good, id })
   assert.equal(updated.studies.find(s => s.id === 1).results[0].version, 1)
+})
+
+const deletion = s => ({ id: s.id, confirmed: true, deleteState: s.deleteState })
+
+test('Hapus hanya oleh pemilik setelah konfirmasi terbaru, tetap hilang setelah restart', async t => {
+  const { open } = await isolated(t)
+  let store = await open()
+  await store.start('owner', 1)
+  await store.start('guest', 2)
+  const s = (await store.act('owner', 'create', { ...study, as: 1 })).studies[0]
+  const remove = args => store.act('owner', 'delete', { as: 1, ...args })
+  await assert.rejects(remove({ id: s.id }), Invalid)
+  await assert.rejects(store.act('guest', 'delete', { as: 2, ...deletion(s) }), Invalid)
+  await store.act('guest', 'save', { as: 2, id: s.id, saved: true })
+  await store.act('guest', 'volunteer', { as: 2, id: s.id, answers: ['Ya'], consent: true })
+  await assert.rejects(remove(deletion(s)), /berubah/)
+  const current = (await store.state(1)).studies[0]
+  await remove(deletion(current))
+  await store.close()
+  store = await open()
+  assert.ok(!(await store.state(1)).studies.some(x => x.id === s.id))
+  assert.ok(!(await store.state(2)).saved.includes(s.id))
+  await assert.rejects(store.linkedStudy(s.share_key, null, 'browser'), Invalid)
+  await assert.rejects(store.submitLinked(s.share_key, null, 'browser', {}), Invalid)
+  await assert.rejects(remove(deletion(current)), Invalid)
+})
+
+test('Hapus membatalkan ajakan dan pertukaran aktif tanpa merusak hasil pasangan', async t => {
+  const { act, state } = await setup(t)
+  const before = (await state(14)).studies.find(s => s.id === 14)
+  const s = (await state(1)).studies.find(s => s.id === 1)
+  const after = await act(1, 'delete', deletion(s))
+  assert.ok(!after.studies.some(x => x.id === 1))
+  for (const peer of [12, 13]) {
+    const data = await state(peer)
+    const swap = data.exchanges.find(x => x.theirs === 1)
+    assert.equal(swap.status, 'cancelled')
+    assert.ok(!swap.submitted && !swap.peerSubmitted)
+    assert.match(data.notices[0].body, /dihapus/)
+  }
+  const remaining = (await state(14)).studies.find(s => s.id === 14)
+  assert.deepEqual(remaining.results, before.results)
+  assert.ok(remaining.results.length > 0)
 })

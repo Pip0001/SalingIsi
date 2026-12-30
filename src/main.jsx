@@ -24,7 +24,7 @@ import './style.css'
 import { Context, useSite, Avatar, Modal, Empty, Confirm, date } from './ui'
 import { Discover, StudyDetail, Filter, OfferSent } from './Discover'
 import { Exchanges, Fill, ExchangeInfo, Finished } from './Exchanges'
-import { Mine, Builder, Results } from './Research'
+import { Mine, Builder, Results, DeleteStudy } from './Research'
 
 const tabs = [
   ['jelajahi', 'Jelajahi', Compass],
@@ -172,13 +172,20 @@ function App() {
     filter: Filter,
     offerSent: OfferSent,
     create: Builder,
+    deleteStudy: DeleteStudy,
     confirm: Confirm,
     results: Results,
     fill: Fill,
     exchange: ExchangeInfo,
     finished: Finished,
   }
-  const Panel = dialogs[dialog?.kind]
+  // Another tab may delete a study while a dialog is open here.
+  const outdated = dialog && (
+    (['study', 'results', 'deleteStudy', 'create'].includes(dialog.kind) && dialog.id && !study(dialog.id)) ||
+    (dialog.back && !study(dialog.back)) ||
+    (['exchange', 'finished'].includes(dialog.kind) && !exchange(dialog.id))
+  )
+  const Panel = !outdated && dialogs[dialog?.kind]
   return (
     <Context.Provider
       value={{

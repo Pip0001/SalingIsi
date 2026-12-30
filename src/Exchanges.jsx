@@ -54,7 +54,7 @@ export function Exchanges() {
           <button key={x.id} className="swaprow" onClick={() => open('exchange', { id: x.id })}>
             <Person id={x.peer} detail />
             <div className="pair">
-              <b>{study(x.theirs).title}</b>
+              <b>{study(x.theirs)?.title ?? 'Riset telah dihapus'}</b>
               <span>
                 <ArrowRightLeft size={15} />
                 {study(x.own).title}
@@ -114,7 +114,9 @@ export function ExchangeInfo({ dialog: { id } }) {
         <Status x={x} />
       </div>
       <div className="swapdetails">
-        {[theirs, own].map((s, i) => (
+        {[theirs, own].map((s, i) => !s ? (
+          <div key="deleted"><b>Riset telah dihapus</b></div>
+        ) : (
           <div key={s.id}>
             <small>
               {i ? name + ' mengisi' : 'Kamu mengisi'} · {types[s.type]} · {s.minutes} menit
@@ -189,7 +191,7 @@ export function ExchangeInfo({ dialog: { id } }) {
 export function Fill({ dialog: { id, voluntary = false } }) {
   const { study, exchange, open, busy, act, say, close } = useSite()
   const x = voluntary ? null : exchange(id),
-    current = study(voluntary ? id : x.theirs)
+    current = study(voluntary ? id : x?.theirs)
   const [s] = useState(current)
   const [leaving, leave] = useState(false)
   const [dirty, markDirty] = useState(false)
@@ -206,6 +208,7 @@ export function Fill({ dialog: { id, voluntary = false } }) {
     if (dirty) leave(true)
     else close()
   }
+  if (!current) return <Modal title="Riset tidak tersedia"><p>Formulir sudah dihapus.</p></Modal>
   if (current.version !== s.version)
     return (
       <Modal title="Formulir diperbarui">

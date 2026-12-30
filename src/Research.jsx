@@ -15,6 +15,7 @@ import {
   Play,
   Plus,
   Send,
+  Trash2,
 } from 'lucide-react'
 import { useSite, Label, Time, Progress, Modal, Hint, Select, types, date } from './ui'
 
@@ -57,6 +58,10 @@ export function Mine() {
             <div className="cardtop">
               <Label s={s} />
               <Time s={s} />
+              <button className="remove-study" aria-label={'Hapus riset ' + s.title}
+                title="Hapus riset" onClick={() => open('deleteStudy', { id: s.id, snapshot: s.deleteState })}>
+                <Trash2 size={17} /> Hapus
+              </button>
             </div>
             <h3>{s.title}</h3>
             <div className="between">
@@ -88,6 +93,36 @@ export function Mine() {
         ))}
       </div>
     </section>
+  )
+}
+
+export function DeleteStudy({ dialog: { id, snapshot } }) {
+  const { study, exchanges, close, act, busy } = useSite()
+  const s = study(id)
+  const pending = exchanges.filter(x => x.own === id && x.status === 'pending').length
+  const changed = snapshot !== s.deleteState
+  return (
+    <Modal title="Hapus riset?" onClose={() => { if (!busy) close() }}>
+      <div className="delete-study">
+        <strong>“{s.title}”</strong>
+        <p>Formulir, semua versinya, dan {s.count} respons akan dihapus permanen.
+          Tautan yang sudah dibagikan tidak bisa digunakan lagi.</p>
+        {(s.held > 0 || pending > 0) && (
+          <p>{pending} ajakan tertunda dan {s.held} pertukaran aktif akan dibatalkan.
+            Jawaban yang masih terkunci ikut dihapus. Pasangan akan diberi tahu.</p>
+        )}
+        {s.count > 0 && <p>Unduh hasil terlebih dahulu jika kamu masih membutuhkannya.</p>}
+        {changed && <p role="alert">Data riset berubah. Tutup dialog dan periksa kembali.</p>}
+      </div>
+      <div className="actions">
+        <button className="secondary" autoFocus disabled={busy} onClick={close}>Batal</button>
+        <button className="danger" disabled={busy || changed}
+          onClick={() => act('delete', { id, confirmed: true, deleteState: snapshot },
+            { msg: 'Riset berhasil dihapus' })}>
+          {busy ? 'Menghapus…' : 'Ya, hapus riset'}
+        </button>
+      </div>
+    </Modal>
   )
 }
 

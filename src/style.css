@@ -2304,3 +2304,11 @@ textarea:focus,
 }
 
 .audience-picker p[role=alert] { color:#ab2341; font-weight:600 }
+
+.mygrid .cardtop { flex-wrap:wrap; gap:8px; margin-right:0 }
+.mygrid .remove-study { margin-left:auto; color:#b32f42; padding:8px; border-radius:8px; font-size:13px; gap:5px }
+.remove-study:hover, .remove-study:focus-visible { background:#fff0f2 }
+.delete-study { display:grid; gap:12px; overflow-wrap:anywhere; line-height:1.6 }
+.delete-study strong { font-size:16px }
+.delete-study p { color:#52617a }
+.delete-study p[role=alert] { color:#ad2436 }

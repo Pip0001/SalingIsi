@@ -128,6 +128,14 @@ async function operations(sql) {
   const notify = (uid, body, studyId = null) =>
     sql`INSERT INTO notices (uid,body,created,study_id) VALUES (${uid},${body},${Date.now()},${studyId})`
 
+  // The owner must reconfirm if responses or unfinished exchanges changed.
+  function deletionState(s, swaps) {
+    const open = swaps.filter(x => (x.sa === s.id || x.sb === s.id) &&
+      ['pending', 'active'].includes(x.status))
+    return JSON.stringify([s.revision, s.count,
+      open.map(x => [x.id, x.status, !!x.aa, !!x.ab])])
+  }
+
   async function read() {
     const swaps = await sql`SELECT * FROM swaps ORDER BY updated DESC, id DESC`
     const studies = (await sql`SELECT *, (SELECT COUNT(*) FROM volunteers WHERE sid=studies.id)
@@ -141,13 +149,14 @@ async function operations(sql) {
       fields.revision ??= 1
       return { ...s, ...fields, count, held, open: !s.paused && count + held < fields.target }
     })
-    return { studies, swaps }
+    return { studies: studies.filter(s => !s.deleted), swaps }
   }
   async function state(uid) {
     const { studies, swaps } = await read()
     const mine = swaps.filter((x) => x.a === uid || x.b === uid)
     // aa is a's response to sb. Only the study owner receives it after both submit.
-    const exchanges = mine.map((x) => {
+    const available = new Set(studies.map(s => s.id))
+    const exchanges = mine.filter(x => available.has(x.a === uid ? x.sa : x.sb)).map((x) => {
       const incoming = x.b === uid
       return {
         id: x.id,
@@ -157,8 +166,8 @@ async function operations(sql) {
         peer: incoming ? x.a : x.b,
         theirs: incoming ? x.sa : x.sb,
         own: incoming ? x.sb : x.sa,
-        submitted: !!(incoming ? x.ab : x.aa),
-        peerSubmitted: !!(incoming ? x.aa : x.ab),
+        submitted: x.status === 'done' || !!(incoming ? x.ab : x.aa),
+        peerSubmitted: x.status === 'done' || !!(incoming ? x.aa : x.ab),
       }
     })
     const volunteered = new Set(
@@ -171,6 +180,7 @@ async function operations(sql) {
     for (const s of studies) {
       s.volunteered = volunteered.has(s.id)
       if (s.owner !== uid) continue
+      s.deleteState = deletionState(s, swaps)
       s.archive = archive.filter(f => f.sid === s.id)
         .map(f => ({ version: f.version, questions: JSON.parse(f.questions) }))
       s.results = mine
@@ -320,6 +330,28 @@ async function operations(sql) {
       const spec = validateStudy(body, users)
       await sql`INSERT INTO studies (owner,spec,share_key,created)
         VALUES (${uid},${JSON.stringify(spec)},${randomUUID()},${Date.now()})`
+    } else if (action === 'delete') {
+      check(s && s.owner === uid, 'Hanya pemilik yang bisa menghapus riset ini.')
+      check(body.confirmed === true && body.deleteState === deletionState(s, swaps),
+        'Data riset berubah. Tutup dialog dan periksa kembali sebelum menghapus.')
+      for (const x of swaps.filter(x => x.sa === s.id || x.sb === s.id)) {
+        if (x.status === 'pending' || x.status === 'active') {
+          await sql`UPDATE swaps SET status='cancelled', aa=NULL, ab=NULL, updated=${Date.now()}
+            WHERE id=${x.id}`
+          await notify(x.a === uid ? x.b : x.a,
+            'Pertukaran dengan ' + first(uid) + ' dibatalkan karena riset telah dihapus.')
+        } else if (x.status === 'done') {
+          // aa answers sb, ab answers sa. Keep the other researcher's result.
+          await sql`UPDATE swaps SET ${sql(x.sa === s.id ? 'ab' : 'aa')}=NULL WHERE id=${x.id}`
+        }
+      }
+      await sql`DELETE FROM saved WHERE sid=${s.id}`
+      await sql`DELETE FROM volunteers WHERE sid=${s.id}`
+      await sql`DELETE FROM study_forms WHERE sid=${s.id}`
+      await sql`DELETE FROM notices WHERE study_id=${s.id}`
+      // Preserve the foreign key used by the peer's exchange history, without the form.
+      await sql`UPDATE studies SET spec='{"deleted":true}', paused=1, share_key=${randomUUID()}
+        WHERE id=${s.id}`
     } else if (action === 'edit') {
       check(s && s.owner === uid, 'Hanya pemilik yang dapat mengedit riset.')
       check(body.revision === s.revision, 'Riset sudah diubah. Tutup editor dan buka kembali.')
