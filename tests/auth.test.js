@@ -6,11 +6,12 @@ import { digest } from '../server/auth.js'
 
 async function setup(t) {
   const store = await testStore(t)
-  const { domain, departments } = store.auth.config
-  const department = Object.keys(departments)[0]
+  const { domain, departments, programCodes } = store.auth.config
+  const program = programCodes['5530']
+  const department = Object.keys(departments).find(d => departments[d].includes(program))
   const student = {
-    name: 'Ayu Sari', nim: '202612345', email: 'ayu@' + domain,
-    department, program: departments[department][0],
+    name: 'Ayu Sari', nim: '2555309001', email: 'ayu@' + domain,
+    department, program,
     password: 'sandi-uji-2026', confirm: 'sandi-uji-2026',
   }
   const auth = (action, body, token = '') => store.auth.authenticate(action, body, token)
@@ -48,8 +49,8 @@ test('Tolak identitas ganda, domain, prodi, dan konfirmasi yang salah', async t 
   await auth('register', student)
   for (const change of [
     { email: 'lain@' + student.email.split('@')[1] },
-    { nim: '999999', email: student.email.toUpperCase() },
-    { email: 'a@wrong.invalid', nim: '999999' },
+    { nim: '2555309002', email: student.email.toUpperCase() },
+    { email: 'a@wrong.invalid', nim: '2555309002' },
     { program: 'Tidak sesuai' }, { confirm: 'berbeda' },
   ]) await assert.rejects(auth('register', { ...student, ...change }), Invalid)
 })
@@ -68,4 +69,21 @@ test('Pemulihan mengganti kode sekali pakai dan mencabut semua sesi', async t =>
   await assert.rejects(auth('reset', reset), Invalid)
   await assert.rejects(auth('login', old), Invalid)
   assert.ok((await auth('login', reset)).token)
+})
+
+test('PCR menerima NIM sepuluh angka dan memeriksa kode yang sudah diketahui', async t => {
+  const { store, auth, student } = await setup(t)
+  const config = store.auth.config
+  assert.equal(config.campus, 'Politeknik Caltex Riau')
+  assert.equal(config.programCodes['5530'], 'Teknik Informatika')
+  assert.equal(config.domain, 'mahasiswa.pcr.ac.id')
+  for (const change of [
+    { nim: '255530900' }, { nim: '25A5309001' }, { nim: '2566669001' },
+    { email: 'uji@pcr.ac.id' }, { program: 'Sistem Informasi' },
+    { department: 'Teknologi Industri' },
+  ]) await assert.rejects(auth('register', { ...student, ...change }), Invalid)
+  const result = await auth('register', {
+    ...student, nim: '2599990001', program: 'Sistem Informasi',
+  })
+  assert.ok(result.token)
 })

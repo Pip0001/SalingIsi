@@ -1,15 +1,11 @@
 import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { users as demo, programs, campus } from './seed.js'
+import { users as demo } from './seed.js'
+import { campus, shortName, domain, departments, programGroups, programCodes, checkStudentNumber } from './campus.js'
 
 const derive = promisify(scrypt)
 const secret = () => randomBytes(32).toString('hex')
 export const digest = value => createHash('sha256').update(value).digest('hex')
-const domain = (process.env.CAMPUS_EMAIL_DOMAIN || 'pdn.ac.id').trim().toLowerCase()
-const departments = {
-  'Teknologi Informasi': programs.filter((_, i) => i !== 3),
-  'Multimedia': [programs[3]],
-}
 const clean = text => typeof text === 'string' ? text.trim() : ''
 const passwordHash = (password, salt) =>
   derive(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
@@ -68,7 +64,8 @@ export function createAuth(sql, Invalid) {
     const nim = clean(body.nim).toUpperCase()
     const email = clean(body.email).toLowerCase()
     ensure(name.length >= 2 && name.length <= 80 && !/[\x00-\x1f]/.test(name), 'Periksa nama lengkap.')
-    ensure(/^[A-Z0-9][A-Z0-9.-]{3,29}$/.test(nim), 'NIM harus 4–30 karakter.')
+    const nimError = checkStudentNumber(nim, program)
+    ensure(!nimError, nimError)
     ensure(/^[a-z0-9][a-z0-9._+-]{0,63}@[^@\s]+$/.test(email) && email.split('@')[1] === domain,
       'Gunakan email kampus @' + domain + '.')
     ensure(typeof department === 'string' && Object.hasOwn(departments, department) &&
@@ -87,7 +84,7 @@ export function createAuth(sql, Invalid) {
   }
   return {
     authenticate,
-    config: { campus, departments, domain },
+    config: { campus, shortName, departments, programGroups, domain, programCodes },
     user: async (token, db = sql) =>
       (await db`SELECT uid FROM logins WHERE token=${token} AND expires>${Date.now()}`)[0]?.uid,
   }

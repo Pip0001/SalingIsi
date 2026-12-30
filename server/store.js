@@ -1,3 +1,4 @@
+import { currentProgram } from './campus.js'
 import { createAuth } from './auth.js'
 import { randomUUID } from 'node:crypto'
 import { limit, questionSpec, checkAnswer, answered } from '../shared/questions.js'
@@ -29,8 +30,7 @@ function validateStudy(data, users) {
     type,
     audience: audience || '',
   }
-  const possible = users.filter((p) => p.id !== data.as && (!audience || p.program === audience))
-  check(possible.length >= target, 'Target melebihi jumlah mahasiswa yang sesuai.')
+  // Guests from a new program can still respond through a shared link.
   if (type === 'app') {
     fields.task = line(task, 600, 5)
     fields.url = line(url, 2048)
@@ -104,6 +104,9 @@ export async function createStore(url, namespace) {
 
 async function operations(sql) {
   const users = [...demo, ...await sql`SELECT id,name,nim,program,department FROM accounts ORDER BY id`]
+  for (const user of users) {
+    if (user.id >= 1001) user.program = currentProgram(user.program)
+  }
   const people = new Map(users.map(u => [u.id, u]))
   const person = uid => people.get(uid)
   const first = uid => person(uid).name.split(' ')[0]
@@ -118,6 +121,7 @@ async function operations(sql) {
       const count = s.voluntary + related.filter((x) => x.status === 'done').length
       const held = related.filter((x) => x.status === 'active').length
       const fields = JSON.parse(spec)
+      fields.audience = currentProgram(fields.audience)
       return { ...s, ...fields, count, held, open: !s.paused && count + held < fields.target }
     })
     return { studies, swaps }

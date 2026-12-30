@@ -1,0 +1,43 @@
+{
+  "name": "Politeknik Caltex Riau",
+  "shortName": "PCR",
+  "website": "https://pcr.ac.id/",
+  "emailDomain": "mahasiswa.pcr.ac.id",
+  "departments": {
+    "Teknologi Informasi": {
+      "Sarjana Terapan": [
+        "Animasi",
+        "Teknologi Rekayasa Komputer",
+        "Sistem Informasi",
+        "Teknik Informatika"
+      ],
+      "Magister Terapan": [
+        "Teknik Komputer"
+      ]
+    },
+    "Bisnis dan Komunikasi": {
+      "Sarjana Terapan": [
+        "Hubungan Masyarakat dan Komunikasi Digital",
+        "Akuntansi Perpajakan",
+        "Bisnis Digital"
+      ]
+    },
+    "Teknologi Industri": {
+      "Sarjana Terapan": [
+        "Teknologi Rekayasa Mekatronika",
+        "Teknik Mesin",
+        "Teknologi Rekayasa Sistem Elektronika",
+        "Teknik Elektronika",
+        "Kecerdasan Buatan dan Robotika",
+        "Teknik Listrik",
+        "Teknologi Rekayasa Jaringan Telekomunikasi"
+      ]
+    }
+  },
+  "programCodes": {
+    "5530": "Teknik Informatika"
+  },
+  "aliases": {
+    "Teknik Elektronika Telekomunikasi": "Teknik Elektronika"
+  }
+}

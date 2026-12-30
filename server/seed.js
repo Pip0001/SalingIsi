@@ -1,10 +1,10 @@
-export const campus = 'Politeknik Digital Nusantara'
-export const programs = [
-  'Teknik Informatika',
-  'Sistem Informasi',
-  'Teknik Komputer',
-  'Teknologi Multimedia',
-  'Rekayasa Perangkat Lunak',
+import { departments, programs } from './campus.js'
+export { campus, programs } from './campus.js'
+
+// Demo identities should not change when the admissions list is reordered.
+const demoPrograms = [
+  'Teknik Informatika', 'Sistem Informasi', 'Teknologi Rekayasa Komputer',
+  'Animasi', 'Teknik Komputer (Magister Terapan)',
 ]
 const roster = [
   ['Raka Pratama', 0],
@@ -25,12 +25,16 @@ const roster = [
   ['Rio Kurniawan', 4],
   ['Nara Wijaya', 0],
 ]
-export const users = roster.map(([name, p], i) => ({
-  id: i + 1,
-  name,
-  program: programs[p],
-  nim: '23' + (p + 11) + String(i + 1).padStart(4, '0'),
-}))
+export const users = roster.map(([name, p], i) => {
+  const program = programs.includes(demoPrograms[p]) ? demoPrograms[p] : programs[p % programs.length]
+  return {
+    id: i + 1,
+    name,
+    program,
+    department: Object.keys(departments).find(d => departments[d].includes(program)),
+    nim: '23' + (p + 11) + String(i + 1).padStart(4, '0'),
+  }
+})
 const choice = (text, ...options) => ({ type: 'choice', text, options })
 const scale = (text) => ({ type: 'scale', text })
 const free = (text) => ({ type: 'text', text })
@@ -248,7 +252,7 @@ export async function seed(sql) {
   if ((await sql`SELECT id FROM studies LIMIT 1`).length) return
   const now = Date.now()
   for (const [i, s] of studies.entries()) {
-    const spec = JSON.stringify({ ...s, audience: i === 8 ? programs[0] : '' })
+    const spec = JSON.stringify({ ...s, audience: i === 8 ? users[0].program : '' })
     await sql`INSERT INTO studies (owner,spec,created)
       VALUES (${i + 1}, ${spec}, ${now - (i + 16) * 3600000})`
   }

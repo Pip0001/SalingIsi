@@ -115,8 +115,9 @@ export function Builder({ dialog: { back } }) {
   const replace = (qs) => edit({ ...items, [data.type]: qs })
   const [preview, setPreview] = useState([])
   const bind = (k) => ({ value: data[k], onChange: (e) => update({ [k]: e.target.value }) })
-  const max = users.filter(
-    (u) => u.id !== me.id && (!data.audience || u.program === data.audience),
+  const max = users.length - 1
+  const eligible = users.filter(
+    u => u.id !== me.id && (!data.audience || u.program === data.audience),
   ).length
   function quit() {
     if (data.title || data.desc || data.task || data.url) ask(true)
@@ -271,10 +272,7 @@ export function Builder({ dialog: { back } }) {
                 value={data.audience}
                 onChange={(e) => {
                   const audience = e.target.value
-                  const count = users.filter(
-                    (u) => u.id !== me.id && (!audience || u.program === audience),
-                  ).length
-                  update({ audience, target: Math.min(count, data.target) })
+                  update({ audience })
                 }}
               >
                 <option value="">Semua program studi</option>
@@ -299,8 +297,8 @@ export function Builder({ dialog: { back } }) {
               </label>
             </div>
             <small>
-              Maksimal {max} mahasiswa sesuai program studi pilihanmu. Respons sukarela dan
-              pertukaran memakai kuota yang sama.
+              {eligible} akun lain sesuai target prodi. Kamu juga bisa membagikan tautan
+              kepada responden tanpa akun. Batas target saat ini {max} responden.
             </small>
           </div>
         )}

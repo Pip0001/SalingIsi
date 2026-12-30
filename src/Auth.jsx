@@ -22,6 +22,20 @@ function Password({ label, name, login }) {
 export function Auth() {
   const [config, configure] = useState(null)
   const [department, choose] = useState('')
+  const [program, selectProgram] = useState('')
+  const [nim, setNim] = useState('')
+  const matched = nim.length >= 6 && config?.programCodes[nim.slice(2, 6)]
+  function updateNim(value) {
+    setNim(value)
+    const found = value.length >= 6 && config.programCodes[value.slice(2, 6)]
+    if (found) {
+      choose(Object.keys(config.departments).find(d => config.departments[d].includes(found)))
+      selectProgram(found)
+    } else if (matched) {
+      choose('')
+      selectProgram('')
+    }
+  }
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
   const [code, setCode] = useState('')
@@ -45,6 +59,8 @@ export function Auth() {
     if (busy) return
     const body = Object.fromEntries(new FormData(event.currentTarget))
     const demo = Boolean(body.uid)
+    if (register && matched && body.program !== matched)
+      return fail('Kode prodi pada NIM sesuai dengan ' + matched + '. Periksa kembali pilihanmu.')
     if (demo) body.uid = Number(body.uid)
     body.remember = body.remember === 'on'
     if (!login && body.password !== body.confirm) return fail('Konfirmasi kata sandi belum sama.')
@@ -89,27 +105,51 @@ export function Auth() {
               <p>{reset ? 'Gunakan kode pemulihan yang kamu simpan saat membuat akun.'
                 : query ? 'Setelah masuk, kamu akan kembali ke riset untuk mengajak tukar.'
                 : register ? 'Gunakan identitas mahasiswa ' + config.campus + '.'
-                : 'Kelola riset dan temukan teman untuk saling mengisi.'}</p>
+                : 'Masuk dengan akun mahasiswa ' + config.campus + ' (' + config.shortName + ').'}</p>
             </div>
             <form onSubmit={submit}>
               {register ? (
                 <>
                   <label>Nama lengkap<input name="name" required minLength={2} maxLength={80} autoComplete="name" /></label>
                   <div className="auth-pair">
-                    <label>NIM<input name="nim" required minLength={4} maxLength={30} placeholder="Nomor induk mahasiswa" /></label>
+                    <label>NIM
+                      <input name="nim" required inputMode="numeric" pattern="[0-9]{10}"
+                        maxLength={10} title="Masukkan 10 angka NIM" placeholder="10 angka"
+                        value={nim} onChange={e => updateNim(e.target.value)}
+                        aria-describedby="nim-help" />
+                    </label>
                     <label>Email kampus<input name="email" type="email" required autoComplete="email" placeholder={'nama@' + config.domain} /></label>
+                    <small id="nim-help" aria-live="polite">
+                      {matched ? 'Kode ' + nim.slice(2, 6) + ' · ' + matched + '. Jurusan dan prodi dipilih otomatis.'
+                        : nim.length >= 6 ? 'Kode belum terdaftar. Pilih jurusan dan prodi secara manual.'
+                        : 'Urutan NIM terdiri dari 2 angka tahun masuk, 4 angka kode prodi, dan 4 angka nomor urut.'}
+                    </small>
                     <label>Jurusan
-                      <Select name="department" required value={department} onChange={e => choose(e.target.value)}>
+                      <Select name="department" required value={department} onChange={e => { choose(e.target.value); selectProgram('') }}>
                         <option value="">Pilih jurusan</option>
                         {Object.keys(config.departments).map(d => <option key={d}>{d}</option>)}
                       </Select>
                     </label>
                     <label>Program studi
-                      <Select name="program" key={department} required disabled={!department} defaultValue="">
+                      <Select name="program" required disabled={!department} value={program} onChange={e => selectProgram(e.target.value)}>
                         <option value="">Pilih program studi</option>
-                        {config.departments[department]?.map(p => <option key={p}>{p}</option>)}
+                        {config.programGroups[department]?.map(({ level, options }) => (
+                          <optgroup key={level} label={level}>
+                            {options.map(({ value, name }) => (
+                              <option key={value} value={value}>{name}</option>
+                            ))}
+                          </optgroup>
+                        ))}
                       </Select>
                     </label>
+                    {program && (
+                      <small className="chosen-program" aria-live="polite">
+                        {config.programGroups[department]?.map(({ level, options }) => {
+                          const selected = options.find(o => o.value === program)
+                          return selected ? level + ' ' + selected.name : null
+                        })}
+                      </small>
+                    )}
                   </div>
                 </>
               ) : (

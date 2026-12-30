@@ -249,7 +249,7 @@ test('Tautan bertahan saat restart dan hanya memuat formulir yang dituju', async
 test('Tamu dan akun menggunakan validasi sukarela, batas prodi, dan kuota bersama', async (t) => {
   const db = await testStore(t)
   await db.start('a')
-  const audience = (await db.state(1)).programs[0]
+  const audience = 'Teknik Informatika'
   const s = (await db.act('a', 'create', { as: 1, ...study, audience, target: 3 })).studies[0]
   const key = s.share_key
   const data = {
@@ -316,4 +316,10 @@ test('Dua koneksi yang memperebutkan slot terakhir hanya menyimpan satu respons'
   assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
   assert.ok(results.find(r => r.status === 'rejected').reason instanceof Invalid)
   assert.equal((await b.state(1)).studies[0].count, 1)
+})
+
+test('Prodi tanpa akun tetap bisa menjadi target melalui tautan sukarela', async t => {
+  const { act } = await setup(t)
+  const data = await act(1, 'create', { ...study, audience: 'Bisnis Digital' })
+  assert.equal(data.studies[0].audience, 'Bisnis Digital')
 })

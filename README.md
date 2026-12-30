@@ -180,14 +180,23 @@ Gunakan `npm run dev` untuk pengembangan atau `npm start -- --share-lan` setelah
 
 ### Konfigurasi kampus
 
-Kampus, jurusan dan prodi bawaan adalah contoh. Untuk uji lokal, gunakan email seperti `ayu@pdn.ac.id` dan NIM yang belum dipakai. Server memeriksa domain, tetapi kepemilikan alamat email dan status mahasiswa belum diverifikasi. Untuk mengganti domain, jalankan di PowerShell sebelum menyalakan server.
+SalingIsi menggunakan konfigurasi [Politeknik Caltex Riau (PCR)](https://pcr.ac.id/) di [config/campus.json](config/campus.json). Setelah mengubah konfigurasi, mulai ulang server. Formulir, filter, pilihan responden dan pencocokan pertukaran memakai daftar prodi yang sama.
 
-```powershell
-$env:CAMPUS_EMAIL_DOMAIN = "mahasiswa.kampus.ac.id"
-npm start
-```
+- Untuk uji lokal, gunakan email fiktif seperti `uji@mahasiswa.pcr.ac.id` dan NIM uji unik seperti `2555309001`. Hapus pengaturan lama `CAMPUS_EMAIL_DOMAIN` dari terminal jika masih aktif. Pemeriksaan format belum membuktikan kepemilikan email atau status mahasiswa.
+- NIM terdiri dari dua angka tahun masuk, empat angka kode prodi dan empat angka nomor urut. Kode `5530` memilih Teknik Informatika secara otomatis. Kode lain perlu dipetakan di `programCodes` setelah dikonfirmasi. Sementara itu, pilih jurusan dan prodi secara manual. Server menolak kombinasi yang bertentangan dengan kode yang sudah diketahui.
 
-Sesuaikan data kampus dan daftar prodi di `server/seed.js` serta pemetaan jurusan di `server/auth.js`. Kata sandi diolah dengan scrypt dan salt acak. Database menyimpan hash token sesi dan kode pemulihan. Jaga kerahasiaan `.env`, file SQLite lama dan cadangan PostgreSQL. Gunakan data fiktif selama pengujian.
+Daftar prodi mengikuti tiga tangkapan layar halaman jurusan PCR. Terdapat 14 program Sarjana Terapan dan 1 program Magister Terapan.
+
+| Jurusan | Jenjang | Program studi |
+| --- | --- | --- |
+| Teknologi Informasi | Sarjana Terapan | Animasi, Teknologi Rekayasa Komputer, Sistem Informasi, Teknik Informatika |
+| Teknologi Informasi | Magister Terapan | Teknik Komputer |
+| Bisnis dan Komunikasi | Sarjana Terapan | Hubungan Masyarakat dan Komunikasi Digital, Akuntansi Perpajakan, Bisnis Digital |
+| Teknologi Industri | Sarjana Terapan | Teknologi Rekayasa Mekatronika, Teknik Mesin, Teknologi Rekayasa Sistem Elektronika, Teknik Elektronika, Kecerdasan Buatan dan Robotika, Teknik Listrik, Teknologi Rekayasa Jaringan Telekomunikasi |
+
+Kolom `departments` mengelompokkan prodi menurut jurusan dan jenjang. Pemetaan `aliases` menyelaraskan nama sementara “Teknik Elektronika Telekomunikasi” menjadi “Teknik Elektronika” saat aplikasi membaca akun dan target riset. Data PostgreSQL asli tetap tersimpan. Teknologi Rekayasa Jaringan Telekomunikasi tetap menjadi pilihan tersendiri.
+
+Kata sandi diolah dengan scrypt dan salt acak. Database menyimpan hash token sesi dan kode pemulihan. Jaga kerahasiaan `.env`, file SQLite lama dan cadangan PostgreSQL. Gunakan data fiktif selama pengujian.
 
 ## Mencoba demo lokal
 

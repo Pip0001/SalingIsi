@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'server/**'
+      - 'config/**'
       - 'src/**'
       - 'shared/**'
       - 'tests/**'
@@ -45,6 +46,6 @@ jobs:
           trap 'kill "$pid"' EXIT
           curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/auth/config
           curl -fsS -c "$RUNNER_TEMP/cookies" -H 'Content-Type: application/json' \
-            -d '{"email":"test@pdn.ac.id","nim":"991234","name":"Uji CI","password":"test-password","confirm":"test-password","department":"Teknologi Informasi","program":"Teknik Informatika"}' \
+            -d '{"email":"test@mahasiswa.pcr.ac.id","nim":"2555309003","name":"Uji CI","password":"test-password","confirm":"test-password","department":"Teknologi Informasi","program":"Teknik Informatika"}' \
             http://127.0.0.1:3000/api/auth/register -o /dev/null
           curl -fsS -b "$RUNNER_TEMP/cookies" http://127.0.0.1:3000/api/state -o /dev/null

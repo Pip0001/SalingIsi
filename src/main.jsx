@@ -251,7 +251,7 @@ function Brand() {
   )
 }
 function Header() {
-  const { me, notices, exchanges, tab, open, go, menu, setMenu, act } = useSite()
+  const { campus, me, notices, exchanges, tab, open, go, menu, setMenu, act } = useSite()
   const unread = notices.some((n) => !n.seen)
   const todo = exchanges.filter(
     (x) => (x.status === 'pending' && x.incoming) || (x.status === 'active' && !x.submitted),
@@ -321,7 +321,7 @@ function Header() {
                 <small>
                   NIM {me.nim} · {me.program}
                 </small>
-                <small>Politeknik Digital Nusantara</small>
+                <small>{campus}</small>
                 <hr />
                 <button onClick={async () => {
                   try {

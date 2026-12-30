@@ -21,6 +21,8 @@
 .auth-card h1 { font-size: 24px; letter-spacing: -.6px; margin-bottom: 4px }
 .auth-card p { color: var(--sub) }
 .auth-card form, .auth-pair, .auth-passwords { display: grid; gap: 16px; min-width: 0 }
+#nim-help, .chosen-program { grid-column: 1 / -1; color: var(--sub); font-size: 13px }
+.auth-pair label { grid-template-columns: minmax(0,1fr) }
 .auth-card label, .auth-password { display: grid; min-width: 0; gap: 6px; font-weight: 650; font-size: 13px }
 .auth-card input:not([type=checkbox]), .auth-card select {
   background: white;
