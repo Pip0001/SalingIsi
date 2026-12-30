@@ -34,6 +34,21 @@ Keduanya mengikuti syarat prodi dan memakai kuota responden yang sama. Setiap ak
 
 Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi** per pertanyaan pilihan. Untuk skala linear, kamu bisa mengatur nilai awal (0 atau 1), nilai akhir (2–10), dan label kedua ujung skala.
 
+## Bagikan tautan riset
+
+Setiap riset lama dan baru memiliki tautan unik `?isi=...`. Buka **Riset Saya → Salin tautan** dan kirim ke grup. Penerima langsung membuka formulir tanpa mencari di Jelajahi atau memiliki riset sendiri. Respons masuk sebagai isian sukarela dan dihitung dalam kuota riset. Tautan tetap berlaku selama alamat server dan basis data tetap sama serta riset masih menerima respons.
+
+### Uji coba lewat Wi-Fi
+
+1. Hubungkan laptop dan perangkat responden ke jaringan tepercaya yang sama. Alamat localhost hanya berlaku di perangkat sendiri.
+2. Hentikan server lama, jalankan `npm run build`, lalu `npm start -- --share-lan` di laptop.
+3. Buka http://127.0.0.1:3000 di laptop dan salin tautan dari Riset Saya. Biarkan server menyala selama pengisian. Mode ini membatasi akses API dari perangkat lain ke formulir yang dibagikan.
+4. Jika VPN atau adaptor lain aktif, pastikan alamat IP pada tautan sesuai dengan IPv4 Wi-Fi laptop. Di Windows, cek dengan `ipconfig` dan sesuaikan alamat pada tautan bila perlu.
+
+Tamu mengonfirmasi asal kampus dan memilih program studi jika diperlukan. Identitas tamu berdasarkan pernyataan sendiri. Cookie membantu mencegah isian berulang di browser yang sama, tetapi tidak dapat menjamin satu respons per orang di perangkat berbeda.
+
+Untuk grup di jaringan berbeda, gunakan server yang dapat dijangkau lewat internet. Amankan akses akun dan data sebelum membuka demo ke publik karena demo menyediakan fitur ganti akun.
+
 ## Cara mengisi secara sukarela
 
 1. Buka **Jelajahi** dan klik **Isi Sukarela** pada riset yang ingin kamu bantu.

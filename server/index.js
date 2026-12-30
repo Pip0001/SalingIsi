@@ -1,3 +1,4 @@
+import { networkInterfaces } from 'node:os'
 import { createServer } from 'node:http'
 import { readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -8,8 +9,23 @@ import { createStore, Invalid } from './store.js'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = resolve(root, 'dist')
 const dev = process.argv.includes('--dev')
+if (dev && process.argv.includes('--share-lan'))
+  throw Error('Gunakan build produksi untuk berbagi di jaringan.')
 const port = Number(process.env.PORT || 3000)
-const host = process.argv.includes('--listen-all') ? '0.0.0.0' : process.env.HOST || '127.0.0.1'
+const lan = process.argv.includes('--share-lan')
+const networkIp =
+  lan &&
+  Object.values(networkInterfaces())
+    .flat()
+    .find(
+      (i) =>
+        !i.internal &&
+        i.family === 'IPv4' &&
+        /^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(i.address),
+    )?.address
+const shareOrigin = networkIp ? 'http://' + networkIp + ':' + port : null
+const host =
+  lan || process.argv.includes('--listen-all') ? '0.0.0.0' : process.env.HOST || '127.0.0.1'
 if (!dev && !existsSync(resolve(dist, 'index.html'))) {
   console.error(
     'Jalankan npm ci lalu npm run build terlebih dahulu, atau gunakan ZIP demo siap pakai.',
@@ -29,6 +45,7 @@ const mime = {
 let vite
 const server = createServer(async (req, res) => {
   const json = (status, value) => {
+    if (shareOrigin && value.studies) value.shareOrigin = shareOrigin
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -40,7 +57,21 @@ const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname
     if (path.startsWith('/api/')) {
+      const link = path.match(/^\/api\/isi\/([a-f0-9-]{36})$/)?.[1]
+      const remote = lan && req.socket.remoteAddress !== '127.0.0.1'
+      if (remote && !link) return json(403, { error: 'Gunakan tautan riset dari peneliti.' })
+      let guest = req.headers.cookie?.match(/(?:^|; *)si_guest=([a-f0-9-]{36})(?:;|$)/)?.[1]
       let token = req.headers.cookie?.match(/(?:^|; *)si_demo=([a-f0-9-]{36})(?:;|$)/)?.[1]
+      if (link && req.method === 'GET') {
+        if (!guest) {
+          guest = randomUUID()
+          res.setHeader(
+            'Set-Cookie',
+            'si_guest=' + guest + '; Path=/api/isi/; HttpOnly; SameSite=Lax; Max-Age=31536000',
+          )
+        }
+        return json(200, store.linkedStudy(link, token, guest))
+      }
       if (req.method === 'GET' && path === '/api/state') {
         if (!token || !store.getUser(token)) {
           token = randomUUID()
@@ -53,7 +84,7 @@ const server = createServer(async (req, res) => {
         return json(200, store.state(store.getUser(token)))
       }
       if (
-        !token ||
+        (!token && !(link && guest)) ||
         req.method !== 'POST' ||
         !req.headers['content-type']?.startsWith('application/json') ||
         req.headers['sec-fetch-site'] === 'cross-site'
@@ -72,8 +103,16 @@ const server = createServer(async (req, res) => {
       } catch {
         throw new Invalid('Format data tidak valid.')
       }
+      if (link) return json(200, store.submitLinked(link, token, guest, body))
       return json(200, store.act(token, path.slice(5), body))
     }
+    if (
+      lan &&
+      req.socket.remoteAddress !== '127.0.0.1' &&
+      path === '/' &&
+      !new URL(req.url, 'http://localhost').searchParams.has('isi')
+    )
+      return json(403, { error: 'Gunakan tautan riset dari peneliti.' })
     if (vite) return vite.middlewares(req, res)
     const file = resolve(dist, '.' + (path === '/' ? '/index.html' : path))
     const type = mime[extname(file)]

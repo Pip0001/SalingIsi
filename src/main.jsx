@@ -1,3 +1,4 @@
+import { SharedStudy } from './SharedStudy'
 import React, { useState, useRef, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -469,4 +470,7 @@ function Notices() {
     </Modal>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+const shareKey = new URLSearchParams(location.search).get('isi')
+createRoot(document.getElementById('root')).render(
+  shareKey === null ? <App /> : <SharedStudy shareKey={shareKey} />,
+)

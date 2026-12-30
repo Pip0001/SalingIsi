@@ -223,3 +223,64 @@ test('Kedua cara pengisian mencegah respons ganda dan melindungi kuota aktif', (
   assert.equal(state(1).exchanges.find((x) => x.id === pending).status, 'cancelled')
   assert.throws(() => act(3, 'volunteer', answer), Invalid)
 })
+
+test('Tautan bertahan saat restart dan hanya memuat formulir yang dituju', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'salingisi-links-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'test.db')
+  let db = createStore(file)
+  db.start('owner')
+  const original = db.state(1).studies[0]
+  const created = db.act('owner', 'create', { as: 1, ...study }).studies[0]
+  assert.ok(created.share_key && created.share_key !== original.share_key)
+  db.close()
+  db = createStore(file)
+  t.after(() => db.close())
+  for (const s of [original, created]) {
+    const info = db.linkedStudy(s.share_key, null, 'browser')
+    assert.equal(info.study.title, s.title)
+    assert.equal(info.study.results, undefined)
+    assert.equal(info.users, undefined)
+    assert.equal(info.exchanges, undefined)
+  }
+  assert.throws(() => db.linkedStudy('invalid', null, 'browser'), Invalid)
+  assert.match(db.linkedStudy(created.share_key, 'owner', 'b').reason, /pemilik/)
+  const answer = { answers: ['Ya'], account: null, campusConfirmed: true, consent: true }
+  assert.throws(() => db.submitLinked(created.share_key, 'owner', 'b', answer), Invalid)
+  db.act('owner', 'pause', { id: created.id, as: 1, paused: true })
+  assert.throws(() => db.submitLinked(created.share_key, null, 'b', answer), Invalid)
+  db.act('owner', 'pause', { id: created.id, as: 1, paused: false })
+  db.submitLinked(created.share_key, null, 'b', answer)
+  assert.throws(() => db.submitLinked(created.share_key, null, 'other', answer), Invalid)
+  assert.equal(db.state(1).studies[0].results[0].mode, 'volunteer')
+})
+test('Tamu dan akun menggunakan validasi sukarela, batas prodi, dan kuota bersama', (t) => {
+  const db = createStore(':memory:')
+  t.after(() => db.close())
+  db.start('a')
+  const audience = db.state(1).programs[0]
+  const s = db.act('a', 'create', { as: 1, ...study, audience, target: 3 }).studies[0]
+  const key = s.share_key
+  const data = {
+    consent: true,
+    answers: ['Ya'],
+    account: null,
+    campusConfirmed: true,
+    program: audience,
+  }
+  for (const missing of [
+    { campusConfirmed: false },
+    { program: 'Lainnya' },
+    { consent: false },
+    { answers: ['X'] },
+  ]) {
+    assert.throws(() => db.submitLinked(key, null, 'guest', { ...data, ...missing }), Invalid)
+  }
+  db.submitLinked(key, null, 'guest', data)
+  assert.throws(() => db.submitLinked(key, null, 'guest', data), Invalid)
+  db.start('user')
+  db.act('user', 'switch', { as: 1, uid: 17 })
+  db.submitLinked(key, 'user', 'second', { ...data, account: 17 })
+  assert.throws(() => db.act('user', 'volunteer', { ...data, as: 17, id: s.id }), Invalid)
+  assert.equal(db.state(1).studies[0].voluntary, 2)
+})

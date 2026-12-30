@@ -2262,3 +2262,15 @@ textarea:focus,
 .vol-info {background:#edf4ff;color:#294880;padding:13px 16px;border-radius:12px;margin-bottom:18px}
 .exchange-heading {margin-bottom:14px}
 @media(max-width:360px){.participation-actions button svg {display:none}}
+
+.share-link {margin-top:16px}
+.share-link input {width:100%; margin:10px 0 5px; border:1px solid var(--border); padding:10px; border-radius:9px; font-size:13px}
+.share-link small {display:block}
+.shared-page {width:min(680px,calc(100% - 28px)); margin:30px auto 60px; line-height:1.6; overflow-wrap:anywhere}
+.shared-page .brand {justify-content:center; margin-bottom:23px}
+.shared-sheet {background:white; border-radius:20px;border:1px solid var(--border); border-top:6px solid var(--blue);padding:clamp(18px,5vw,36px);box-shadow:0 8px 35px #163b910a}
+.shared-sheet .description {color:#52617a}
+.shared-sheet h1 {font-size:22px;line-height:1.35}
+.shared-sheet .success .lucide-circle-alert {color:var(--blue)}
+.share-meta {margin-bottom:20px;color:#4a5c78;font-size:13px}
+.share-error {color:#af2543; margin-top:12px}

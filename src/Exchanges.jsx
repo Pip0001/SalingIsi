@@ -194,18 +194,9 @@ export function Fill({ dialog: { id, voluntary = false } }) {
   const { study, exchange, open, busy, act, say, close } = useSite()
   const x = voluntary ? null : exchange(id),
     s = study(voluntary ? id : x.theirs)
-  const [answers, set] = useState(s.questions.map((q) => (q.type === 'multi' ? [] : ''))),
-    [visited, visit] = useState(false),
-    [consent, agree] = useState(false)
   const [leaving, leave] = useState(false)
-  const setValue = (i, v) => set((prev) => prev.map((a, j) => (i === j ? v : a)))
-  const filled = answers.filter(answered).length
-  function submit(e) {
-    e.preventDefault()
-    if (s.type === 'app' && !visited) return say('Buka aplikasi terlebih dahulu.', true)
-    const invalid = s.questions.findIndex((q, i) => !checkAnswer(q, answers[i]))
-    if (invalid !== -1) return say('Periksa jawaban nomor ' + (invalid + 1) + '.', true)
-    if (!filled) return say('Isi minimal satu jawaban.', true)
+  const [dirty, markDirty] = useState(false)
+  function send({ answers, visited, consent }) {
     if (voluntary)
       return act(
         'volunteer',
@@ -215,7 +206,7 @@ export function Fill({ dialog: { id, voluntary = false } }) {
     act('submit', { id, answers, visited, consent }, { after: () => open('finished', { id }) })
   }
   const quit = () => {
-    if (filled || visited || consent) leave(true)
+    if (dirty) leave(true)
     else close()
   }
   if (!voluntary && (x.status !== 'active' || x.submitted))
@@ -224,88 +215,141 @@ export function Fill({ dialog: { id, voluntary = false } }) {
         <p>Pertukaran sudah berakhir atau kamu sudah mengirim jawaban.</p>
       </Modal>
     )
-  if (leaving)
-    return (
-      <Modal title="Tinggalkan formulir?" onClose={() => leave(false)}>
-        <p>Isian yang belum dikirim akan hilang.</p>
-        <div className="actions">
-          <button className="secondary" onClick={() => leave(false)}>
-            Lanjut mengisi
-          </button>
-          <button className="danger" onClick={close}>
-            Keluar
-          </button>
-        </div>
-      </Modal>
-    )
   return (
     <Modal
-      title={voluntary ? 'Isi Sukarela' : s.type === 'app' ? 'Uji aplikasi' : 'Isi kuesioner'}
+      title={
+        leaving
+          ? 'Tinggalkan formulir?'
+          : voluntary
+            ? 'Isi Sukarela'
+            : s.type === 'app'
+              ? 'Uji aplikasi'
+              : 'Isi kuesioner'
+      }
       wide
-      onClose={quit}
+      onClose={leaving ? () => leave(false) : quit}
     >
-      <form onSubmit={submit}>
-        <div className="cardtop">
-          <Label s={s} />
-          <Time s={s} />
-        </div>
-        <h2 className="detailtitle">{s.title}</h2>
-        <p className="description">{s.desc}</p>
-        {voluntary && (
-          <p className="vol-info">
-            Kamu membantu tanpa meminta isian balik. Peneliti langsung menerima jawaban setelah kamu
-            mengirimnya.
-          </p>
-        )}
-        {s.type === 'app' && (
-          <div className="taskbox">
-            <b>Tugas uji</b>
-            <p>{s.task}</p>
-            <a
-              className="primary"
-              href={s.url}
-              target="_blank"
-              rel="noreferrer noopener"
-              onClick={() => visit(true)}
-            >
-              Buka Aplikasi
-              <ArrowUpRight size={16} />
-            </a>
-            <small>
-              {s.url.startsWith('/') ? 'Prototipe lokal' : new URL(s.url).hostname} · Kembali ke tab
-              ini setelah mencoba. Hindari memasukkan data pribadi.
-            </small>
+      {leaving && (
+        <>
+          <p>Isian yang belum dikirim akan hilang.</p>
+          <div className="actions">
+            <button className="secondary" onClick={() => leave(false)}>
+              Lanjut mengisi
+            </button>
+            <button className="danger" onClick={close}>
+              Keluar
+            </button>
           </div>
-        )}
-        <div className="between">
-          <b>* Wajib diisi</b>
-          <span>
-            {filled} / {answers.length}
-          </span>
-        </div>
-        {s.questions.map((q, i) => (
-          <Answer key={i} q={q} i={i} value={answers[i]} onChange={(v) => setValue(i, v)} />
-        ))}
-        <label className="consent">
-          <input
-            required
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => agree(e.target.checked)}
-          />
-          <span>
-            Saya bersedia berpartisipasi dan telah menjawab dengan jujur.{' '}
-            {voluntary
-              ? 'Saya setuju jawaban saya langsung dibagikan kepada peneliti.'
-              : 'Peneliti dapat melihat jawaban saya setelah kami berdua selesai.'}
-          </span>
-        </label>
-        <button disabled={busy} className="primary block space">
-          <Send size={17} />
-          Kirim Jawaban
-        </button>
-      </form>
+        </>
+      )}
+      <div hidden={leaving}>
+        <ResponseForm
+          study={s}
+          voluntary={voluntary}
+          busy={busy}
+          say={say}
+          onSend={send}
+          markDirty={markDirty}
+        />
+      </div>
     </Modal>
+  )
+}
+export function ResponseForm({
+  study: s,
+  voluntary,
+  busy,
+  say,
+  onSend,
+  markDirty,
+  children,
+  error,
+}) {
+  const [answers, set] = useState(s.questions.map((q) => (q.type === 'multi' ? [] : ''))),
+    [visited, visit] = useState(false),
+    [consent, agree] = useState(false)
+
+  const setValue = (i, v) => set((prev) => prev.map((a, j) => (i === j ? v : a)))
+  const filled = answers.filter(answered).length
+  function submit(e) {
+    e.preventDefault()
+    if (s.type === 'app' && !visited) return say('Buka aplikasi terlebih dahulu.', true)
+    const invalid = s.questions.findIndex((q, i) => !checkAnswer(q, answers[i]))
+    if (invalid !== -1) return say('Periksa jawaban nomor ' + (invalid + 1) + '.', true)
+    if (!filled) return say('Isi minimal satu jawaban.', true)
+    onSend({ answers, visited, consent })
+  }
+  return (
+    <form onSubmit={submit} onChange={() => markDirty?.(true)}>
+      <div className="cardtop">
+        <Label s={s} />
+        <Time s={s} />
+      </div>
+      <h2 className="detailtitle">{s.title}</h2>
+      <p className="description">{s.desc}</p>
+      {children}
+      {voluntary && (
+        <p className="vol-info">
+          Kamu membantu tanpa meminta isian balik. Peneliti langsung menerima jawaban setelah kamu
+          mengirimnya.
+        </p>
+      )}
+      {s.type === 'app' && (
+        <div className="taskbox">
+          <b>Tugas uji</b>
+          <p>{s.task}</p>
+          <a
+            className="primary"
+            href={s.url}
+            target="_blank"
+            rel="noreferrer noopener"
+            onClick={() => {
+              visit(true)
+              markDirty?.(true)
+            }}
+          >
+            Buka Aplikasi
+            <ArrowUpRight size={16} />
+          </a>
+          <small>
+            {s.url.startsWith('/') ? 'Prototipe lokal' : new URL(s.url).hostname} · Kembali ke tab
+            ini setelah mencoba. Hindari memasukkan data pribadi.
+          </small>
+        </div>
+      )}
+      <div className="between">
+        <b>* Wajib diisi</b>
+        <span>
+          {filled} / {answers.length}
+        </span>
+      </div>
+      {s.questions.map((q, i) => (
+        <Answer key={i} q={q} i={i} value={answers[i]} onChange={(v) => setValue(i, v)} />
+      ))}
+      <label className="consent">
+        <input
+          required
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => agree(e.target.checked)}
+        />
+        <span>
+          Saya bersedia berpartisipasi dan telah menjawab dengan jujur.{' '}
+          {voluntary
+            ? 'Saya setuju jawaban saya langsung dibagikan kepada peneliti.'
+            : 'Peneliti dapat melihat jawaban saya setelah kami berdua selesai.'}
+        </span>
+      </label>
+      {error && (
+        <p className="share-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button disabled={busy} className="primary block space">
+        <Send size={17} />
+        Kirim Jawaban
+      </button>
+    </form>
   )
 }
 export function Finished({ dialog: { id } }) {

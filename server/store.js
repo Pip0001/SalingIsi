@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { limit, questionSpec, checkAnswer, answered } from '../shared/questions.js'
 import { DatabaseSync } from 'node:sqlite'
 import { users, campus, programs, seed } from './seed.js'
@@ -76,6 +77,7 @@ export function createStore(path) {
       id INTEGER PRIMARY KEY, a INTEGER NOT NULL, b INTEGER NOT NULL, sa INTEGER REFERENCES studies,
       sb INTEGER REFERENCES studies, status TEXT, aa TEXT, ab TEXT, updated INTEGER, CHECK(a<>b)
     );
+    CREATE TABLE IF NOT EXISTS guests(id INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL);
     CREATE TABLE IF NOT EXISTS volunteers(
       sid INTEGER NOT NULL REFERENCES studies, uid INTEGER NOT NULL,
       answers TEXT NOT NULL, submitted INTEGER NOT NULL, PRIMARY KEY(sid,uid)
@@ -104,6 +106,17 @@ export function createStore(path) {
     )
       db.exec('ALTER TABLE notices ADD COLUMN study_id INTEGER REFERENCES studies')
     seed(db)
+    if (
+      !db
+        .prepare('PRAGMA table_info(studies)')
+        .all()
+        .some((c) => c.name === 'share_key')
+    )
+      db.exec('ALTER TABLE studies ADD COLUMN share_key TEXT')
+    const assign = db.prepare('UPDATE studies SET share_key=? WHERE id=?')
+    for (const row of db.prepare('SELECT id FROM studies WHERE share_key IS NULL').all())
+      assign.run(randomUUID(), row.id)
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS by_share_key ON studies(share_key)')
   })
   const exec = (sql, ...params) => db.prepare(sql).run(...params)
   const all = (sql, ...params) => db.prepare(sql).all(...params)
@@ -213,6 +226,69 @@ export function createStore(path) {
   }
   const hasVolunteered = (uid, sid) =>
     db.prepare('SELECT 1 FROM volunteers WHERE uid=? AND sid=?').get(uid, sid)
+  function blocked(uid, s, swaps) {
+    if (s.owner === uid)
+      return 'Kamu adalah pemilik riset ini. Bagikan tautan kepada mahasiswa lain.'
+    if (hasVolunteered(uid, s.id)) return 'Kamu sudah mengisi riset ini.'
+    if (s.paused) return 'Peneliti sedang menjeda riset ini.'
+    if (!s.open) return 'Semua slot responden sudah terisi.'
+    if (uid > 0 && s.audience && s.audience !== person(uid).program)
+      return 'Riset ini khusus mahasiswa ' + s.audience + '.'
+    const pair = swaps.find(
+      (x) =>
+        ['pending', 'active', 'done'].includes(x.status) &&
+        ((x.a === uid && x.sb === s.id) || (x.b === uid && x.sa === s.id)),
+    )
+    if (pair)
+      return pair.status === 'done'
+        ? 'Kamu sudah mengisi riset ini.'
+        : 'Kamu punya ajakan atau pertukaran untuk riset ini. Cek menu Pertukaran.'
+    return ''
+  }
+  function recordVolunteer(uid, s, swaps, body) {
+    const reason = blocked(uid, s, swaps)
+    check(!reason, reason)
+    const values = validateAnswers(s, body)
+    exec(
+      'INSERT INTO volunteers (sid,uid,answers,submitted) VALUES (?,?,?,?)',
+      s.id,
+      uid,
+      JSON.stringify(values),
+      Date.now(),
+    )
+    discardInvalidOffers()
+    notify(s.owner, 'Ada jawaban sukarela baru untuk “' + s.title + '”.', s.id)
+  }
+  function linked(key, token, guest, body) {
+    const { studies, swaps } = read()
+    const s = studies.find((item) => item.share_key === key)
+    check(s, 'Tautan riset tidak ditemukan. Periksa tautan dari peneliti.')
+    const account = token ? getUser(token) : null
+    // Guest IDs are negative to keep them separate from campus account IDs.
+    const guestRow = guest && db.prepare('SELECT id FROM guests WHERE token=?').get(guest)
+    let uid = account || (guestRow ? -guestRow.id : 0)
+    if (body === undefined) {
+      const reason = blocked(uid, s, swaps)
+      if (reason) return { reason, title: s.title }
+      const { title, desc, type, minutes, task, url, audience, questions } = s
+      return {
+        study: { title, desc, type, minutes, task, url, audience, questions },
+        campus,
+        owner: person(s.owner).name,
+        account: account || null,
+        name: person(account)?.name,
+        programs,
+      }
+    }
+    check(body && body.account === (account || null), 'Akun berubah. Muat ulang formulir.')
+    if (!account) {
+      check(guest && body.campusConfirmed === true, 'Konfirmasi keanggotaan kampus.')
+      if (s.audience) check(body.program === s.audience, 'Program studi tidak sesuai.')
+      if (!uid) uid = -Number(exec('INSERT INTO guests(token) VALUES (?)', guest).lastInsertRowid)
+    }
+    recordVolunteer(uid, s, swaps, body)
+    return { sent: true }
+  }
   function change(uid, token, action, body) {
     const { studies, swaps } = read()
     const study = (id) => studies.find((s) => s.id === id)
@@ -229,9 +305,10 @@ export function createStore(path) {
     } else if (action === 'create') {
       const spec = validateStudy(body)
       exec(
-        'INSERT INTO studies (owner,spec,created) VALUES (?,?,?)',
+        'INSERT INTO studies (owner,spec,share_key,created) VALUES (?,?,?,?)',
         uid,
         JSON.stringify(spec),
+        randomUUID(),
         Date.now(),
       )
     } else if (action === 'pause') {
@@ -239,26 +316,8 @@ export function createStore(path) {
       exec('UPDATE studies SET paused=? WHERE id=?', body.paused ? 1 : 0, s.id)
       discardInvalidOffers()
     } else if (action === 'volunteer') {
-      check(s && s.owner !== uid, 'Pilih riset mahasiswa lain.')
-      check(s.open, 'Riset dijeda atau semua slot sudah terisi.')
-      check(!s.audience || s.audience === person(uid).program, 'Program studi tidak sesuai.')
-      const hasExchange = swaps.some(
-        (x) =>
-          ['pending', 'active', 'done'].includes(x.status) &&
-          ((x.a === uid && x.sb === s.id) || (x.b === uid && x.sa === s.id)),
-      )
-      check(!hasExchange, 'Riset ini sudah diisi atau ada ajakan tukar untuk riset ini.')
-      check(!hasVolunteered(uid, s.id), 'Kamu sudah mengisi riset ini.')
-      const values = validateAnswers(s, body)
-      exec(
-        'INSERT INTO volunteers (sid,uid,answers,submitted) VALUES (?,?,?,?)',
-        s.id,
-        uid,
-        JSON.stringify(values),
-        Date.now(),
-      )
-      discardInvalidOffers()
-      notify(s.owner, 'Ada jawaban sukarela baru untuk “' + s.title + '”.', s.id)
+      check(s, 'Riset tidak ditemukan.')
+      recordVolunteer(uid, s, swaps, body)
     } else if (action === 'offer') {
       const o = study(body.own)
       check(o?.owner === uid && s && s.owner !== uid, 'Pilih risetmu dan riset mahasiswa lain.')
@@ -339,6 +398,8 @@ export function createStore(path) {
   return {
     getUser,
     state,
+    linkedStudy: (key, token, guest) => linked(key, token, guest),
+    submitLinked: (key, token, guest, body) => transaction(() => linked(key, token, guest, body)),
     start: (token) => exec('INSERT INTO sessions VALUES (?,1)', token),
     act: (token, action, body) =>
       transaction(() => {

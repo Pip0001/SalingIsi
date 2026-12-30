@@ -1,3 +1,4 @@
+import { ShareLink } from './SharedStudy'
 import { Answer, GoogleImport, QuestionEditor, blank } from './Questions'
 import { categories, questionSpec } from '../shared/questions'
 import React, { useState } from 'react'
@@ -65,6 +66,7 @@ export function Mine() {
             <small>
               {s.held} pertukaran aktif · {s.questions.length} pertanyaan
             </small>
+            <ShareLink study={s} />
             <div className="cardfoot">
               <button className="secondary" onClick={() => toggle(s)}>
                 {s.paused ? <Play size={16} /> : <Pause size={16} />}
