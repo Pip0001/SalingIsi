@@ -64,7 +64,7 @@ const server = createServer(async (req, res) => {
       req.setEncoding('utf8')
       for await (const chunk of req) {
         raw += chunk
-        if (raw.length > 100000) throw new Invalid('Data terlalu besar.')
+        if (raw.length > 2000000) throw new Invalid('Data terlalu besar.')
       }
       let body
       try {

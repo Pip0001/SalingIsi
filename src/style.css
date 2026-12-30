@@ -2211,3 +2211,42 @@ textarea:focus,
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.gimport {
+  border: 1px solid #ccdbff;
+  background: #f4f7ff;
+  padding: 13px 16px;
+  border-radius: 13px;
+}
+.gimport summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  color: var(--darkblue);
+  font-weight: 700;
+}
+.gimport summary::after {content: '+'; margin-left: auto}
+.gimport[open] summary::after {content: '−'}
+.gimport ol {padding-left: 20px; font-size: 13px}
+.gimport li + li, .gimport textarea {margin-top: 8px}
+.gimport .link {margin-left: 16px}
+.gimport label, .import-preview {margin: 14px 0 6px}
+.import-preview {padding: 14px; background: white; border-radius: 12px}
+.import-preview p {margin: 8px 0; font-size: 13px}
+.gimport [role=alert], .required {color: #b12545}
+.qtools {display:flex}
+.editor {box-shadow:inset 3px 0 #d9e5ff}
+.editor:focus-within {box-shadow:inset 3px 0 var(--blue)}
+.editor .mandatory {flex-direction:row;align-items:center;font-size:13px}
+.answer-input {width:100%;padding:12px;border:1px solid #cdd6e8;border-radius:10px;background:white}
+.answer-input:focus-visible {outline:2px solid var(--blue)}
+.qhelp,.clear-answer,.response-count {display:block;font-size:13px;margin:8px 0;white-space:pre-wrap}
+.question legend {white-space:pre-wrap}
+.radios.scale {gap:5px}
+@media(max-width:420px){
+  .editor .qtools .iconbtn {min-width:30px;width:30px}
+  .editor .between b {font-size:12px}
+  .gimport .link {font-size:12px;margin-left:8px}
+  .gimport .secondary {padding:0 8px}
+}

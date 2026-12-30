@@ -355,23 +355,33 @@ export function Filter({ dialog: { f, patch } }) {
     </Modal>
   )
 }
+function offerIssue(own, peer, exchanges) {
+  if (own.paused) return 'Riset ini dijeda. Aktifkan kembali di Riset Saya.'
+  if (own.count >= own.target) return 'Target responden riset ini sudah tercapai.'
+  if (!own.open) return 'Semua slot tersisa sedang dipakai untuk pertukaran aktif.'
+  if (own.audience && own.audience !== peer.program) {
+    return `Risetmu memerlukan responden dari ${own.audience}. ${peer.name} berasal dari ${peer.program}.`
+  }
+  const previous = exchanges.find(
+    (x) =>
+      x.peer === peer.id && x.own === own.id && ['pending', 'active', 'done'].includes(x.status),
+  )
+  if (previous?.status === 'done') return `${peer.name} sudah mengisi riset ini.`
+  if (previous)
+    return 'Ada ajakan atau pertukaran aktif untuk riset ini dengan mahasiswa yang sama.'
+  return ''
+}
+
 export function StudyDetail({ dialog: { id, selected } }) {
-  const { study, user, me, exchanges, myStudies, open, act, busy } = useSite(),
-    s = study(id)
+  const { study, user, me, exchanges, myStudies, open, act, busy, setFilters, go } = useSite()
+  const s = study(id)
+  const peer = user(s.owner)
   const x = exchanges.find(
     (x) => x.theirs === id && ['pending', 'active', 'done'].includes(x.status),
   )
-  const choices = myStudies.filter(
-    (o) =>
-      o.open &&
-      (!o.audience || o.audience === user(s.owner).program) &&
-      !exchanges.some(
-        (x) =>
-          x.peer === s.owner && x.own === o.id && ['pending', 'active', 'done'].includes(x.status),
-      ),
-  )
-  const [own, setOwn] = useState(selected || choices[0]?.id)
-  const o = choices.find((c) => c.id === own) || choices[0]
+  const [own, setOwn] = useState(selected ?? myStudies[0]?.id)
+  const o = myStudies.find((c) => c.id === own)
+  const issue = o && offerIssue(o, peer, exchanges)
   const start = () =>
     act('offer', { id, own: o.id }, { after: () => open('offerSent', { peer: s.owner }) })
   return (
@@ -420,9 +430,10 @@ export function StudyDetail({ dialog: { id, selected } }) {
                 <label>
                   Pilih risetmu untuk ditukar
                   <Select value={o.id} onChange={(e) => setOwn(+e.target.value)}>
-                    {choices.map((c) => (
+                    {myStudies.map((c) => (
                       <option value={c.id} key={c.id}>
                         {c.title}
+                        {offerIssue(c, peer, exchanges) ? ' (terkendala)' : ''}
                       </option>
                     ))}
                   </Select>
@@ -442,7 +453,28 @@ export function StudyDetail({ dialog: { id, selected } }) {
             <Plus size={16} />
             Buat riset baru
           </button>
-          {o && (
+          {issue && (
+            <div role="status">
+              <Hint>{issue}</Hint>
+              {o.open && o.audience && o.audience !== peer.program && (
+                <button
+                  className="secondary block space"
+                  onClick={() => {
+                    setFilters({ ...initial, program: o.audience })
+                    go('jelajahi')
+                  }}
+                >
+                  Cari mahasiswa {o.audience}
+                </button>
+              )}
+              {o.paused && (
+                <button className="secondary block space" onClick={() => go('riset')}>
+                  Buka Riset Saya
+                </button>
+              )}
+            </div>
+          )}
+          {o && !issue && (
             <>
               <Hint>
                 Kamu mengisi riset {user(s.owner).name.split(' ')[0]} dan ia mengisi risetmu. Hasil

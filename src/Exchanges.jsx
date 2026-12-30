@@ -1,3 +1,5 @@
+import { Answer } from './Questions'
+import { answered, checkAnswer } from '../shared/questions'
 import React, { useState } from 'react'
 import {
   ArrowRightLeft,
@@ -192,17 +194,18 @@ export function Fill({ dialog: { id } }) {
   const { study, exchange, open, busy, act, say, close } = useSite()
   const x = exchange(id),
     s = study(x.theirs)
-  const [answers, set] = useState(s.questions.map(() => '')),
+  const [answers, set] = useState(s.questions.map((q) => (q.type === 'multi' ? [] : ''))),
     [visited, visit] = useState(false),
     [consent, agree] = useState(false)
   const [leaving, leave] = useState(false)
   const setValue = (i, v) => set((prev) => prev.map((a, j) => (i === j ? v : a)))
-  const filled = answers.filter((a) => a.trim()).length
+  const filled = answers.filter(answered).length
   function submit(e) {
     e.preventDefault()
     if (s.type === 'app' && !visited) return say('Buka aplikasi terlebih dahulu.', true)
-    if (s.questions.some((q, i) => q.type === 'text' && answers[i].trim().length < 5))
-      return say('Jawaban teks minimal 5 karakter.', true)
+    const invalid = s.questions.findIndex((q, i) => !checkAnswer(q, answers[i]))
+    if (invalid !== -1) return say('Periksa jawaban nomor ' + (invalid + 1) + '.', true)
+    if (!filled) return say('Isi minimal satu jawaban.', true)
     act('submit', { id, answers, visited, consent }, { after: () => open('finished', { id }) })
   }
   const quit = () => {
@@ -259,50 +262,13 @@ export function Fill({ dialog: { id } }) {
           </div>
         )}
         <div className="between">
-          <b>Semua pertanyaan wajib diisi</b>
+          <b>* Wajib diisi</b>
           <span>
             {filled} / {answers.length}
           </span>
         </div>
         {s.questions.map((q, i) => (
-          <fieldset className="question" key={i}>
-            <legend>
-              {i + 1}. {q.text}
-            </legend>
-            {q.type === 'text' ? (
-              <textarea
-                aria-label={q.text}
-                required
-                minLength={5}
-                maxLength={1500}
-                rows="3"
-                placeholder="Jawabanmu (minimal 5 karakter)"
-                value={answers[i]}
-                onChange={(e) => setValue(i, e.target.value)}
-              />
-            ) : (
-              <div className={'radios ' + q.type}>
-                {(q.type === 'scale' ? ['1', '2', '3', '4', '5'] : q.options).map((o) => (
-                  <label key={o}>
-                    <input
-                      type="radio"
-                      required
-                      name={'q' + i}
-                      checked={answers[i] === o}
-                      onChange={() => setValue(i, o)}
-                    />
-                    {o}
-                  </label>
-                ))}
-                {q.type === 'scale' && (
-                  <div className="between">
-                    <small>Sangat tidak setuju</small>
-                    <small>Sangat setuju</small>
-                  </div>
-                )}
-              </div>
-            )}
-          </fieldset>
+          <Answer key={i} q={q} i={i} value={answers[i]} onChange={(v) => setValue(i, v)} />
         ))}
         <label className="consent">
           <input

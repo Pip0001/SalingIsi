@@ -1,3 +1,4 @@
+import { limit, questionSpec, checkAnswer, answered } from '../shared/questions.js'
 import { DatabaseSync } from 'node:sqlite'
 import { users, campus, programs, seed } from './seed.js'
 
@@ -17,7 +18,7 @@ function validateStudy(data) {
   const { title, desc, minutes, target, type, audience, questions, task, url } = data
   check(['app', 'survey'].includes(type))
   check(!audience || programs.includes(audience))
-  check(Array.isArray(questions) && questions.length > 0 && questions.length <= 20)
+  check(Array.isArray(questions) && questions.length > 0 && questions.length <= limit)
   const fields = {
     title: line(title, 100, 5),
     desc: line(desc, 800, 10),
@@ -42,19 +43,11 @@ function validateStudy(data) {
       'Gunakan tautan http atau https tanpa informasi login.',
     )
   }
-  fields.questions = questions.map((q) => {
-    check(q && ['choice', 'text', 'scale'].includes(q.type))
-    const out = { text: line(q.text, 250, 3), type: q.type }
-    if (q.type === 'choice') {
-      check(Array.isArray(q.options) && q.options.length >= 2 && q.options.length <= 8)
-      out.options = q.options.map((o) => line(o, 100))
-      check(
-        new Set(out.options.map((o) => o.toLowerCase())).size === out.options.length,
-        'Pilihan jawaban harus berbeda.',
-      )
-    }
-    return out
-  })
+  try {
+    fields.questions = questions.map(questionSpec)
+  } catch (err) {
+    throw new Invalid(err.message)
+  }
   return fields
 }
 function validateAnswers(s, body) {
@@ -63,11 +56,11 @@ function validateAnswers(s, body) {
   if (s.type === 'app')
     check(body.visited === true, 'Buka aplikasi dan coba tugas sebelum mengirim umpan balik.')
   check(Array.isArray(answers) && answers.length === s.questions.length, 'Lengkapi semua jawaban.')
+  check(answers.some(answered), 'Isi minimal satu jawaban.')
   return s.questions.map((q, i) => {
-    const a = line(answers[i], 1500, q.type === 'text' ? 5 : 1)
-    if (q.type === 'choice') check(q.options.includes(a))
-    if (q.type === 'scale') check(/^[1-5]$/.test(a))
-    return a
+    const a = answers[i]
+    check(checkAnswer(q, a), 'Periksa jawaban nomor ' + (i + 1) + '.')
+    return Array.isArray(a) ? a : a.trim()
   })
 }
 export function createStore(path) {

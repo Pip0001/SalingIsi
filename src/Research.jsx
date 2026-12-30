@@ -1,3 +1,5 @@
+import { Answer, GoogleImport, QuestionEditor, blank } from './Questions'
+import { categories, questionSpec } from '../shared/questions'
 import React, { useState } from 'react'
 import {
   ArrowLeft,
@@ -10,8 +12,6 @@ import {
   Play,
   Plus,
   Send,
-  Trash2,
-  X,
 } from 'lucide-react'
 import { useSite, Label, Time, Progress, Modal, Hint, Select, types, date } from './ui'
 
@@ -75,7 +75,7 @@ export function Mine() {
     </section>
   )
 }
-const blank = { type: 'text', text: '', options: ['', ''] }
+
 const defaultTest = [
   {
     ...blank,
@@ -84,7 +84,7 @@ const defaultTest = [
     options: ['Ya', 'Sebagian', 'Belum berhasil'],
   },
   { ...blank, type: 'scale', text: 'Aplikasi ini mudah digunakan.' },
-  { ...blank, text: 'Apa yang perlu diperbaiki dari aplikasi ini?' },
+  { ...blank, type: 'text', text: 'Apa yang perlu diperbaiki dari aplikasi ini?' },
 ]
 export function Builder({ dialog: { back } }) {
   const { open, close, act, programs, users, me, say, busy, user, study } = useSite()
@@ -105,7 +105,7 @@ export function Builder({ dialog: { back } }) {
   const questions = items[data.type]
   const update = (patch) => set((d) => ({ ...d, ...patch }))
   const replace = (qs) => edit({ ...items, [data.type]: qs })
-  const change = (i, patch) => replace(questions.map((q, j) => (i === j ? { ...q, ...patch } : q)))
+  const [preview, setPreview] = useState([])
   const bind = (k) => ({ value: data[k], onChange: (e) => update({ [k]: e.target.value }) })
   const max = users.filter(
     (u) => u.id !== me.id && (!data.audience || u.program === data.audience),
@@ -131,21 +131,12 @@ export function Builder({ dialog: { back } }) {
         return say('Cek petunjuk tugas dan tautan http atau https.', true)
       showStep(2)
     } else if (step === 2) {
-      if (
-        questions.some(
-          (q) =>
-            q.text.trim().length < 3 || (q.type === 'choice' && q.options.some((o) => !o.trim())),
-        )
-      )
-        return say('Lengkapi pertanyaan dan pilihan jawabannya.', true)
-      if (
-        questions.some(
-          (q) =>
-            q.type === 'choice' &&
-            new Set(q.options.map((o) => o.trim().toLowerCase())).size !== q.options.length,
-        )
-      )
-        return say('Pilihan jawaban tidak boleh sama.', true)
+      try {
+        replace(questions.map(questionSpec))
+      } catch (err) {
+        return say(err.message, true)
+      }
+      setPreview([])
       showStep(3)
     } else {
       act(
@@ -184,7 +175,14 @@ export function Builder({ dialog: { back } }) {
           </div>
         ))}
       </div>
-      <form onSubmit={submit} key={step}>
+      <form
+        onSubmit={submit}
+        key={step}
+        noValidate={step === 3}
+        onKeyDown={(e) => {
+          if (step === 3 && e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault()
+        }}
+      >
         {step === 1 && (
           <div className="fields">
             <div className="pills">
@@ -203,6 +201,15 @@ export function Builder({ dialog: { back } }) {
                 </button>
               ))}
             </div>
+            {data.type === 'survey' && (
+              <GoogleImport
+                apply={({ title, desc, questions }) => {
+                  update({ title, desc })
+                  replace(questions)
+                  say('Formulir diimpor. Periksa detail dan pertanyaan.')
+                }}
+              />
+            )}
             <label>
               Judul riset
               <input
@@ -289,100 +296,7 @@ export function Builder({ dialog: { back } }) {
             </small>
           </div>
         )}
-        {step === 2 && (
-          <>
-            {questions.map((q, i) => (
-              <div className="editor fields" key={i}>
-                <div className="between">
-                  <b>Pertanyaan {i + 1}</b>
-                  {questions.length > 1 && (
-                    <button
-                      type="button"
-                      aria-label={'Hapus pertanyaan ' + (i + 1)}
-                      className="iconbtn"
-                      onClick={() => replace(questions.filter((_, j) => j !== i))}
-                    >
-                      <Trash2 size={17} />
-                    </button>
-                  )}
-                </div>
-                <input
-                  required
-                  aria-label={'Pertanyaan ' + (i + 1)}
-                  placeholder="Tulis pertanyaanmu"
-                  minLength={3}
-                  maxLength={250}
-                  value={q.text}
-                  onChange={(e) => change(i, { text: e.target.value })}
-                />
-                <Select
-                  aria-label={'Jenis jawaban ' + (i + 1)}
-                  value={q.type}
-                  onChange={(e) => change(i, { type: e.target.value })}
-                >
-                  <option value="text">Jawaban teks</option>
-                  <option value="choice">Pilihan tunggal</option>
-                  <option value="scale">Skala persetujuan 1–5</option>
-                </Select>
-                {q.type === 'choice' && (
-                  <>
-                    {q.options.map((o, j) => (
-                      <div className="between" key={j}>
-                        <input
-                          placeholder={'Pilihan ' + (j + 1)}
-                          aria-label={'Pilihan ' + (j + 1)}
-                          required
-                          maxLength={100}
-                          value={o}
-                          onChange={(e) =>
-                            change(i, {
-                              options: q.options.map((item, k) =>
-                                k === j ? e.target.value : item,
-                              ),
-                            })
-                          }
-                        />
-                        {q.options.length > 2 && (
-                          <button
-                            type="button"
-                            className="iconbtn"
-                            aria-label="Hapus pilihan"
-                            onClick={() =>
-                              change(i, { options: q.options.filter((_, k) => k !== j) })
-                            }
-                          >
-                            <X size={16} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    {q.options.length < 8 && (
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => change(i, { options: [...q.options, ''] })}
-                      >
-                        <Plus size={15} />
-                        Tambah pilihan
-                      </button>
-                    )}
-                  </>
-                )}
-                {q.type === 'scale' && <small>1 sangat tidak setuju · 5 sangat setuju</small>}
-              </div>
-            ))}
-            {questions.length < 20 && (
-              <button
-                type="button"
-                className="secondary block"
-                onClick={() => replace([...questions, blank])}
-              >
-                <Plus size={16} />
-                Tambah Pertanyaan
-              </button>
-            )}
-          </>
-        )}
+        {step === 2 && <QuestionEditor questions={questions} replace={replace} />}
         {step === 3 && (
           <div className="review">
             <div className="cardtop">
@@ -401,19 +315,18 @@ export function Builder({ dialog: { back } }) {
             <p className="description">
               {data.target} responden · {data.audience || 'Semua program studi'}
             </p>
+            <Hint>
+              Pratinjau interaktif. Coba isi formulir ini. Jawaban uji hanya tampil di sini.
+            </Hint>
             {questions.map((q, i) => (
-              <div key={i}>
-                <b>
-                  {i + 1}. {q.text}
-                </b>
-                <p>
-                  {q.type === 'text'
-                    ? 'Jawaban teks'
-                    : q.type === 'scale'
-                      ? 'Skala persetujuan 1–5'
-                      : q.options.join(' · ')}
-                </p>
-              </div>
+              <Answer
+                key={i}
+                q={q}
+                i={i}
+                preview
+                value={preview[i] ?? ''}
+                onChange={(v) => setPreview({ ...preview, [i]: v })}
+              />
             ))}
             <Hint>
               Setelah terbit, pertanyaan tetap sama untuk semua responden. Kamu dapat menjeda riset
@@ -450,7 +363,10 @@ export function Builder({ dialog: { back } }) {
 export function downloadCSV(s) {
   const rows = [
     ['Waktu selesai (UTC)', ...s.questions.map((q) => q.text)],
-    ...s.results.map((r) => [new Date(r.date).toISOString(), ...r.values]),
+    ...s.results.map((r) => [
+      new Date(r.date).toISOString(),
+      ...r.values.map((v) => (Array.isArray(v) ? JSON.stringify(v) : v)),
+    ]),
   ]
   const quote = (v) => '"' + (/^[\s]*[=+@-]/.test(v) ? "'" : '') + v.replaceAll('"', '""') + '"'
   const csv = rows.map((r) => r.map(quote).join(',')).join('\r\n')
@@ -493,16 +409,22 @@ export function Results({ dialog: { id } }) {
       {mode === 'summary'
         ? s.questions.map((q, i) => {
             const values = s.results.map((r) => r.values[i])
-            const options = q.type === 'choice' ? q.options : ['1', '2', '3', '4', '5']
+            const options = categories(q)
             return (
               <div className="result" key={i}>
                 <b>
                   {i + 1}. {q.text}
                 </b>
-                {q.type === 'text'
-                  ? values.map((v, j) => <p key={j}>{v}</p>)
+                <small className="response-count">
+                  {values.filter((v) => v.length).length} jawaban{' '}
+                  {q.type === 'multi' ? '· Bisa pilih lebih dari satu' : ''}
+                </small>
+                {!options
+                  ? values.map((v, j) => <p key={j}>{v || 'Dilewati'}</p>)
                   : options.map((o) => {
-                      const count = values.filter((v) => v === o).length
+                      const count = values.filter((v) =>
+                        Array.isArray(v) ? v.includes(o) : v === o,
+                      ).length
                       return (
                         <div className="bar" key={o}>
                           <span>{o}</span>
@@ -525,7 +447,7 @@ export function Results({ dialog: { id } }) {
                 <p key={j}>
                   <strong>{s.questions[j].text}</strong>
                   <br />
-                  {v}
+                  {(Array.isArray(v) ? v.join(' • ') : v) || 'Dilewati'}
                 </p>
               ))}
             </div>
