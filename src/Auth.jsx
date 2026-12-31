@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Eye, EyeOff, KeyRound } from 'lucide-react'
+import { ArrowRight, ClipboardCheck, Eye, EyeOff, GraduationCap, Heart, KeyRound } from 'lucide-react'
 import { Select } from './ui'
 import './auth.css'
 
@@ -15,6 +15,26 @@ function Password({ label, name, login }) {
       <button type="button" aria-label={title} title={title} onClick={() => show(!visible)}>
         {visible ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
+    </div>
+  )
+}
+
+function AuthScene({ register }) {
+  return (
+    <div className="auth-scene">
+      <div className="brand"><img src="/logo.svg" alt="" />Saling<span>Isi</span></div>
+      <div className="auth-tagline">
+        {register ? <>Satu kampus,<br /><em>saling dukung.</em></> : <>Saling isi,<br /><em>saling bantu.</em></>}
+      </div>
+      <p>{register
+        ? 'Bergabung dengan teman kampus untuk saling membantu riset.'
+        : 'Temukan responden dan bantu riset temanmu di satu tempat.'}</p>
+      <div className="auth-illustration" aria-hidden="true">
+        <i><ClipboardCheck /></i>
+        <i><Heart fill="currentColor" /></i>
+        <b />
+        <img src="/sahabat.webp" alt="" fetchPriority="high" />
+      </div>
     </div>
   )
 }
@@ -45,7 +65,7 @@ export function Auth() {
   const key = new URLSearchParams(location.search).get('isi')
   const query = /^[a-f0-9-]{36}$/.test(key || '') ? '?isi=' + key : ''
   const destination = query ? '/' + query + '#tukar' : '/'
-  const title = register ? 'Buat akun' : reset ? 'Atur ulang kata sandi' : 'Masuk ke SalingIsi'
+  const title = register ? 'Buat akun SalingIsi' : reset ? 'Atur ulang kata sandi' : 'Masuk ke SalingIsi'
   useEffect(() => {
     document.title = title + ' · SalingIsi'
     fetch('/api/auth/config').then(r => {
@@ -82,9 +102,12 @@ export function Auth() {
     }
   }
 
+  const illustrated = !reset && !code
   return (
-    <main className={'auth-shell' + (register && !code ? ' auth-wide' : '')}>
-      <div className="brand"><img src="/logo.svg" alt="" />Saling<span>Isi</span></div>
+    <main className={'auth-shell' + (illustrated ? ' auth-split' : '') + (register && !code ? ' auth-wide' : '')}>
+      {illustrated ? <AuthScene register={register} /> : (
+        <div className="brand"><img src="/logo.svg" alt="" />Saling<span>Isi</span></div>
+      )}
       <section className="auth-card">
         {code ? (
           <>
@@ -100,17 +123,20 @@ export function Auth() {
           error ? <button onClick={() => location.reload()}>{error} Coba lagi</button> : <p>Memuat…</p>
         ) : (
           <>
+            {illustrated && (
+              <div className="auth-campus"><GraduationCap size={18} />{config.campus}</div>
+            )}
             <div>
               <h1>{title}</h1>
               <p>{reset ? 'Gunakan kode pemulihan yang kamu simpan saat membuat akun.'
                 : query ? 'Setelah masuk, kamu akan kembali ke riset untuk mengajak tukar.'
-                : register ? 'Gunakan identitas mahasiswa ' + config.campus + '.'
-                : 'Masuk dengan akun mahasiswa ' + config.campus + ' (' + config.shortName + ').'}</p>
+                : register ? 'Gunakan data mahasiswa dan email kampusmu.'
+                : 'Selamat datang kembali! Masuk dengan akun kampusmu.'}</p>
             </div>
             <form onSubmit={submit}>
               {register ? (
                 <>
-                  <label>Nama lengkap<input name="name" required minLength={2} maxLength={80} autoComplete="name" /></label>
+                  <label>Nama lengkap<input name="name" placeholder="Nama sesuai kartu mahasiswa" required minLength={2} maxLength={80} autoComplete="name" /></label>
                   <div className="auth-pair">
                     <label>NIM
                       <input name="nim" required inputMode="numeric" pattern="[0-9]{10}"
@@ -154,7 +180,7 @@ export function Auth() {
                 </>
               ) : (
                 <label>Email kampus atau NIM
-                  <input name="identifier" required autoComplete="username" placeholder={'nama@' + config.domain + ' atau NIM'} />
+                  <input name="identifier" required autoComplete="username" placeholder={'nama@' + config.domain} />
                 </label>
               )}
               {reset && <label>Kode pemulihan<input name="recovery" required autoComplete="off" /></label>}
@@ -169,6 +195,7 @@ export function Auth() {
               {error && <p role="alert">{error}</p>}
               <button disabled={busy} className="primary">
                 {busy ? 'Memproses…' : register ? 'Daftar' : reset ? 'Simpan kata sandi' : 'Masuk'}
+                {illustrated && !busy && <ArrowRight size={18} />}
               </button>
             </form>
             <p className="auth-foot">

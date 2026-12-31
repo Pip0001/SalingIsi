@@ -4,6 +4,8 @@ SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan u
 
 ## Tampilan Bento dan Claymorphism
 
+Halaman **Masuk** dan **Daftar** memakai ilustrasi 3D yang sama dengan Jelajahi Riset. Panel mint menandai halaman masuk dan panel lavender menandai pendaftaran. Di desktop, ilustrasi berada di samping formulir. Di ponsel, ilustrasi tampil di atasnya dan kolom pendaftaran tersusun dalam satu lajur.
+
 Di **Jelajahi**, gunakan **Buat Riset** untuk membuat formulir atau tombol **?** untuk membaca panduan. Dua kartu ringkasan terhubung ke data akunmu.
 
 - **Pertukaran aktif** menampilkan jumlah pertukaran yang sedang berjalan dan berapa yang masih perlu kamu isi. Pilih kartu untuk membuka Pertukaran.
