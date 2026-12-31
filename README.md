@@ -35,6 +35,18 @@ Keduanya mengikuti syarat prodi dan memakai kuota responden yang sama. Setiap ak
 
 Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi** per pertanyaan pilihan. Untuk skala linear, kamu bisa mengatur nilai awal (0 atau 1), nilai akhir (2–10), dan label kedua ujung skala.
 
+## Kategori dan filter riset
+
+Pilih satu **Kategori riset** di langkah **Detail** saat membuat atau mengedit kuesioner maupun uji aplikasi. Kategori juga perlu dipilih setelah mengimpor Google Forms. Topik tampil di kartu, detail, tautan yang dibagikan dan formulir pengisian.
+
+Di **Jelajahi** atau **Tersimpan**, buka **Filter → Kategori riset**, pilih topik, lalu tekan **Terapkan Filter**. Gabungkan dengan jenis riset, prodi peneliti, durasi atau pencarian. Tekan × pada nama kategori untuk melepas filter tersebut.
+
+Pilih **Teknologi** untuk membuka pilihan **Bidang teknologi**. Ada 25 bidang dalam lima kelompok, yaitu pengembangan aplikasi, AI dan data, infrastruktur dan keamanan, perangkat dan industri, serta media interaktif. Pilih **Teknologi umum** untuk riset lintas bidang. Kartu menampilkan bidang yang dipilih.
+
+Di filter, **Semua bidang teknologi** mencakup seluruh subkategori dan riset lama berkategori Teknologi. Pilih satu bidang untuk mempersempit hasil. Pencarian kata “teknologi” juga mencakup semua bidang tersebut.
+
+Riset lama tanpa kategori masuk ke **Lainnya**, kecuali contoh demo yang sudah dikenali. Pemilik bisa menggantinya melalui **Riset Saya → Edit Riset**. Mengubah kategori saja tidak membuat versi pertanyaan baru atau mengubah jawaban lama. Pilihan kategori ada di `shared/topics.js`.
+
 ## Poster riset
 
 Di **Riset Saya → Buat Riset** atau **Edit Riset**, buka langkah **Detail** dan pilih **Pilih poster**. Unggah JPG, PNG atau WebP statis hingga 5 MB dan 25 megapiksel. Rasio 16:9 paling pas untuk kartu. Poster vertikal tetap ditampilkan utuh. Periksa pratinjau, lalu terbitkan atau simpan perubahan.

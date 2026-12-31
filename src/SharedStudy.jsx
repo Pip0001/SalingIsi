@@ -1,3 +1,4 @@
+import { Topic } from './Topic'
 import { Poster } from './Poster'
 import { audienceLabel } from '../shared/audience'
 import React, { useState, useEffect } from 'react'
@@ -150,6 +151,7 @@ export function SharedStudy({ shareKey }) {
             {mode !== 'volunteer' ? (
               <div className="share-choice">
                 <Poster study={data.study} />
+                <Topic value={data.study.topic} />
                 <h1>{data.study.title}</h1>
                 <p className="description">{data.study.desc}</p>
                 <small>

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import './style.css'
 import { Context, useSite, Avatar, Modal, Empty, Confirm, date } from './ui'
-import { Discover, StudyDetail, Filter, OfferSent } from './Discover'
+import { initial as initialFilters, Discover, StudyDetail, Filter, OfferSent } from './Discover'
 import { Exchanges, Fill, ExchangeInfo, Finished } from './Exchanges'
 import { Mine, Builder, Results, DeleteStudy } from './Research'
 
@@ -56,7 +56,7 @@ function App() {
     [dialog, setDialog] = useState(null)
   const [toast, setToast] = useState(null),
     [busy, setBusy] = useState(false)
-  const [filters, setFilters] = useState({ query: '', type: '', program: '', max: '', sort: 'new' })
+  const [filters, setFilters] = useState(initialFilters)
   const [menu, setMenu] = useState(false)
   const working = useRef(false),
     version = useRef(0),
@@ -85,7 +85,7 @@ function App() {
     if (uid.current && d.uid !== uid.current) {
       close()
       setMenu(false)
-      setFilters({ query: '', type: '', program: '', max: '', sort: 'new' })
+      setFilters(initialFilters)
     }
     uid.current = d.uid
     setData(d)

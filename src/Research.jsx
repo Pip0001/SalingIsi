@@ -1,3 +1,4 @@
+import { Topic, TopicSelect } from './Topic'
 import { Poster, PosterPicker, posterUrl } from './Poster'
 import { accepts, audienceLabel } from '../shared/audience'
 import { ShareLink } from './SharedStudy'
@@ -74,6 +75,7 @@ export function Mine() {
                 <Trash2 size={17} /> Hapus
               </button>
             </div>
+            <Topic value={s.topic} />
             <h3>{s.title}</h3>
             {s.priority && <span className="priority-tag">Prioritas hingga {date(s.priority_until)}</span>}
             {s.priority_left > 0 && <small>Prioritas dilanjutkan saat riset diaktifkan.</small>}
@@ -211,11 +213,12 @@ export function Builder({ dialog: { back, id } }) {
   const [step, next] = useState(1),
     [confirm, ask] = useState(false)
   const [data, set] = useState(() => original ? {
-    type: original.type, title: original.title, desc: original.desc,
+    topic: original.topic, type: original.type, title: original.title, desc: original.desc,
     url: original.url ?? '', task: original.task ?? '', minutes: original.minutes,
     target: original.target, audience: original.audience,
   } : {
     type: 'survey',
+    topic: '',
     title: '',
     desc: '',
     url: '',
@@ -241,7 +244,7 @@ export function Builder({ dialog: { back, id } }) {
     u => data.audience !== null && u.id !== me.id && accepts(data.audience, u.program),
   ).length
   function quit() {
-    if (poster || data.title || data.desc || data.task || data.url) ask(true)
+    if (poster || data.topic || data.title || data.desc || data.task || data.url) ask(true)
     else exit()
   }
   function exit() {
@@ -357,6 +360,7 @@ export function Builder({ dialog: { back, id } }) {
                 {...bind('title')}
               />
             </label>
+            <TopicSelect required value={data.topic} onChange={topic => update({ topic })} />
             <label>
               Deskripsi
               <textarea
@@ -424,6 +428,7 @@ export function Builder({ dialog: { back, id } }) {
               <Time s={data} />
             </div>
             <Poster study={data} src={poster} />
+            <Topic value={data.topic} />
             <h2 className="detailtitle">{data.title}</h2>
             <p>{data.desc}</p>
             {data.type === 'app' && (

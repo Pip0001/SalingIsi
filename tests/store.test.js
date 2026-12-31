@@ -485,3 +485,39 @@ test('Poster riset aman, tersedia lewat tautan dan bisa diganti tanpa mengubah v
   await db.act('owner', 'delete', { as: 1, ...deletion(restored) })
   assert.equal(await db.poster(restored.poster), undefined)
 })
+
+test('Kategori tersedia di kartu dan tautan, tervalidasi dan dapat diganti tanpa versi baru', async t => {
+  const db = await testStore(t)
+  await db.start('owner', 1)
+  const create = topic => db.act('owner', 'create', { ...study, as: 1, topic })
+  await assert.rejects(create(''), /kategori/)
+  await assert.rejects(create('Tidak ada'), /kategori/)
+  assert.equal((await create()).studies[0].topic, 'Lainnya')
+  const s = (await create('Pendidikan')).studies[0]
+  assert.equal((await db.state(2)).studies.find(x => x.id === s.id).topic, 'Pendidikan')
+  const edit = topic => db.act('owner', 'edit', { ...study, as: 1, id: s.id, revision: s.revision, topic })
+  await assert.rejects(edit(['Teknologi']), /kategori/)
+  const updated = (await edit('Teknologi')).studies[0]
+  assert.equal(updated.version, s.version)
+  assert.equal((await db.linkedStudy(s.share_key, null, 'guest')).study.topic, 'Teknologi')
+})
+
+test('Filter Teknologi mencakup bidang khusus dan teknologi umum tanpa mengubah kategori lain', async t => {
+  const { techTopics, topics, matchesTopic } = await import('../shared/topics.js')
+  const db = await testStore(t)
+  await db.start('owner', 1)
+  const topic = 'Internet of Things (IoT)'
+  const s = (await db.act('owner', 'create', { ...study, as: 1, topic })).studies[0]
+  assert.equal((await db.linkedStudy(s.share_key, null, 'guest')).study.topic, topic)
+  for (const field of techTopics) {
+    assert.ok(matchesTopic(field, 'Teknologi'))
+    assert.ok(matchesTopic(field, field))
+    assert.equal(matchesTopic(field, topic), field === topic)
+  }
+  for (const category of topics) {
+    assert.ok(matchesTopic(category, ''))
+    assert.ok(matchesTopic(category, category))
+    assert.equal(matchesTopic(category, 'Teknologi'), category === 'Teknologi')
+    assert.ok(!matchesTopic(category, topic))
+  }
+})

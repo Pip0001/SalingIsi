@@ -48,9 +48,10 @@ const appQuestions = [
   scale('Langkah-langkah di aplikasi mudah dipahami.'),
   free('Bagian mana yang paling membantu atau perlu diperbaiki?'),
 ]
-function quiz(title, minutes, target, desc, question, statement, feedback) {
+function quiz(topic, title, minutes, target, desc, question, statement, feedback) {
   return {
     type: 'survey',
+    topic,
     title,
     minutes,
     target,
@@ -58,9 +59,10 @@ function quiz(title, minutes, target, desc, question, statement, feedback) {
     questions: [question, scale(statement), free(feedback)],
   }
 }
-function app(title, minutes, target, desc, task, id) {
+function app(topic, title, minutes, target, desc, task, id) {
   return {
     type: 'app',
+    topic,
     title,
     minutes,
     target,
@@ -74,6 +76,7 @@ const freq = (text) =>
   choice(text, 'Setiap hari', 'Beberapa kali seminggu', 'Sesekali', 'Tidak pernah')
 const studies = [
   quiz(
+    'Pendidikan',
     'Pengalaman Mahasiswa Menggunakan LMS Kampus',
     5,
     12,
@@ -83,6 +86,7 @@ const studies = [
     'Apa yang ingin kamu perbaiki dari LMS kampus?',
   ),
   quiz(
+    'Kecerdasan Buatan (AI)',
     'Pengaruh AI terhadap Produktivitas Belajar Mahasiswa',
     5,
     12,
@@ -92,6 +96,7 @@ const studies = [
     'Ceritakan pengalaman atau alasanmu memilih untuk tidak memakai AI.',
   ),
   app(
+    'Desain & UX',
     'Uji Usabilitas Aplikasi Kantin Digital Kampus',
     8,
     10,
@@ -100,6 +105,7 @@ const studies = [
     'kantin',
   ),
   quiz(
+    'Bisnis & Keuangan',
     'Preferensi Mahasiswa dalam Menggunakan E-Wallet',
     3,
     15,
@@ -115,6 +121,7 @@ const studies = [
     'Apa yang membuatmu memilih atau menghindari dompet digital?',
   ),
   app(
+    'Kehidupan Kampus',
     'Pengujian Fitur Peminjaman Buku Perpustakaan',
     6,
     10,
@@ -123,6 +130,7 @@ const studies = [
     'pustaka',
   ),
   quiz(
+    'Pendidikan',
     'Kebiasaan Belajar Coding secara Mandiri',
     4,
     14,
@@ -138,6 +146,7 @@ const studies = [
     'Apa tantangan terbesarmu saat belajar pemrograman?',
   ),
   quiz(
+    'Kesehatan',
     'Dampak Media Sosial terhadap Pola Tidur Mahasiswa',
     5,
     10,
@@ -147,6 +156,7 @@ const studies = [
     'Apa yang biasanya kamu lakukan agar tidur tepat waktu?',
   ),
   app(
+    'Desain & UX',
     'Evaluasi Antarmuka Pemesanan Ruang Diskusi',
     10,
     12,
@@ -155,6 +165,7 @@ const studies = [
     'ruang',
   ),
   quiz(
+    'Rekayasa Perangkat Lunak',
     'Pengalaman Kolaborasi Menggunakan Git',
     5,
     4,
@@ -164,6 +175,7 @@ const studies = [
     'Fitur apa yang ingin kamu pelajari lebih lanjut?',
   ),
   quiz(
+    'Jaringan Komputer',
     'Kualitas Jaringan Wi-Fi di Lingkungan Kampus',
     3,
     12,
@@ -179,6 +191,7 @@ const studies = [
     'Area mana yang perlu mendapat perhatian?',
   ),
   app(
+    'Desain & UX',
     'Pengalaman Pengguna saat Memesan Menu Kantin',
     7,
     9,
@@ -187,6 +200,7 @@ const studies = [
     'kantin',
   ),
   quiz(
+    'Karier',
     'Minat Mahasiswa Mengikuti Program Magang',
     4,
     15,
@@ -202,6 +216,7 @@ const studies = [
     'Dukungan seperti apa yang kamu harapkan dari kampus?',
   ),
   quiz(
+    'Kehidupan Kampus',
     'Penggunaan Aplikasi Pencatat Tugas Kuliah',
     5,
     12,
@@ -211,6 +226,7 @@ const studies = [
     'Bagaimana caramu mengatur tugas sehari-hari?',
   ),
   app(
+    'Desain & UX',
     'Evaluasi Tampilan Katalog Buku Digital',
     6,
     12,
@@ -219,6 +235,7 @@ const studies = [
     'pustaka',
   ),
   quiz(
+    'Pendidikan',
     'Efektivitas Video untuk Pembelajaran Daring',
     5,
     10,
@@ -233,6 +250,7 @@ const studies = [
     'Materi apa yang cocok disajikan dalam bentuk video?',
   ),
   quiz(
+    'Pendidikan',
     'Kesiapan Mahasiswa Menghadapi Proyek Akhir',
     4,
     10,
@@ -248,6 +266,12 @@ const studies = [
     'Hal apa yang paling kamu butuhkan saat ini?',
   ),
 ]
+// Identify unchanged demo studies created before categories were introduced.
+export function demoTopic(owner, title) {
+  const original = studies[owner - 1]
+  return original && original.title === title ? original.topic : undefined
+}
+
 export async function seed(sql) {
   if ((await sql`SELECT id FROM studies LIMIT 1`).length) return
   const now = Date.now()

@@ -1,3 +1,4 @@
+import { Topic } from './Topic'
 import { Answer } from './Questions'
 import { answered, checkAnswer } from '../shared/questions'
 import React, { useState } from 'react'
@@ -142,7 +143,7 @@ export function ExchangeInfo({ dialog: { id } }) {
         ) : (
           <div key={s.id}>
             <small>
-              {i ? name + ' mengisi' : 'Kamu mengisi'} · {types[s.type]} · {s.minutes} menit
+              {i ? name + ' mengisi' : 'Kamu mengisi'} · {s.topic} · {types[s.type]} · {s.minutes} menit
             </small>
             <b>{s.title}</b>
             {!i && (
@@ -325,6 +326,7 @@ export function ResponseForm({
         <Label s={s} />
         <Time s={s} />
       </div>
+      <Topic value={s.topic} />
       <h2 className="detailtitle">{s.title}</h2>
       <p className="description">{s.desc}</p>
       {children}

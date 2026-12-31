@@ -2332,3 +2332,8 @@ textarea:focus,
 .poster-picker .poster-full { max-height:230px; margin:4px 0 }
 .poster-picker .dangerlink { display:flex; gap:6px; align-items:center; margin:0 }
 .poster-picker [role=alert] { color:#ad2436 }
+
+.study-tags, .study-topic { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap }
+.study-topic { color:#465685; font-size:13px; font-weight:650; line-height:1.5; align-self:flex-start }
+.cardtop + .study-tags, .cardtop + .study-topic { margin-top:14px }
+.study-tags + h3, .study-topic + h3, .study-topic + .detailtitle { margin-top:6px }
