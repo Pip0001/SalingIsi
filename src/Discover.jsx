@@ -1,8 +1,9 @@
+import { Cover, Pager } from './Showcase'
 import { matchesTopics, parentTopic } from '../shared/topics'
 import { Topic, TopicSelect } from './Topic'
 import { Poster } from './Poster'
 import { accepts, audienceLabel } from '../shared/audience'
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import {
   ArrowRightLeft,
   Heart,
@@ -16,6 +17,7 @@ import {
   SlidersHorizontal,
   ArrowDownWideNarrow,
   LayoutGrid,
+  List,
   Send,
   UsersRound,
   X,
@@ -109,7 +111,7 @@ function Save({ s }) {
     </button>
   )
 }
-function ResearchCard({ s }) {
+function ResearchCard({ s, compact, variant }) {
   const { open, me, exchanges } = useSite()
   const swap = exchanges.find(
     (x) => x.theirs === s.id && ['active', 'pending', 'done'].includes(x.status),
@@ -120,18 +122,19 @@ function ResearchCard({ s }) {
   }
   return (
     <article className="card">
-      <Poster study={s} compact onView={view} />
+      {!compact && (s.poster ? <Poster study={s} compact onView={view} /> : <Cover study={s} variant={variant} />)}
       <div className="cardtop">
         <Label s={s} />
         <Time s={s} />
         <Save s={s} />
       </div>
       <div className="study-tags">
-        <Topic value={s.topics} />
+        <Topic value={s.topics.slice(0, 2)} />
+        {s.topics.length > 2 && <small title={s.topics.slice(2).join(', ')}>+{s.topics.length - 2}</small>}
         {s.priority && <span className="priority-tag">Prioritas</span>}
       </div>
       <h3>
-        <button className="cardtitle" onClick={view}>
+        <button className="cardtitle" title={s.title} onClick={view}>
           {s.title}
         </button>
       </h3>
@@ -184,16 +187,29 @@ export function Discover({ savedOnly }) {
   const [local, setLocal] = useState(initial)
   const f = savedOnly ? local : filters,
     update = savedOnly ? setLocal : setFilters
-  const patch = (v) => update((p) => ({ ...p, ...v }))
-  const [limit, setLimit] = useState(9)
+  const [requested, setPage] = useState(1)
+  const [compact, setCompact] = useState(false)
+  const heading = useRef(null)
+  const patch = v => {
+    setPage(1)
+    update(p => ({ ...p, ...v }))
+  }
+  function changePage(number) {
+    setPage(number)
+    heading.current.focus({ preventScroll: true })
+    heading.current.scrollIntoView({ block: 'start' })
+  }
+  const pageSize = 9
+  const savedIds = new Set(saved)
+  const occupied = new Set(exchanges.filter(x => ['active', 'done'].includes(x.status)).map(x => x.theirs))
   const filtered = studies.filter((s) => {
-    if (savedOnly) return saved.includes(s.id)
+    if (savedOnly) return savedIds.has(s.id)
     return (
       s.owner !== me.id &&
       !s.volunteered &&
       s.open &&
       accepts(s.audience, me.program) &&
-      !exchanges.some((x) => x.theirs === s.id && ['active', 'done'].includes(x.status))
+      !occupied.has(s.id)
     )
   })
   const list = filtered
@@ -218,13 +234,17 @@ export function Discover({ savedOnly }) {
           ? a.minutes - b.minutes
           : a.count / a.target - b.count / b.target
     })
+  const pages = Math.ceil(list.length / pageSize)
+  const page = Math.min(requested, pages || 1)
+  const offset = (page - 1) * pageSize
+  const visible = list.slice(offset, offset + pageSize)
   const n = f.topics.length + Number(!!f.max) + Number(!!f.program)
   return (
     <>
       {!savedOnly && <Hero />}
       <section className={'explore' + (savedOnly ? ' page' : '')}>
         <div className="sectiontop">
-          <h2>{savedOnly ? 'Tersimpan' : 'Jelajahi Riset'}</h2>
+          <h2 ref={heading} tabIndex={-1}>{savedOnly ? 'Tersimpan' : 'Jelajahi Riset'}</h2>
           <div className="tools">
             <div className="search">
               <Search size={19} />
@@ -301,17 +321,20 @@ export function Discover({ savedOnly }) {
             )}
           </div>
         )}
-        <div className="grid">
-          {list.slice(0, limit).map((s) => (
-            <ResearchCard s={s} key={s.id} />
+        <div className="showcase-bar">
+          <span role="status">{list.length ? (offset + 1) + '–' + Math.min(offset + pageSize, list.length) + ' dari ' + list.length + ' riset' : '0 riset'}</span>
+          <div role="group" aria-label="Tampilan riset">
+            <button aria-pressed={!compact} onClick={() => setCompact(false)}><LayoutGrid size={15}/>Kartu</button>
+            <button aria-pressed={compact} onClick={() => setCompact(true)}><List size={17}/>Daftar</button>
+          </div>
+        </div>
+        <div className={'grid showcase' + (compact ? ' compact' : '')}>
+          {visible.map((s, index) => (
+            <ResearchCard s={s} compact={compact} key={s.id}
+              variant={visible.slice(0, index).filter(item => item.topics[0] === s.topics[0]).length % 3} />
           ))}
         </div>
-        {list.length > limit && (
-          <button className="secondary more" onClick={() => setLimit(limit + 9)}>
-            Tampilkan lebih banyak
-            <ChevronDown size={17} />
-          </button>
-        )}
+        <Pager page={page} pages={pages} onPage={changePage} />
         {!list.length &&
           (savedOnly && !filtered.length ? (
             <Empty
@@ -329,7 +352,7 @@ export function Discover({ savedOnly }) {
               title="Riset tidak ditemukan"
               body="Coba kata kunci lain atau ubah filter riset."
             >
-              <button className="secondary" onClick={() => update(initial)}>
+              <button className="secondary" onClick={() => patch(initial)}>
                 Atur ulang pencarian
               </button>
             </Empty>

@@ -35,6 +35,12 @@ Keduanya mengikuti syarat prodi dan memakai kuota responden yang sama. Setiap ak
 
 Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi** per pertanyaan pilihan. Untuk skala linear, kamu bisa mengatur nilai awal (0 atau 1), nilai akhir (2–10), dan label kedua ujung skala.
 
+## Menjelajahi banyak riset
+
+Di **Jelajahi** dan **Tersimpan**, pilih **Kartu** untuk melihat poster atau ilustrasi sesuai topik. Pilih **Daftar** untuk membandingkan riset tanpa sampul. Klik judul untuk membuka detail lengkap.
+
+Setiap halaman menampilkan hingga sembilan riset. Nomor halaman di bawah daftar mempertahankan filter dan urutan. Mengubah pencarian, filter atau urutan mengembalikan tampilan ke halaman pertama. Riset prioritas tetap muncul lebih dulu di Jelajahi.
+
 ## Kategori dan filter riset
 
 Di langkah **Detail**, centang satu atau beberapa kategori untuk kuesioner atau uji aplikasi, termasuk hasil impor Google Forms. Centang **Teknologi** untuk membuka 25 bidang dalam lima kelompok. Kamu bisa menggabungkan **Pendidikan**, **Kesehatan**, **Machine Learning** dan **Aplikasi Mobile** dalam satu riset. Biarkan bidang kosong untuk Teknologi umum. Pilihan tampil di kartu, detail, tautan dan formulir pengisian.
