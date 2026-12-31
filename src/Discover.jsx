@@ -1,4 +1,4 @@
-import { Cover, Pager } from './Showcase'
+import { Cover, Pager, ShowcaseBar } from './Showcase'
 import { matchesTopics, parentTopic } from '../shared/topics'
 import { Topic, TopicSelect } from './Topic'
 import { Poster } from './Poster'
@@ -17,7 +17,6 @@ import {
   SlidersHorizontal,
   ArrowDownWideNarrow,
   LayoutGrid,
-  List,
   Send,
   UsersRound,
   X,
@@ -321,13 +320,8 @@ export function Discover({ savedOnly }) {
             )}
           </div>
         )}
-        <div className="showcase-bar">
-          <span role="status">{list.length ? (offset + 1) + '–' + Math.min(offset + pageSize, list.length) + ' dari ' + list.length + ' riset' : '0 riset'}</span>
-          <div role="group" aria-label="Tampilan riset">
-            <button aria-pressed={!compact} onClick={() => setCompact(false)}><LayoutGrid size={15}/>Kartu</button>
-            <button aria-pressed={compact} onClick={() => setCompact(true)}><List size={17}/>Daftar</button>
-          </div>
-        </div>
+        <ShowcaseBar total={list.length} offset={offset} pageSize={pageSize}
+          compact={compact} setCompact={setCompact} />
         <div className={'grid showcase' + (compact ? ' compact' : '')}>
           {visible.map((s, index) => (
             <ResearchCard s={s} compact={compact} key={s.id}

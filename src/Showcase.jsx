@@ -2,7 +2,7 @@ import React from 'react'
 import {
   BrainCircuit, CodeXml, GraduationCap, HeartPulse, Palette, Wallet, BriefcaseBusiness,
   MessagesSquare, Leaf, LibraryBig, Coffee, Telescope, Wifi, Smartphone, Gamepad2,
-  Cpu, ChevronLeft, ChevronRight,
+  LayoutGrid, List, Cpu, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { parentTopic } from '../shared/topics'
 
@@ -70,6 +70,18 @@ export function Pager({ page, pages, onPage }) {
       {end < pages - 1 && <span>…</span>}
       {number(pages)}
       <button aria-label="Halaman berikutnya" disabled={page === pages} onClick={() => onPage(page + 1)}><ChevronRight size={18}/></button>
+    </div>
+  )
+}
+
+export function ShowcaseBar({ total, offset, pageSize, compact, setCompact }) {
+  return (
+    <div className="showcase-bar">
+      <span role="status">{total ? (offset + 1) + '–' + Math.min(offset + pageSize, total) + ' dari ' + total + ' riset' : '0 riset'}</span>
+      <div role="group" aria-label="Tampilan riset">
+        <button aria-pressed={!compact} onClick={() => setCompact(false)}><LayoutGrid size={15}/>Kartu</button>
+        <button aria-pressed={compact} onClick={() => setCompact(true)}><List size={17}/>Daftar</button>
+      </div>
     </div>
   )
 }

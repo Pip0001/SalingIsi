@@ -23,9 +23,9 @@ export function ShareLink({ study }) {
   }
   return (
     <div className="share-link">
-      <button className="secondary block" onClick={copy}>
+      <button className="secondary block" title="Salin tautan" aria-label="Salin tautan" onClick={copy}>
         <Link2 size={17} />
-        Salin tautan
+        <span className="sr-only">Salin tautan</span>
       </button>
       {show && (
         <>

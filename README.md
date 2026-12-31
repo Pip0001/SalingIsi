@@ -41,6 +41,12 @@ Di **Jelajahi** dan **Tersimpan**, pilih **Kartu** untuk melihat poster atau ilu
 
 Setiap halaman menampilkan hingga sembilan riset. Nomor halaman di bawah daftar mempertahankan filter dan urutan. Mengubah pencarian, filter atau urutan mengembalikan tampilan ke halaman pertama. Riset prioritas tetap muncul lebih dulu di Jelajahi.
 
+## Mengelola Riset Saya
+
+Pilih **Kartu** untuk melihat sampul atau **Daftar** untuk membandingkan progres. Cari judul atau kategori, pilih jenis riset lalu gunakan filter status. **Semua** mencakup arsip. Angka pada tiap status mengikuti pencarian dan jenis yang dipilih. **Kuota terisi** berarti sebagian slot masih dipakai oleh pertukaran aktif, sedangkan **Selesai** berarti target respons sudah tercapai.
+
+Urutkan berdasarkan waktu terbit, jumlah respons, progres terendah atau jumlah pertukaran aktif. Setiap halaman berisi maksimal sembilan riset. Gunakan **Lihat Hasil**, **Edit**, atau ikon tautan untuk menyalin tautan riset. Menu **⋯** berisi opsi arsipkan, aktifkan kembali atau hapus sesuai status riset.
+
 ## Kategori dan filter riset
 
 Di langkah **Detail**, centang satu atau beberapa kategori untuk kuesioner atau uji aplikasi, termasuk hasil impor Google Forms. Centang **Teknologi** untuk membuka 25 bidang dalam lima kelompok. Kamu bisa menggabungkan **Pendidikan**, **Kesehatan**, **Machine Learning** dan **Aplikasi Mobile** dalam satu riset. Biarkan bidang kosong untuk Teknologi umum. Pilihan tampil di kartu, detail, tautan dan formulir pengisian.
@@ -49,7 +55,7 @@ Di **Jelajahi** atau **Tersimpan**, buka **Filter → Kategori riset**, centang 
 
 Filter **Teknologi** tanpa pilihan bidang mencakup semua bidang dan riset Teknologi umum. Centang satu atau beberapa bidang untuk mempersempit bagian Teknologi. Melepas centang Teknologi juga menghapus semua pilihan bidangnya. Pencarian kata “teknologi” mencakup semua bidang tersebut.
 
-Riset dengan satu kategori tetap mempertahankan pilihan sebelumnya. Riset lama tanpa kategori masuk ke **Lainnya**, kecuali contoh demo yang sudah dikenali. Pemilik bisa menggantinya melalui **Riset Saya → Edit Riset**. Mengubah kategori saja tidak membuat versi pertanyaan baru atau mengubah jawaban lama. Pilihan kategori ada di `shared/topics.js`.
+Riset dengan satu kategori tetap mempertahankan pilihan sebelumnya. Riset lama tanpa kategori masuk ke **Lainnya**, kecuali contoh demo yang sudah dikenali. Pemilik bisa menggantinya melalui **Riset Saya → Edit**. Mengubah kategori saja tidak membuat versi pertanyaan baru atau mengubah jawaban lama. Pilihan kategori ada di `shared/topics.js`.
 
 ## Poster riset
 
@@ -63,7 +69,7 @@ Setelah memperbarui kode, jalankan `npm ci` untuk memasang Sharp, lalu `npm run 
 
 Di **Riset Saya → Buat Riset → Detail**, centang satu atau beberapa program studi. Mahasiswa yang berasal dari salah satu prodi tersebut dapat mengisi. Pilih **Semua program studi** untuk membuka riset bagi seluruh prodi. Aturan ini berlaku di Jelajahi, tautan sukarela, dan kedua sisi pertukaran.
 
-Pilih **Riset Saya → Edit Riset** untuk mengubah detail, prodi, kuota, pertanyaan atau tugas uji aplikasi. Tinjau formulir lalu klik **Simpan Perubahan**. Tautan dan status arsip tetap sama.
+Pilih **Riset Saya → Edit** untuk mengubah detail, prodi, kuota, pertanyaan atau tugas uji aplikasi. Tinjau formulir lalu klik **Simpan Perubahan**. Tautan dan status arsip tetap sama.
 
 - Target tidak boleh lebih kecil dari jumlah jawaban yang sudah diterima ditambah slot pertukaran aktif. Prodi pasangan aktif harus tetap disertakan. Ajakan tertunda yang tidak lagi memenuhi syarat akan dibatalkan.
 - Perubahan pertanyaan, tipe riset, tautan aplikasi atau tugas membuat versi baru. Responden yang masih membuka formulir lama perlu membukanya kembali. Setiap mahasiswa tetap hanya bisa mengirim satu respons per riset.
@@ -72,9 +78,9 @@ Pilih **Riset Saya → Edit Riset** untuk mengubah detail, prodi, kuota, pertany
 
 ## Arsip dan penghapusan riset
 
-Di **Riset Saya**, pilih **Arsipkan** untuk menghentikan pengumpulan respons baru. Riset hilang dari Jelajahi dan tautannya berhenti menerima respons. Ajakan yang belum diterima dibatalkan. Formulir, hasil setiap versi dan pertukaran aktif tetap tersedia. Buka **Arsip → Aktifkan** untuk menggunakan kembali tautan yang sama jika kuota masih tersedia.
+Di **Riset Saya**, pilih **⋯ → Arsipkan** untuk menghentikan pengumpulan respons baru. Riset hilang dari Jelajahi dan tautannya berhenti menerima respons. Ajakan yang belum diterima dibatalkan. Formulir, hasil setiap versi dan pertukaran aktif tetap tersedia. Buka **Arsip → ⋯ → Aktifkan** untuk menggunakan kembali tautan yang sama jika kuota masih tersedia.
 
-**Hapus** hanya tersedia bagi pemilik. Jika masih ada pertukaran aktif, dialog mengarahkanmu ke **Pertukaran**. Selesaikan semua pertukaran, sepakati pembatalan dengan setiap pasangan, atau tunggu hingga tenggat berakhir. Aturan ini juga berlaku untuk riset yang diarsipkan.
+**⋯ → Hapus riset** hanya tersedia bagi pemilik. Jika masih ada pertukaran aktif, dialog mengarahkanmu ke **Pertukaran**. Selesaikan semua pertukaran, sepakati pembatalan dengan setiap pasangan, atau tunggu hingga tenggat berakhir. Aturan ini juga berlaku untuk riset yang diarsipkan.
 
 1. Periksa judul, jumlah respons dan ajakan tertunda di dialog **Hapus**.
 2. Unduh CSV untuk setiap versi yang ingin disimpan. Pilih **Batal** atau tekan Esc untuk kembali.

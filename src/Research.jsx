@@ -1,11 +1,14 @@
+import { Cover, Pager, ShowcaseBar } from './Showcase'
+import { parentTopic } from '../shared/topics'
 import { Topic, TopicSelect } from './Topic'
 import { Poster, PosterPicker, posterUrl } from './Poster'
 import { accepts, audienceLabel } from '../shared/audience'
 import { ShareLink } from './SharedStudy'
 import { Answer, GoogleImport, QuestionEditor, blank } from './Questions'
 import { categories, questionSpec } from '../shared/questions'
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import {
+  Search, X, Ellipsis,
   ArrowLeft,
   ArrowRight,
   ChartNoAxesColumn,
@@ -21,10 +24,45 @@ import {
 } from 'lucide-react'
 import { useSite, Label, Time, Progress, Modal, Hint, Select, types, date } from './ui'
 
+function studyStatus(s) {
+  return s.paused ? 'Arsip' : s.open ? 'Aktif' : s.held ? 'Kuota terisi' : 'Selesai'
+}
+
+const defaults = { query: '', status: 'Semua', type: '', sort: 'new' }
+
 export function Mine() {
   const { myStudies, open, exchanges } = useSite()
-  const [archived, setArchived] = useState(false)
-  const visible = myStudies.filter(s => Boolean(s.paused) === archived)
+  const [filters, setFilters] = useState(defaults)
+  const [compact, setCompact] = useState(false)
+  const [requested, setPage] = useState(1)
+  const heading = useRef(null)
+  function patch(values) {
+    setFilters(previous => ({ ...previous, ...values }))
+    setPage(1)
+  }
+  function changePage(number) {
+    setPage(number)
+    heading.current.focus({ preventScroll: true })
+    heading.current.scrollIntoView({ block: 'start' })
+  }
+  const query = filters.query.trim().toLowerCase()
+  const matches = myStudies.filter(s =>
+    (!filters.type || filters.type === s.type) &&
+    (!query || [s.title, ...s.topics, ...s.topics.map(parentTopic)].join(' ').toLowerCase().includes(query)))
+  const counts = { Semua: matches.length, Aktif: 0, 'Kuota terisi': 0, Selesai: 0, Arsip: 0 }
+  for (const s of matches) counts[studyStatus(s)]++
+  const sorted = matches.filter(s => filters.status === 'Semua' || studyStatus(s) === filters.status)
+  sorted.sort((a, b) => {
+    if (filters.sort === 'responses') return b.count - a.count
+    if (filters.sort === 'progress') return a.count / a.target - b.count / b.target
+    if (filters.sort === 'exchanges') return b.held - a.held
+    return b.created - a.created
+  })
+  const pageSize = 9
+  const pages = Math.ceil(sorted.length / pageSize)
+  const page = Math.min(requested, pages || 1)
+  const offset = (page - 1) * pageSize
+  const visible = sorted.slice(offset, offset + pageSize)
   function toggle(s) {
     const n = exchanges.filter((x) => x.own === s.id && x.status === 'pending').length
     open('confirm', {
@@ -42,72 +80,122 @@ export function Mine() {
     })
   }
   return (
-    <section className="page">
+    <section className="page mine">
       <div className="sectiontop">
-        <h2>Riset Saya</h2>
-        <button className="primary" onClick={() => open('create')}>
-          <Plus size={19} />
-          Buat Riset
+        <h2 ref={heading} tabIndex={-1}>Riset Saya</h2>
+        <button className="primary" onClick={() => { patch(defaults); open('create') }}>
+          <Plus size={19} /> Buat Riset
         </button>
       </div>
-      <div className="pills subnav">
-        <button aria-pressed={!archived} onClick={() => setArchived(false)}>Nonarsip</button>
-        <button aria-pressed={archived} onClick={() => setArchived(true)}>
-          Arsip ({myStudies.filter(s => s.paused).length})
-        </button>
-      </div>
-      {archived && !visible.length && <div className="empty">Belum ada riset di arsip.</div>}
-      {!archived && !visible.length && (
+      {!myStudies.length ? (
         <div className="empty">
-          <h3>Belum ada riset di sini</h3>
-          <p>Kamu tetap bisa membantu mahasiswa lain lewat Isi Sukarela di Jelajahi.</p>
+          <h3>Belum ada riset</h3>
+          <p>Pilih Buat Riset untuk membuat kuesioner atau uji aplikasi pertamamu.</p>
         </div>
-      )}
-      <div className="grid mygrid">
-        {visible.map((s) => (
-          <article key={s.id} className="card">
-            <Poster study={s} compact />
-            <div className="cardtop">
-              <Label s={s} />
-              <Time s={s} />
-              <button className="remove-study" aria-label={'Hapus riset ' + s.title}
-                title="Hapus riset" onClick={() => open('deleteStudy', { id: s.id, snapshot: s.deleteState })}>
-                <Trash2 size={17} /> Hapus
-              </button>
-            </div>
-            <Topic value={s.topics} />
-            <h3>{s.title}</h3>
-            {s.priority && <span className="priority-tag">Prioritas hingga {date(s.priority_until)}</span>}
-            {s.priority_left > 0 && <small>Prioritas dilanjutkan saat riset diaktifkan.</small>}
-            <div className="between">
-              <Progress s={s} />
-              <span className={'status ' + (s.paused ? 'cancelled' : 'done')}>
-                {s.paused ? 'Diarsipkan' : s.open ? 'Aktif' : s.held ? 'Kuota terisi' : 'Selesai'}
-              </span>
-            </div>
-            <small>
-              {s.held} pertukaran aktif · {s.questions.length} pertanyaan
-            </small>
-            <div className="manage-study">
-              <button className="secondary" onClick={() => open('create', { id: s.id })}>
-                <Pencil size={16} /> Edit Riset
-              </button>
-              {!s.paused && <ShareLink study={s} />}
-            </div>
-            <div className="cardfoot">
-              <button className="secondary" onClick={() => toggle(s)}>
-                {s.paused ? <Play size={16} /> : <Archive size={16} />}
-                {s.paused ? 'Aktifkan' : 'Arsipkan'}
-              </button>
-              <button className="soft" onClick={() => open('results', { id: s.id })}>
-                <ChartNoAxesColumn size={17} />
-                Lihat Hasil
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
+      ) : <>
+        <div className="mine-tools">
+          <div className="search">
+            <Search size={19} />
+            <input aria-label="Cari riset saya" placeholder="Cari judul atau kategori..."
+              value={filters.query} onChange={e => patch({ query: e.target.value })} />
+            {filters.query && <button aria-label="Hapus pencarian" onClick={() => patch({ query: '' })}><X size={17} /></button>}
+          </div>
+          <Select aria-label="Jenis riset" value={filters.type} onChange={e => patch({ type: e.target.value })}>
+            <option value="">Semua jenis</option>
+            <option value="survey">Kuesioner</option>
+            <option value="app">Uji Aplikasi</option>
+          </Select>
+          <Select aria-label="Urutkan riset" value={filters.sort} onChange={e => patch({ sort: e.target.value })}>
+            <option value="new">Terbaru</option>
+            <option value="responses">Respons terbanyak</option>
+            <option value="progress">Progres terendah</option>
+            <option value="exchanges">Pertukaran aktif terbanyak</option>
+          </Select>
+        </div>
+        <div className="pills mine-status" role="group" aria-label="Status riset">
+          {Object.entries(counts).map(([status, count]) => (
+            <button key={status} aria-pressed={filters.status === status} onClick={() => patch({ status })}>
+              {status} <span>{count}</span>
+            </button>
+          ))}
+        </div>
+        <ShowcaseBar total={sorted.length} offset={offset} pageSize={pageSize}
+          compact={compact} setCompact={setCompact} />
+        {!visible.length && <div className="empty">
+          <h3>Riset tidak ditemukan</h3>
+          <button className="secondary" onClick={() => patch(defaults)}>Atur ulang filter</button>
+        </div>}
+        <div className={'grid mygrid showcase' + (compact ? ' mine-list' : '')}>
+          {visible.map((s, index) => (
+            <article key={s.id} className="card">
+              {!compact && (s.poster ? <Poster study={s} compact /> :
+                <Cover study={s} variant={visible.slice(0, index).filter(item => item.topics[0] === s.topics[0]).length % 3} />)}
+              <div className="mine-info">
+                <div className="cardtop">
+                  <Label s={s} />
+                  <Time s={s} />
+                  <span className={'status ' + (s.paused ? 'cancelled' : s.open ? 'done' : s.held ? 'pending' : 'active')}>
+                    {s.paused ? 'Diarsipkan' : studyStatus(s)}
+                  </span>
+                </div>
+                <div className="study-tags" title={s.topics.join(', ')}>
+                  <Topic value={s.topics.slice(0, 2)} />
+                  {s.topics.length > 2 && <small>+{s.topics.length - 2}</small>}
+                </div>
+                <h3>{s.title}</h3>
+                {s.priority && <span className="priority-tag">Prioritas hingga {date(s.priority_until)}</span>}
+                {s.priority_left > 0 && <small>Prioritas dilanjutkan saat riset diaktifkan.</small>}
+              </div>
+              <div className="mine-stats">
+                <Progress s={s} />
+                <small>{s.held} pertukaran aktif · {s.questions.length} pertanyaan</small>
+              </div>
+              <div className="mine-actions">
+                <button className="soft" onClick={() => open('results', { id: s.id })}>
+                  <ChartNoAxesColumn size={17} /> Lihat Hasil
+                </button>
+                <button className="secondary" title="Edit Riset" aria-label={'Edit Riset ' + s.title}
+                  onClick={() => open('create', { id: s.id })}><Pencil size={16} /> Edit</button>
+                {!s.paused && <ShareLink study={s} />}
+                <StudyMenu s={s} toggle={toggle} />
+              </div>
+            </article>
+          ))}
+        </div>
+        <Pager page={page} pages={pages} onPage={changePage} />
+      </>}
     </section>
+  )
+}
+
+function StudyMenu({ s, toggle }) {
+  const { open } = useSite()
+  const [expanded, setExpanded] = useState(false)
+  const trigger = useRef(null)
+  return (
+    <div className="study-menu" onBlur={e => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setExpanded(false)
+    }} onKeyDown={e => {
+      if (e.key === 'Escape') {
+        setExpanded(false)
+        trigger.current.focus()
+      }
+    }}>
+      <button ref={trigger} aria-label={'Kelola ' + s.title} title="Kelola riset" aria-expanded={expanded}
+        className="secondary" onClick={e => { e.currentTarget.focus(); setExpanded(!expanded) }}>
+        <Ellipsis size={20} />
+      </button>
+      {expanded && <div onMouseDown={e => e.preventDefault()}>
+        <button onClick={() => { setExpanded(false); toggle(s) }}>
+          {s.paused ? <Play size={16} /> : <Archive size={16} />}
+          {s.paused ? 'Aktifkan' : 'Arsipkan'}
+        </button>
+        <button className="dangerlink" onClick={() => {
+          setExpanded(false)
+          open('deleteStudy', { id: s.id, snapshot: s.deleteState })
+        }}><Trash2 size={16} /> Hapus riset</button>
+      </div>}
+    </div>
   )
 }
 
@@ -118,7 +206,7 @@ export function DeleteStudy({ dialog: { id, snapshot } }) {
   if (s.held) return (
     <Modal title="Riset belum bisa dihapus">
       <p>“{s.title}” masih memiliki {s.held} pertukaran aktif. Selesaikan pertukaran, sepakati pembatalan, atau tunggu sampai tenggat berakhir.</p>
-      {!s.paused && <p>Untuk menghentikan respons baru tanpa kehilangan hasil, pilih Arsipkan di Riset Saya.</p>}
+      {!s.paused && <p>Untuk menghentikan respons baru tanpa kehilangan hasil, buka menu ⋯ lalu pilih Arsipkan.</p>}
       <div className="actions">
         <button className="secondary" autoFocus onClick={close}>Kembali</button>
         <button className="primary" onClick={() => go('tukar')}>Lihat Pertukaran</button>
