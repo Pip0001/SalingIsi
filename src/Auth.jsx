@@ -88,7 +88,7 @@ export function Auth() {
       <section className="auth-card">
         {code ? (
           <>
-            <KeyRound size={30} color="var(--blue)" />
+            <KeyRound size={30} color="var(--accent)" />
             <h1>{reset ? 'Kata sandi diperbarui' : 'Akunmu siap'}</h1>
             <p>Simpan kode pemulihan ini di pengelola kata sandi. Kode hanya tampil sekali dan diperlukan jika kamu lupa kata sandi. Jangan bagikan kepada siapa pun.</p>
             <code>{code}</code>

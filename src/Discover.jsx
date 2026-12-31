@@ -9,7 +9,9 @@ import {
   Heart,
   Bookmark,
   ChevronDown,
-  CirclePlay,
+  CircleHelp,
+  GraduationCap,
+  ArrowUpRight,
   ClipboardList,
   MonitorSmartphone,
   Plus,
@@ -36,55 +38,44 @@ import {
 } from './ui'
 
 function Hero() {
-  const { open } = useSite()
+  const { open, go, me, campus, myStudies, exchanges } = useSite()
+  const active = exchanges.filter(x => x.status === 'active')
+  const waiting = active.filter(x => !x.submitted).length
+  const studies = myStudies.filter(s => !s.paused)
+  const total = key => studies.reduce((sum, s) => sum + Number(s[key]), 0)
+  const target = total('target')
+  const responses = total('count')
+  const percent = target ? Math.round(100 * responses / target) : 0
+
   return (
-    <section className="hero">
-      <div className="hero-content">
-        <h1>
-          Saling isi, saling{' '}
-          <span>
-            bantu.
-            <svg viewBox="0 0 150 14" aria-hidden="true">
-              <path d="M3 11Q64 -2 147 7Q151 10 145 10Q72 6 5 14Q0 14 3 11" fill="#ffd653" />
-            </svg>
-          </span>
-        </h1>
-        <p>Isi riset secara sukarela atau ajak teman kampus bertukar.</p>
-        <div className="hero-actions">
-          <button className="white" onClick={() => open('create')}>
-            <Plus size={20} strokeWidth={2.4} />
-            Buat Riset
-          </button>
-          <button className="how" onClick={() => open('info')}>
-            <CirclePlay size={19} />
-            Cara Kerja
-          </button>
-        </div>
-      </div>
-      <div className="art">
-        <svg className="decor" viewBox="0 0 640 248" fill="none" aria-hidden="true">
-          <defs>
-            <path id="spark" d="M0-14Q2-2 12 0Q2 2 0 14Q-2 2-12 0Q-2-2 0-14" />
-          </defs>
-          <path
-            d="M-44 262Q52 241 59 192C64 157 30 153 28 176C26 208 104 183 130 122M510 221Q631 200 604 140Q589 112 577 139Q570 167 627 141L669 106"
-            stroke="white"
-            strokeWidth="2"
-            opacity=".52"
-            strokeDasharray="5 7"
-            strokeLinecap="round"
-          />
-          <use href="#spark" transform="translate(88 76) scale(1.2)" fill="#ffdb54" />
-          <use href="#spark" transform="translate(286 41) scale(.54)" fill="white" />
-          <use href="#spark" transform="translate(565 74)" fill="#ffdf59" />
-          <use href="#spark" transform="translate(585 55) scale(.5)" fill="#fff" />
-          <use href="#spark" transform="translate(36 115) scale(.58)" fill="#fff" />
-          <circle cx="354" cy="32" r="3" fill="#fff" opacity=".7" />
-          <circle cx="596" cy="198" r="4" fill="#fff" opacity=".75" />
-          <circle cx="139" cy="28" r="3" fill="#fff" opacity=".55" />
-        </svg>
+    <section className="dashboard" aria-label="Ringkasan akun">
+      <div className="welcome">
+        <div><GraduationCap size={17} />{campus}</div>
+        <h1>Hai, {me.name.split(' ')[0]}!<br />Yuk, saling bantu!</h1>
+        <button className="primary" onClick={() => open('create')}><Plus size={18} />Buat Riset</button>
         <img src="/sahabat.webp" alt="" fetchPriority="high" />
+        <button className="guide" title="Cara Kerja" aria-label="Cara Kerja" onClick={() => open('info')}>
+          <CircleHelp size={19} />
+        </button>
       </div>
+      <button className="summary" onClick={() => go('tukar')}>
+        <span>Pertukaran aktif <ArrowUpRight size={19} /></span>
+        <b>{String(active.length).padStart(2, '0')}</b>
+        <span className="columns" aria-hidden="true">
+          {[24,42,32,58,39,66,48,78,65,95].map(h => <i key={h} style={{ height: h + '%' }} />)}
+        </span>
+        <small>{waiting ? waiting + ' menunggu isianmu' : 'Tidak ada isian tertunda'}</small>
+      </button>
+      <button className="summary lavender" onClick={() => go('riset')} title="Total respons seluruh riset di luar arsip">
+        <span>Progres riset <ArrowUpRight size={19} /></span>
+        <b className="gauge" style={{ '--value': percent + '%' }}>{target ? percent + '%' : '—'}</b>
+        {target ? (
+          <>
+            <b className="gauge-total">{responses}/{target}</b>
+            <small><span>{responses} dari {target} </span>respons terkumpul</small>
+          </>
+        ) : <small>Belum ada riset aktif</small>}
+      </button>
     </section>
   )
 }
@@ -121,8 +112,9 @@ function ResearchCard({ s, compact, variant }) {
   }
   return (
     <article className="card">
-      {!compact && (s.poster ? <Poster study={s} compact onView={view} /> : <Cover study={s} variant={variant} />)}
+      {!compact && s.poster && <Poster study={s} compact onView={view} />}
       <div className="cardtop">
+        {!compact && !s.poster && <Cover study={s} variant={variant} mini />}
         <Label s={s} />
         <Time s={s} />
         <Save s={s} />

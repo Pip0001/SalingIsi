@@ -2,6 +2,15 @@
 
 SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan uji aplikasi. Kamu bisa langsung membantu secara sukarela, bahkan saat belum punya riset sendiri.
 
+## Tampilan Bento dan Claymorphism
+
+Di **Jelajahi**, gunakan **Buat Riset** untuk membuat formulir atau tombol **?** untuk membaca panduan. Dua kartu ringkasan terhubung ke data akunmu.
+
+- **Pertukaran aktif** menampilkan jumlah pertukaran yang sedang berjalan dan berapa yang masih perlu kamu isi. Pilih kartu untuk membuka Pertukaran.
+- **Progres riset** membandingkan total respons dengan total target semua riset di luar arsip, termasuk yang sudah selesai. Pilih kartu untuk membuka Riset Saya. Tanda **—** berarti belum ada target yang bisa dihitung.
+
+Warna mint dan lavender, ikon timbul, serta tombol hijau digunakan dari halaman masuk hingga formulir dan hasil riset. Di ponsel, navigasi utama berada di bagian bawah layar.
+
 ## Dua cara berpartisipasi
 
 | Pilihan di Jelajahi atau tautan riset | Kapan digunakan | Kapan peneliti melihat jawaban |
@@ -37,7 +46,7 @@ Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi**
 
 ## Menjelajahi banyak riset
 
-Di **Jelajahi** dan **Tersimpan**, pilih **Kartu** untuk melihat poster atau ilustrasi sesuai topik. Pilih **Daftar** untuk membandingkan riset tanpa sampul. Klik judul untuk membuka detail lengkap.
+Di **Jelajahi** dan **Tersimpan**, pilih **Kartu** untuk melihat poster atau ikon sesuai topik. Pilih **Daftar** untuk membandingkan riset tanpa sampul. Klik judul untuk membuka detail lengkap.
 
 Setiap halaman menampilkan hingga sembilan riset. Nomor halaman di bawah daftar mempertahankan filter dan urutan. Mengubah pencarian, filter atau urutan mengembalikan tampilan ke halaman pertama. Riset prioritas tetap muncul lebih dulu di Jelajahi.
 

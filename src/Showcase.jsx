@@ -25,11 +25,12 @@ const artwork = {
   'Internet of Things (IoT)': [Cpu, 'mint'],
 }
 
-export function Cover({ study, variant }) {
+export function Cover({ study, variant, mini }) {
   const topic = study.topics[0]
   const [Icon, base] = artwork[topic] || artwork[parentTopic(topic)] || [Telescope, 'iris']
   const tones = ['iris', 'ocean', 'mint', 'peach', 'rose', 'sand']
   const tone = tones[(tones.indexOf(base) + variant * 2) % tones.length]
+  if (mini) return <span aria-hidden="true" className={'cover tile ' + tone}><Icon size={24} /></span>
   return (
     <div aria-hidden="true" className={'cover ' + tone}>
       <svg viewBox="0 0 380 130" fill="none">
