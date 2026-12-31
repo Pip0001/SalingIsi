@@ -4,7 +4,7 @@ SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan u
 
 ## Tampilan Bento dan Claymorphism
 
-Halaman **Masuk** dan **Daftar** memakai ilustrasi 3D yang sama dengan Jelajahi Riset. Panel mint menandai halaman masuk dan panel lavender menandai pendaftaran. Di desktop, ilustrasi berada di samping formulir. Di ponsel, ilustrasi tampil di atasnya dan kolom pendaftaran tersusun dalam satu lajur.
+Halaman **Masuk**, **Daftar**, dan **Lupa Kata Sandi** memakai ilustrasi 3D dari Jelajahi Riset. Panel masuk berwarna mint, panel pendaftaran berwarna lavender, dan panel pemulihan akun berwarna peach dengan ikon kunci dan perisai. Di desktop, ilustrasi berada di samping formulir. Di ponsel, ilustrasi tampil di atasnya dan kolom pendaftaran tersusun dalam satu lajur.
 
 Di **Jelajahi**, gunakan **Buat Riset** untuk membuat formulir atau tombol **?** untuk membaca panduan. Dua kartu ringkasan terhubung ke data akunmu.
 
@@ -253,7 +253,7 @@ Gunakan `npm run dev` untuk pengembangan atau `npm start -- --share-lan` setelah
 1. Buka [Daftar](http://127.0.0.1:3000/register). Isi nama lengkap, NIM, email kampus, jurusan, program studi dan kata sandi 10–128 karakter. Ketik ulang kata sandi untuk konfirmasi. NIM dan email harus unik.
 2. Simpan kode pemulihan yang muncul sekali setelah pendaftaran. Setelah itu lanjutkan ke aplikasi. Jika kamu datang dari **Ajak Tukar**, kamu akan kembali ke riset yang sama.
 3. Buka [Masuk](http://127.0.0.1:3000/login) dengan NIM atau email. Sesi biasa berlaku hingga 12 jam dengan cookie sesi. **Ingat saya** menyimpan sesi selama 30 hari. Gunakan **Profil → Keluar** untuk mencabut sesi perangkat ini.
-4. Jika lupa kata sandi, buka [Pemulihan akun](http://127.0.0.1:3000/forgot-password). Masukkan email atau NIM, kode pemulihan dan kata sandi baru. Semua sesi akun tersebut dicabut. Simpan kode pengganti lalu masuk kembali. Tidak ada pengiriman email atau pemulihan otomatis jika kode hilang.
+4. Jika lupa kata sandi, buka [Pemulihan akun](http://127.0.0.1:3000/forgot-password). Masukkan email kampus atau NIM dan kode pemulihan terakhir. Ketik kata sandi baru minimal 10 karakter di kedua kolom, lalu pilih **Simpan kata sandi baru**. Semua sesi akun tersebut dicabut. Simpan kode pemulihan pengganti yang hanya ditampilkan sekali, lalu masuk kembali. Tidak ada pengiriman email atau pemulihan otomatis jika kode hilang.
 
 ### Konfigurasi kampus
 

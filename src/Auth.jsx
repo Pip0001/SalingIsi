@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowRight, ClipboardCheck, Eye, EyeOff, GraduationCap, Heart, KeyRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ClipboardCheck, Eye, EyeOff, GraduationCap, Heart, KeyRound, ShieldCheck } from 'lucide-react'
 import { Select } from './ui'
 import './auth.css'
 
-function Password({ label, name, login }) {
+function Password({ label, name, login, placeholder }) {
   const [visible, show] = useState(false)
   const title = (visible ? 'Sembunyikan ' : 'Tampilkan ') + label.toLowerCase()
   return (
@@ -11,7 +11,7 @@ function Password({ label, name, login }) {
       <label htmlFor={name}>{label}</label>
       <input id={name} name={name} type={visible ? 'text' : 'password'} required
         minLength={10} maxLength={128} autoComplete={login ? 'current-password' : 'new-password'}
-        placeholder={login ? 'Masukkan kata sandi' : 'Minimal 10 karakter'} />
+        placeholder={placeholder || (login ? 'Masukkan kata sandi' : 'Minimal 10 karakter')} />
       <button type="button" aria-label={title} title={title} onClick={() => show(!visible)}>
         {visible ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
@@ -19,19 +19,22 @@ function Password({ label, name, login }) {
   )
 }
 
-function AuthScene({ register }) {
+function AuthScene({ register, reset }) {
   return (
-    <div className="auth-scene">
+    <div className={reset ? 'auth-scene auth-recovery' : 'auth-scene'}>
       <div className="brand"><img src="/logo.svg" alt="" />Saling<span>Isi</span></div>
       <div className="auth-tagline">
-        {register ? <>Satu kampus,<br /><em>saling dukung.</em></> : <>Saling isi,<br /><em>saling bantu.</em></>}
+        {reset ? <>Pulihkan<br /><em>akunmu.</em></>
+          : register ? <>Satu kampus,<br /><em>saling dukung.</em></> : <>Saling isi,<br /><em>saling bantu.</em></>}
       </div>
-      <p>{register
+      <p>{reset
+        ? 'Jaga kerahasiaan kode pemulihanmu. Jangan bagikan kepada siapa pun.'
+        : register
         ? 'Bergabung dengan teman kampus untuk saling membantu riset.'
         : 'Temukan responden dan bantu riset temanmu di satu tempat.'}</p>
       <div className="auth-illustration" aria-hidden="true">
-        <i><ClipboardCheck /></i>
-        <i><Heart fill="currentColor" /></i>
+        <i>{reset ? <KeyRound /> : <ClipboardCheck />}</i>
+        <i>{reset ? <ShieldCheck /> : <Heart fill="currentColor" />}</i>
         <b />
         <img src="/sahabat.webp" alt="" fetchPriority="high" />
       </div>
@@ -102,10 +105,10 @@ export function Auth() {
     }
   }
 
-  const illustrated = !reset && !code
+  const illustrated = !code
   return (
     <main className={'auth-shell' + (illustrated ? ' auth-split' : '') + (register && !code ? ' auth-wide' : '')}>
-      {illustrated ? <AuthScene register={register} /> : (
+      {illustrated ? <AuthScene reset={reset} register={register} /> : (
         <div className="brand"><img src="/logo.svg" alt="" />Saling<span>Isi</span></div>
       )}
       <section className="auth-card">
@@ -128,7 +131,7 @@ export function Auth() {
             )}
             <div>
               <h1>{title}</h1>
-              <p>{reset ? 'Gunakan kode pemulihan yang kamu simpan saat membuat akun.'
+              <p>{reset ? 'Masukkan kode pemulihan yang kamu simpan saat mendaftar atau terakhir mengatur ulang kata sandi.'
                 : query ? 'Setelah masuk, kamu akan kembali ke riset untuk mengajak tukar.'
                 : register ? 'Gunakan data mahasiswa dan email kampusmu.'
                 : 'Selamat datang kembali! Masuk dengan akun kampusmu.'}</p>
@@ -183,10 +186,10 @@ export function Auth() {
                   <input name="identifier" required autoComplete="username" placeholder={'nama@' + config.domain} />
                 </label>
               )}
-              {reset && <label>Kode pemulihan<input name="recovery" required autoComplete="off" /></label>}
+              {reset && <label>Kode pemulihan<input placeholder="Masukkan kode pemulihan" name="recovery" required autoComplete="off" /></label>}
               <div className={register ? 'auth-pair' : 'auth-passwords'}>
                 <Password label={reset ? 'Kata sandi baru' : 'Kata sandi'} name="password" login={login} />
-                {!login && <Password label="Konfirmasi kata sandi" name="confirm" />}
+                {!login && <Password label="Konfirmasi kata sandi" name="confirm" placeholder={reset ? 'Ulangi kata sandi baru' : undefined} />}
               </div>
               {login && <div className="auth-options">
                 <label><input name="remember" type="checkbox" /> Ingat saya</label>
@@ -194,14 +197,20 @@ export function Auth() {
               </div>}
               {error && <p role="alert">{error}</p>}
               <button disabled={busy} className="primary">
-                {busy ? 'Memproses…' : register ? 'Daftar' : reset ? 'Simpan kata sandi' : 'Masuk'}
+                {busy ? 'Memproses…' : register ? 'Daftar' : reset ? 'Simpan kata sandi baru' : 'Masuk'}
                 {illustrated && !busy && <ArrowRight size={18} />}
               </button>
             </form>
-            <p className="auth-foot">
-              {login ? 'Belum punya akun? ' : 'Sudah punya akun? '}
-              <a href={(login ? '/register' : '/login') + query}>{login ? 'Daftar' : 'Masuk'}</a>
-            </p>
+            {reset ? (
+              <a className="auth-back" href={'/login' + query}>
+                <ArrowLeft size={16} /> Kembali ke halaman masuk
+              </a>
+            ) : (
+              <p className="auth-foot">
+                {login ? 'Belum punya akun? ' : 'Sudah punya akun? '}
+                <a href={(login ? '/register' : '/login') + query}>{login ? 'Daftar' : 'Masuk'}</a>
+              </p>
+            )}
             {login && config.demo.length > 0 && (
               <details>
                 <summary>Coba akun demo lokal</summary>

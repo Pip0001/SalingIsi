@@ -298,3 +298,48 @@ body:has(.auth-split) {
 .auth-split .auth-card {
   min-width: 0;
 }
+
+.auth-recovery {
+  background: linear-gradient(145deg, #fff1d9, #ffd7b2 60%, #ffbd9f);
+}
+.auth-recovery em {
+  color: #aa4626;
+}
+.auth-recovery .auth-illustration i:nth-child(2) {
+  background: #91efcd;
+  color: #0e624b;
+}
+.auth-recovery .auth-illustration b {
+  background: #ff9569;
+}
+.auth-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.auth-recovery + .auth-card {
+  gap: 16px;
+  padding-inline: 9%;
+}
+.auth-recovery + .auth-card form,
+.auth-recovery + .auth-card .auth-passwords {
+  gap: 12px;
+}
+.auth-recovery + .auth-card input:not([type="checkbox"]) {
+  height: 44px;
+}
+@media (max-width: 940px) {
+  .auth-recovery + .auth-card {
+    padding-inline: 4%;
+  }
+}
+@media (min-width: 941px) {
+  .auth-recovery .auth-illustration {
+    padding-top: 82px;
+  }
+  .auth-recovery .auth-illustration i:nth-child(2) {
+    top: 4%;
+  }
+}
