@@ -151,7 +151,7 @@ export function SharedStudy({ shareKey }) {
             {mode !== 'volunteer' ? (
               <div className="share-choice">
                 <Poster study={data.study} />
-                <Topic value={data.study.topic} />
+                <Topic value={data.study.topics} />
                 <h1>{data.study.title}</h1>
                 <p className="description">{data.study.desc}</p>
                 <small>

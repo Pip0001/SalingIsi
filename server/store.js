@@ -1,4 +1,4 @@
-import { otherTopic, topics, techTopics } from '../shared/topics.js'
+import { otherTopic, normalizeTopics } from '../shared/topics.js'
 import { encodePoster } from './posters.js'
 import { day, settleDeadlines } from './deadlines.js'
 import { selection, accepts, audienceLabel } from '../shared/audience.js'
@@ -31,10 +31,11 @@ function validateStudy(data, users, previous) {
     'Pilih program studi yang tersedia.')
   const targets = programs.filter(p => selected.includes(p))
   check(Array.isArray(questions) && questions.length > 0 && questions.length <= limit)
-  const topic = data.topic === undefined ? previous?.topic ?? otherTopic : data.topic
-  check(topics.includes(topic) || techTopics.includes(topic), 'Pilih kategori riset yang tersedia.')
+  const selectedTopics = normalizeTopics(data.topics !== undefined ? data.topics :
+    data.topic !== undefined ? [data.topic] : previous?.topics ?? [otherTopic])
+  check(selectedTopics, 'Pilih minimal satu kategori riset yang tersedia.')
   const fields = {
-    topic,
+    topics: selectedTopics,
     title: line(title, 100, 5),
     desc: line(desc, 800, 10),
     minutes: integer(minutes, 60),
@@ -174,7 +175,8 @@ async function operations(sql) {
       const count = s.voluntary + related.filter((x) => x.status === 'done').length
       const held = related.filter((x) => x.status === 'active').length
       const fields = JSON.parse(spec)
-      fields.topic ??= demoTopic(s.owner, fields.title) ?? otherTopic
+      fields.topics ??= [fields.topic ?? demoTopic(s.owner, fields.title) ?? otherTopic]
+      fields.topic = fields.topics[0] // Compatibility with single-topic clients.
       fields.audience = selection(fields.audience).map(currentProgram)
       fields.version ??= 1
       fields.revision ??= 1
@@ -321,7 +323,7 @@ async function operations(sql) {
       if (reason) return { reason, title: s.title }
       const { title, desc, type, minutes, task, url, audience, questions } = s
       return {
-        study: { title, desc, topic: s.topic, poster: s.poster, type, minutes, task, url, audience, questions, version: s.version },
+        study: { title, desc, topic: s.topic, topics: s.topics, poster: s.poster, type, minutes, task, url, audience, questions, version: s.version },
         campus,
         owner: person(s.owner).name + (demo.some(u => u.id === s.owner) ? ' (demo)' : ''),
         account: account || null,

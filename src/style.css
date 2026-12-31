@@ -2337,3 +2337,11 @@ textarea:focus,
 .study-topic { color:#465685; font-size:13px; font-weight:650; line-height:1.5; align-self:flex-start }
 .cardtop + .study-tags, .cardtop + .study-topic { margin-top:14px }
 .study-tags + h3, .study-topic + h3, .study-topic + .detailtitle { margin-top:6px }
+
+.applied { flex-wrap:wrap }
+.study-topic { overflow-wrap:anywhere; max-width:100% }
+.topic-options { max-height:none }
+.tech-fields { min-width:0; margin:16px 0 0; padding:8px 0 0; border:0; border-top:1px solid var(--border) }
+.tech-fields strong { grid-column:1/-1; padding:8px 0 3px; font-size:13px }
+.topic-summary { display:grid; justify-items:start; gap:10px; margin-top:14px }
+.topic-summary .link { margin:0; font-size:13px }

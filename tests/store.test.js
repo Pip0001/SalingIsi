@@ -521,3 +521,34 @@ test('Filter Teknologi mencakup bidang khusus dan teknologi umum tanpa mengubah 
     assert.ok(!matchesTopic(category, topic))
   }
 })
+
+test('Beberapa kategori dan bidang tersimpan bersama, termasuk setelah edit dan restart', async t => {
+  const { open } = await isolated(t)
+  let db = await open()
+  await db.start('owner', 1)
+  const create = topics => db.act('owner', 'create', { ...study, as: 1, topics })
+  for (const bad of [[], null, 'Teknologi', ['Pendidikan', 'Salah'], [['Karier']]])
+    await assert.rejects(create(bad), /kategori/)
+  const selected = ['Pendidikan', 'Kesehatan', 'Machine Learning', 'Aplikasi Mobile']
+  const s = (await create([...selected, 'Teknologi', 'Pendidikan'])).studies[0]
+  assert.deepEqual(s.topics, selected)
+  await db.close()
+  db = await open()
+  assert.deepEqual((await db.linkedStudy(s.share_key, null, 'guest')).study.topics, selected)
+  const topics = ['Karier', 'Jaringan Komputer']
+  const edited = await db.act('owner', 'edit', { ...study, id: s.id, as: 1, revision: s.revision, topics })
+  assert.deepEqual(edited.studies[0].topics, topics)
+  assert.equal(edited.studies[0].version, s.version)
+  assert.deepEqual((await db.state(2)).studies.find(item => item.id === s.id).topics, topics)
+})
+
+test('Filter cocok jika salah satu kategori atau bidang cocok', async () => {
+  const { matchesTopics } = await import('../shared/topics.js')
+  const selected = ['Kesehatan', 'Machine Learning', 'Aplikasi Mobile']
+  assert.ok(matchesTopics(selected, []))
+  assert.ok(matchesTopics(selected, ['Karier', 'Teknologi']))
+  assert.ok(matchesTopics(selected, ['Lingkungan', 'Kesehatan']))
+  assert.ok(matchesTopics(selected, ['Jaringan Komputer', 'Aplikasi Mobile']))
+  assert.ok(!matchesTopics(selected, ['Karier', 'Jaringan Komputer']))
+  assert.ok(!matchesTopics(['Teknologi'], ['Machine Learning']))
+})

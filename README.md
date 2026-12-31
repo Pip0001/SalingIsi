@@ -37,15 +37,13 @@ Setiap formulir bisa memuat hingga **60 pertanyaan** dengan maksimal **50 opsi**
 
 ## Kategori dan filter riset
 
-Pilih satu **Kategori riset** di langkah **Detail** saat membuat atau mengedit kuesioner maupun uji aplikasi. Kategori juga perlu dipilih setelah mengimpor Google Forms. Topik tampil di kartu, detail, tautan yang dibagikan dan formulir pengisian.
+Di langkah **Detail**, centang satu atau beberapa kategori untuk kuesioner atau uji aplikasi, termasuk hasil impor Google Forms. Centang **Teknologi** untuk membuka 25 bidang dalam lima kelompok. Kamu bisa menggabungkan **Pendidikan**, **Kesehatan**, **Machine Learning** dan **Aplikasi Mobile** dalam satu riset. Biarkan bidang kosong untuk Teknologi umum. Pilihan tampil di kartu, detail, tautan dan formulir pengisian.
 
-Di **Jelajahi** atau **Tersimpan**, buka **Filter → Kategori riset**, pilih topik, lalu tekan **Terapkan Filter**. Gabungkan dengan jenis riset, prodi peneliti, durasi atau pencarian. Tekan × pada nama kategori untuk melepas filter tersebut.
+Di **Jelajahi** atau **Tersimpan**, buka **Filter → Kategori riset**, centang beberapa kategori atau bidang lalu pilih **Terapkan Filter**. Riset muncul jika cocok dengan **minimal satu pilihan** dan memenuhi filter lain seperti jenis, durasi, prodi atau kata kunci. Tekan × pada satu pilihan untuk melepasnya. **Kosongkan kategori** menghapus pilihan topik saja.
 
-Pilih **Teknologi** untuk membuka pilihan **Bidang teknologi**. Ada 25 bidang dalam lima kelompok, yaitu pengembangan aplikasi, AI dan data, infrastruktur dan keamanan, perangkat dan industri, serta media interaktif. Pilih **Teknologi umum** untuk riset lintas bidang. Kartu menampilkan bidang yang dipilih.
+Filter **Teknologi** tanpa pilihan bidang mencakup semua bidang dan riset Teknologi umum. Centang satu atau beberapa bidang untuk mempersempit bagian Teknologi. Melepas centang Teknologi juga menghapus semua pilihan bidangnya. Pencarian kata “teknologi” mencakup semua bidang tersebut.
 
-Di filter, **Semua bidang teknologi** mencakup seluruh subkategori dan riset lama berkategori Teknologi. Pilih satu bidang untuk mempersempit hasil. Pencarian kata “teknologi” juga mencakup semua bidang tersebut.
-
-Riset lama tanpa kategori masuk ke **Lainnya**, kecuali contoh demo yang sudah dikenali. Pemilik bisa menggantinya melalui **Riset Saya → Edit Riset**. Mengubah kategori saja tidak membuat versi pertanyaan baru atau mengubah jawaban lama. Pilihan kategori ada di `shared/topics.js`.
+Riset dengan satu kategori tetap mempertahankan pilihan sebelumnya. Riset lama tanpa kategori masuk ke **Lainnya**, kecuali contoh demo yang sudah dikenali. Pemilik bisa menggantinya melalui **Riset Saya → Edit Riset**. Mengubah kategori saja tidak membuat versi pertanyaan baru atau mengubah jawaban lama. Pilihan kategori ada di `shared/topics.js`.
 
 ## Poster riset
 

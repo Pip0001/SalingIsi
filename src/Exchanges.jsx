@@ -143,7 +143,7 @@ export function ExchangeInfo({ dialog: { id } }) {
         ) : (
           <div key={s.id}>
             <small>
-              {i ? name + ' mengisi' : 'Kamu mengisi'} · {s.topic} · {types[s.type]} · {s.minutes} menit
+              {i ? name + ' mengisi' : 'Kamu mengisi'} · {s.topics.join(' · ')} · {types[s.type]} · {s.minutes} menit
             </small>
             <b>{s.title}</b>
             {!i && (
@@ -326,7 +326,7 @@ export function ResponseForm({
         <Label s={s} />
         <Time s={s} />
       </div>
-      <Topic value={s.topic} />
+      <Topic value={s.topics} />
       <h2 className="detailtitle">{s.title}</h2>
       <p className="description">{s.desc}</p>
       {children}

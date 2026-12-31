@@ -75,7 +75,7 @@ export function Mine() {
                 <Trash2 size={17} /> Hapus
               </button>
             </div>
-            <Topic value={s.topic} />
+            <Topic value={s.topics} />
             <h3>{s.title}</h3>
             {s.priority && <span className="priority-tag">Prioritas hingga {date(s.priority_until)}</span>}
             {s.priority_left > 0 && <small>Prioritas dilanjutkan saat riset diaktifkan.</small>}
@@ -213,12 +213,12 @@ export function Builder({ dialog: { back, id } }) {
   const [step, next] = useState(1),
     [confirm, ask] = useState(false)
   const [data, set] = useState(() => original ? {
-    topic: original.topic, type: original.type, title: original.title, desc: original.desc,
+    topics: original.topics, type: original.type, title: original.title, desc: original.desc,
     url: original.url ?? '', task: original.task ?? '', minutes: original.minutes,
     target: original.target, audience: original.audience,
   } : {
     type: 'survey',
-    topic: '',
+    topics: [],
     title: '',
     desc: '',
     url: '',
@@ -244,7 +244,7 @@ export function Builder({ dialog: { back, id } }) {
     u => data.audience !== null && u.id !== me.id && accepts(data.audience, u.program),
   ).length
   function quit() {
-    if (poster || data.topic || data.title || data.desc || data.task || data.url) ask(true)
+    if (poster || data.topics.length || data.title || data.desc || data.task || data.url) ask(true)
     else exit()
   }
   function exit() {
@@ -259,6 +259,10 @@ export function Builder({ dialog: { back, id } }) {
     e.preventDefault()
     if (loadingPoster) return
     if (step === 1) {
+      if (!data.topics.length) {
+        e.currentTarget.querySelector('.topic-picker input')?.focus()
+        return say('Pilih minimal satu kategori riset.', true)
+      }
       if (data.audience === null) return say('Pilih program studi responden.', true)
       if (requiredPrograms.some(p => !accepts(data.audience, p)))
         return say('Sertakan semua prodi pasangan aktif sebelum melanjutkan.', true)
@@ -360,7 +364,7 @@ export function Builder({ dialog: { back, id } }) {
                 {...bind('title')}
               />
             </label>
-            <TopicSelect required value={data.topic} onChange={topic => update({ topic })} />
+            <TopicSelect required value={data.topics} onChange={topics => update({ topics })} />
             <label>
               Deskripsi
               <textarea
@@ -428,7 +432,7 @@ export function Builder({ dialog: { back, id } }) {
               <Time s={data} />
             </div>
             <Poster study={data} src={poster} />
-            <Topic value={data.topic} />
+            <Topic value={data.topics} />
             <h2 className="detailtitle">{data.title}</h2>
             <p>{data.desc}</p>
             {data.type === 'app' && (

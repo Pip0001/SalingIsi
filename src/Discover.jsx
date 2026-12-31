@@ -1,4 +1,4 @@
-import { matchesTopic, parentTopic } from '../shared/topics'
+import { matchesTopics, parentTopic } from '../shared/topics'
 import { Topic, TopicSelect } from './Topic'
 import { Poster } from './Poster'
 import { accepts, audienceLabel } from '../shared/audience'
@@ -127,7 +127,7 @@ function ResearchCard({ s }) {
         <Save s={s} />
       </div>
       <div className="study-tags">
-        <Topic value={s.topic} />
+        <Topic value={s.topics} />
         {s.priority && <span className="priority-tag">Prioritas</span>}
       </div>
       <h3>
@@ -178,7 +178,7 @@ function ResearchCard({ s }) {
     </article>
   )
 }
-export const initial = { topic: '', query: '', type: '', max: '', program: '', sort: 'new' }
+export const initial = { topics: [], query: '', type: '', max: '', program: '', sort: 'new' }
 export function Discover({ savedOnly }) {
   const { open, go, studies, saved, me, user, filters, setFilters, exchanges } = useSite()
   const [local, setLocal] = useState(initial)
@@ -200,11 +200,11 @@ export function Discover({ savedOnly }) {
     .filter((s) => {
       const owner = user(s.owner)
       return (
-        matchesTopic(s.topic, f.topic) &&
+        matchesTopics(s.topics, f.topics) &&
         (!f.type || s.type === f.type) &&
         (!f.program || owner.program === f.program) &&
         (!f.max || s.minutes <= Number(f.max)) &&
-        [s.title, s.topic, parentTopic(s.topic), owner.name, owner.program]
+        [s.title, ...s.topics, ...s.topics.map(parentTopic), owner.name, owner.program]
           .join(' ')
           .toLowerCase()
           .includes(f.query.trim().toLowerCase())
@@ -218,7 +218,7 @@ export function Discover({ savedOnly }) {
           ? a.minutes - b.minutes
           : a.count / a.target - b.count / b.target
     })
-  const n = Number(!!f.topic) + Number(!!f.max) + Number(!!f.program)
+  const n = f.topics.length + Number(!!f.max) + Number(!!f.program)
   return (
     <>
       {!savedOnly && <Hero />}
@@ -281,11 +281,12 @@ export function Discover({ savedOnly }) {
         </div>
         {n > 0 && (
           <div className="applied">
-            {f.topic && (
-              <button aria-label={'Hapus filter ' + f.topic} onClick={() => patch({ topic: '' })}>
-                {f.topic} <X size={15} />
+            {f.topics.map(topic => (
+              <button key={topic} aria-label={'Hapus filter ' + topic}
+                onClick={() => patch({ topics: f.topics.filter(item => item !== topic) })}>
+                {topic} <X size={15} />
               </button>
-            )}
+            ))}
             {f.program && (
               <button onClick={() => patch({ program: '' })}>
                 {f.program}
@@ -339,13 +340,13 @@ export function Discover({ savedOnly }) {
 }
 export function Filter({ dialog: { f, patch } }) {
   const { programs, close } = useSite()
-  const [topic, setTopic] = useState(f.topic)
+  const [topics, setTopics] = useState(f.topics)
   const [program, p] = useState(f.program),
     [max, m] = useState(f.max)
   return (
     <Modal title="Filter riset">
       <div className="fields">
-        <TopicSelect value={topic} onChange={setTopic} />
+        <TopicSelect value={topics} onChange={setTopics} />
         <label>
           Program studi peneliti
           <Select value={program} onChange={(e) => p(e.target.value)}>
@@ -371,7 +372,7 @@ export function Filter({ dialog: { f, patch } }) {
         <button
           className="secondary"
           onClick={() => {
-            patch({ topic: '', program: '', max: '' })
+            patch({ topics: [], program: '', max: '' })
             close()
           }}
         >
@@ -380,7 +381,7 @@ export function Filter({ dialog: { f, patch } }) {
         <button
           className="primary"
           onClick={() => {
-            patch({ topic, program, max })
+            patch({ topics, program, max })
             close()
           }}
         >
@@ -427,7 +428,7 @@ export function StudyDetail({ dialog: { id, selected } }) {
         <Time s={s} />
         <Save s={s} />
       </div>
-      <Topic value={s.topic} />
+      <Topic value={s.topics} />
       <h2 className="detailtitle">{s.title}</h2>
       <Person id={s.owner} detail />
       <p className="description">{s.desc}</p>

@@ -55,3 +55,16 @@ export const techTopics = Object.values(techGroups).flat()
 export const parentTopic = topic => techTopics.includes(topic) ? 'Teknologi' : topic
 export const matchesTopic = (topic, filter) =>
   !filter || topic === filter || parentTopic(topic) === filter
+
+export function matchesTopics(selected, filters) {
+  return !filters.length || selected.some(topic => filters.some(filter => matchesTopic(topic, filter)))
+}
+
+export function normalizeTopics(values) {
+  if (!Array.isArray(values) || !values.length || values.length > topics.length + techTopics.length ||
+      !values.every(value => topics.includes(value) || techTopics.includes(value))) return null
+  const selected = [...new Set(values)]
+  return selected.some(value => techTopics.includes(value))
+    ? selected.filter(value => value !== 'Teknologi')
+    : selected
+}
