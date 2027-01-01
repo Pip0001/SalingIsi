@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import { ArrowDown, ArrowUp, Copy, Trash2, Plus, X, FileInput, Star } from 'lucide-react'
 import { Select } from './ui'
 import {
@@ -298,6 +298,7 @@ export function QuestionEditor({ questions, replace }) {
 }
 
 export function Answer({ q, i, value, onChange, preview = false }) {
+  const helpId = useId()
   const required = !preview && q.required !== false
   const props = { required, value, 'aria-label': q.text, onChange: (e) => onChange(e.target.value) }
   const options = categories(q)
@@ -305,12 +306,12 @@ export function Answer({ q, i, value, onChange, preview = false }) {
   const scale = ['scale', 'rating'].includes(q.type)
   const previous = Array.isArray(value) ? value : []
   return (
-    <fieldset className="question">
+    <fieldset className="question" aria-describedby={q.help ? helpId : undefined}>
       <legend>
         {i + 1}. {q.text}{' '}
         {q.required === false ? <small>(opsional)</small> : <span className="required">*</span>}
       </legend>
-      {q.help && <p className="qhelp">{q.help}</p>}
+      {q.help && <p className="qhelp" id={helpId}>{q.help}</p>}
       {q.type === 'dropdown' ? (
         <Select {...props}>
           <option value="">Pilih jawaban</option>

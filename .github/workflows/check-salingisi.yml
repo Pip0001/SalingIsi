@@ -43,6 +43,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:ui
       - name: Check server startup and PostgreSQL login
         run: |
           node server/index.js &

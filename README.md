@@ -1,7 +1,7 @@
 ![SalingIsi — student surveys and app testing](docs/images/banner.jpg)
 
 [![Build and test](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml/badge.svg?branch=main)](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml)
-[![Portfolio release](https://img.shields.io/badge/release-v1.0.0-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.0.0)
+[![Latest release](https://img.shields.io/badge/release-v1.1.0-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.1.0)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-246c54)
 ![React 19](https://img.shields.io/badge/React-19-246c54)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-6148aa)
@@ -62,6 +62,12 @@ The setup script generates local credentials in `.env`. PostgreSQL runs on port 
 
 **Scope.** This is a local portfolio release configured for Politeknik Caltex Riau. The interface is in Indonesian. NIM and email format checks do not verify campus membership. Use synthetic data for evaluation. Public hosting and campus email verification are planned.
 
+## Accessibility and browser tests
+
+Press Tab and Enter to skip the header. Escape closes the profile menu or a clean dialog and restores focus. The [accessibility report](docs/accessibility.md) covers focus, contrast, form guidance and the limits of automated checks.
+
+After database setup and a fresh build, run `npx playwright install chromium --only-shell` once and then `npm run test:ui`. Two isolated browser sessions send and accept an exchange, verify that the first answer stays private and check both results after the second submission. CI runs the same scenario with axe-core checks.
+
 ## Engineering
 
 | Layer | Implementation |
@@ -73,6 +79,7 @@ The setup script generates local credentials in `.env`. PostgreSQL runs on port 
 
 After database setup, use `npm run dev` for development. Run `npm test` and `npm run build` before submitting changes. Tests create isolated schemas using `TEST_DATABASE_URL` or the local `DATABASE_URL`. Use a disposable database with schema creation privileges.
 
+- [HTTP API reference and tested JSON examples](docs/api.md)
 - [System architecture and response flow](docs/architecture.md)
 - [Entity relationship diagram](docs/database.md) and [SQL schema](server/schema.sql)
 - [Google Forms import](README.id.md#impor-dari-google-forms) and [campus configuration](config/campus.json)

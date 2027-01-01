@@ -4,6 +4,14 @@
 
 SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan uji aplikasi. Kamu bisa langsung membantu secara sukarela, bahkan saat belum punya riset sendiri.
 
+## Aksesibilitas dan pengujian v1.1.0
+
+Tekan **Tab** lalu **Enter** untuk melewati navigasi. Gunakan **Escape** untuk menutup menu profil atau dialog tanpa perubahan dan kembali ke pemicu. Petunjuk pertanyaan terhubung ke kelompok jawaban dan syarat panjang kata sandi baru tetap terlihat.
+
+Setelah menyiapkan PostgreSQL, menjalankan `npm ci` dan `npm run build`, instal Chromium untuk pengujian dengan `npx playwright install chromium --only-shell`. Jalankan `npm run test:ui` untuk menguji pertukaran dua akun dan pemeriksaan axe-core. Pengguna aplikasi tidak perlu menginstal browser pengujian.
+
+[Referensi API dan contoh JSON](docs/api.md) · [Hasil audit dan batas pengujian](docs/accessibility.md)
+
 ## Tampilan Bento dan Claymorphism
 
 Halaman **Masuk**, **Daftar**, dan **Lupa Kata Sandi** memakai ilustrasi 3D dari Jelajahi Riset. Panel masuk berwarna mint, panel pendaftaran berwarna lavender, dan panel pemulihan akun berwarna peach dengan ikon kunci dan perisai. Di desktop, ilustrasi berada di samping formulir. Di ponsel, ilustrasi tampil di atasnya dan kolom pendaftaran tersusun dalam satu lajur.

@@ -5,7 +5,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | Versi | Fokus | Status |
 | --- | --- | --- |
 | 1.0.0 | Portofolio, dokumentasi visual, diagram, CI dan GitHub Release | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.0.0) |
-| 1.1.0 | Audit aksesibilitas, dokumentasi API dan perluasan tes UI | Direncanakan |
+| 1.1.0 | Audit aksesibilitas, dokumentasi API dan perluasan tes UI | Menunggu verifikasi GitHub |
 | 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | Direncanakan |
 | 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | Direncanakan |
 | 1.4.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
@@ -26,4 +26,13 @@ Build lokal berhasil dan 38 tes lulus dengan PostgreSQL. Lima tangkapan layar me
 
 - Perbarui Checkout dan Setup Node ke v6 pada cabang utama untuk mengatasi peringatan runtime Node.js 20 dari GitHub Actions.
 - [Riwayat pemeriksaan CI](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml) mencakup cabang utama dan tag rilis.
-- Berikutnya untuk v1.1.0, audit navigasi keyboard, kontras dan label formulir. Dokumentasikan API dan tambahkan uji antarmuka untuk alur pertukaran.
+
+### v1.1.0 — Aksesibilitas dan pengujian
+
+- [x] [Audit keyboard, kontras dan label](docs/accessibility.md) serta perbaikan navigasi, dialog dan formulir.
+- [x] [Dokumentasi API](docs/api.md) dengan contoh JSON yang diuji pada skema sementara.
+- [x] Playwright dan axe-core di CI. Sesi desktop dan ponsel menguji satu pertukaran hingga kedua pemilik menerima hasil.
+- [x] Build, pemeriksaan referensi, 39 tes aplikasi dan satu skenario UI lulus lokal.
+- [ ] Verifikasi CI dan publikasi tag v1.1.0.
+
+Pengujian dengan pembaca layar dan browser lain masih terbuka. Berikutnya untuk v1.2.0, siapkan deployment dan pisahkan data demo publik dari data mahasiswa.

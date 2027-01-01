@@ -1,0 +1,123 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fork } from 'node:child_process'
+import { once } from 'node:events'
+import { chromium } from 'playwright'
+import axe from 'axe-core'
+import { isolated } from '../database.js'
+
+async function audit(page, screen) {
+  if (!(await page.evaluate(() => Boolean(window.axe)))) await page.evaluate(axe.source)
+  await page.evaluate(() => document.fonts.ready)
+  const issues = await page.evaluate(async () => {
+    const results = await window.axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+    })
+    return results.violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary])
+  })
+  assert.deepEqual(issues, [], screen + ' → ' + JSON.stringify(issues))
+}
+
+const button = (p, name) => p.getByRole('button', { name, exact: true })
+
+async function demo(page, name) {
+  await page.locator('summary').click()
+  await page.getByLabel('Akun demo').selectOption({ label: name })
+  await button(page, 'Masuk ke demo').click()
+  await page.locator('.dashboard').waitFor()
+}
+
+async function respond(page, answer) {
+  await button(page, 'Mulai Mengisi').click()
+  await page.getByRole('textbox').waitFor()
+  await audit(page, 'Isi kuesioner')
+  await page.getByLabel('Setiap hari', { exact: true }).check()
+  await page.locator('input[name=q1]').nth(3).check()
+  await page.getByRole('textbox').fill(answer)
+  await page.getByRole('checkbox').check()
+  await button(page, 'Kirim Jawaban').click()
+}
+
+test('Keyboard, aksesibilitas dan pertukaran dua mahasiswa', { timeout: 90000 }, async (t) => {
+  const { url, schema } = await isolated(t)
+  const server = fork('server/index.js', ['--demo'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DATABASE_URL: url,
+      UI_TEST_SCHEMA: schema,
+      PORT: '0',
+      HOST: '127.0.0.1',
+      COOKIE_SECURE: '0',
+    },
+  })
+  let browser
+  t.after(async () => {
+    await browser?.close()
+    server.kill()
+  })
+  const [baseURL] = await once(server, 'message', { signal: AbortSignal.timeout(15000) })
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+  const raka = await browser.newPage({ baseURL })
+  const nadia = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } })
+  for (const page of [raka, nadia]) page.setDefaultTimeout(6000)
+  for (const route of ['register', 'forgot-password', 'login']) {
+    await raka.goto('/' + route)
+    await raka.locator('.auth-campus').waitFor()
+    await audit(raka, route)
+  }
+  await demo(raka, 'Raka Pratama')
+  await audit(raka, 'Jelajahi')
+  await raka.keyboard.press('Tab')
+  assert.equal(await raka.locator(':focus').innerText(), 'Lewati navigasi')
+  await raka.keyboard.press('Enter')
+  assert.equal(await raka.locator(':focus').getAttribute('id'), 'konten')
+  await raka.keyboard.press('Tab')
+  assert.equal(await raka.locator(':focus').innerText(), 'Buat Riset')
+  await raka.keyboard.press('Enter')
+  await raka.getByRole('dialog').waitFor()
+  await audit(raka, 'Buat Riset')
+  await raka.keyboard.press('Escape')
+  await raka.locator('dialog').waitFor({ state: 'detached' })
+  assert.equal(await raka.locator(':focus').innerText(), 'Buat Riset')
+  const profile = raka.locator('.profile')
+  await profile.press('Enter')
+  await raka.keyboard.press('Tab')
+  await raka.keyboard.press('Escape')
+  assert.equal(await profile.getAttribute('aria-expanded'), 'false')
+  assert.ok(await profile.evaluate((el) => el === document.activeElement))
+  await raka.locator('.card').filter({ hasText: 'Pengaruh AI' }).getByText('Ajak Tukar').click()
+  await button(raka, 'Kirim Ajakan').waitFor()
+  await audit(raka, 'Detail')
+  await button(raka, 'Kirim Ajakan').click()
+  await raka.getByText('Ajakan terkirim', { exact: true }).waitFor()
+
+  await nadia.goto('/login')
+  await demo(nadia, 'Nadia Putri')
+  await nadia.locator('nav a[href="#tukar"]').click()
+  await nadia.locator('.swaprow').first().waitFor()
+  await audit(nadia, 'Pertukaran')
+  await nadia.locator('.swaprow').filter({ hasText: 'Raka' }).click()
+  await button(nadia, 'Terima Ajakan').click()
+  await respond(nadia, 'Navigasi LMS lebih sederhana.')
+  await nadia.getByText('Jawabanmu terkunci').waitFor()
+
+  const locked = await (await raka.request.get('/api/state')).json()
+  assert.equal(locked.uid, 1)
+  assert.ok(locked.exchanges.some((x) => x.peer === 2 && x.peerSubmitted && !x.submitted))
+  assert.equal(JSON.stringify(locked).includes('Navigasi LMS lebih sederhana.'), false)
+  await raka.goto('/#tukar')
+  await raka.reload()
+  await raka.locator('.swaprow').filter({ hasText: 'Nadia' }).click()
+  await respond(raka, 'Asisten AI membantu belajar.')
+  await raka.getByText('Pertukaran selesai!').waitFor()
+  await button(raka, 'Lihat Hasil').click()
+  await raka.getByText('Navigasi LMS lebih sederhana.').first().waitFor()
+  await audit(raka, 'Hasil')
+  const peer = await (await nadia.request.get('/api/state')).json()
+  assert.ok(
+    peer.studies.some((s) =>
+      s.results?.some((r) => r.values.includes('Asisten AI membantu belajar.')),
+    ),
+  )
+})

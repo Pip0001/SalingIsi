@@ -91,7 +91,7 @@ button:active:not(:disabled),
 button:focus-visible,
 a:focus-visible,
 .sort:focus-within {
-  outline: 3px solid #54b395;
+  outline: 3px solid #105043;
   outline-offset: 3px;
 }
 svg,
@@ -481,7 +481,7 @@ nav a[aria-current]:after {
 .search input::placeholder,
 input::placeholder,
 textarea::placeholder {
-  color: #68778e;
+  color: #526279;
   font-weight: 450;
 }
 .search:focus-within {
@@ -2343,3 +2343,30 @@ dialog::backdrop { background:#0b2c2866 }
   .summary .gauge-total + small { width:auto; margin:0 }
   .gauge-total + small span { display:none }
 }
+
+
+/* Keep keyboard focus in view around the sticky header and mobile navigation. */
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  left: 12px;
+  top: 12px;
+  transform: translateY(-170%);
+  background: white;
+  color: var(--accent-dark);
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.skip-link:focus { transform: none }
+:where(a, button, input, select, textarea, summary) { scroll-margin-block: 96px }
+:is(a, button, summary, input, select, textarea):focus-visible,
+.auth-card :is(input, select):focus-visible,
+.fields :is(input, textarea):focus-visible,
+.selectwrap select:focus-visible {
+  outline: 3px solid #104639;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px white;
+}
+#konten:focus { outline: 3px solid var(--accent); outline-offset: 3px }
+#konten { scroll-margin-top: 96px }

@@ -10,6 +10,7 @@ function Password({ label, name, login, placeholder }) {
     <div className="auth-password">
       <label htmlFor={name}>{label}</label>
       <input id={name} name={name} type={visible ? 'text' : 'password'} required
+        aria-describedby={!login && name === 'password' ? 'password-help' : undefined}
         minLength={10} maxLength={128} autoComplete={login ? 'current-password' : 'new-password'}
         placeholder={placeholder || (login ? 'Masukkan kata sandi' : 'Minimal 10 karakter')} />
       <button type="button" aria-label={title} title={title} onClick={() => show(!visible)}>
@@ -191,6 +192,7 @@ export function Auth() {
                 <Password label={reset ? 'Kata sandi baru' : 'Kata sandi'} name="password" login={login} />
                 {!login && <Password label="Konfirmasi kata sandi" name="confirm" placeholder={reset ? 'Ulangi kata sandi baru' : undefined} />}
               </div>
+              {!login && <small id="password-help">Gunakan 10–128 karakter untuk kata sandi.</small>}
               {login && <div className="auth-options">
                 <label><input name="remember" type="checkbox" /> Ingat saya</label>
                 <a href={'/forgot-password' + query}>Lupa kata sandi?</a>

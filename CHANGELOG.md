@@ -1,4 +1,15 @@
-# SalingIsi v1.0.0 — Portfolio Release
+# Changelog
+
+## v1.1.0 — Aksesibilitas, API dan pengujian UI
+
+- Lewati navigasi dengan Tab dan Enter. Escape mengembalikan fokus setelah dialog atau menu profil ditutup.
+- Garis fokus lebih kontras, petunjuk pertanyaan terhubung dengan formulir, dan syarat kata sandi tetap terlihat.
+- [Referensi API](https://github.com/Pip0001/SalingIsi/blob/v1.1.0/docs/api.md) mencakup sesi, riset, pertukaran, tautan, poster dan contoh JSON yang diuji.
+- [Tes Playwright dan axe-core](https://github.com/Pip0001/SalingIsi/blob/v1.1.0/docs/accessibility.md) menjalankan alur pertukaran dua mahasiswa di Chromium dan memeriksa aksesibilitas.
+
+Untuk memperbarui instalasi lokal, jalankan `npm ci`, `npm run build`, lalu `npm start` dengan PostgreSQL aktif. Tidak ada migrasi skema. Instalasi browser hanya diperlukan untuk tes UI.
+
+## v1.0.0 — Portfolio Release
 
 Versi portofolio pertama SalingIsi untuk pengumpulan respons kuesioner dan uji aplikasi mahasiswa.
 

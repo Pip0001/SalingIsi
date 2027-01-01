@@ -37,7 +37,7 @@
 }
 .auth-card select { padding-right: 32px; appearance: none }
 .auth-card select:disabled { background: var(--dim) }
-.auth-card :focus-visible { outline: 3px solid #1462524d; outline-offset: 2px }
+.auth-card :focus-visible { outline: 3px solid #104639; outline-offset: 2px }
 .auth-card .auth-password input:not([type=checkbox]) { padding-right: 46px }
 .auth-password { position: relative }
 .auth-password button { position: absolute; right: 1px; bottom: 1px; width: 44px; height: 44px; color: var(--sub) }

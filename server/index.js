@@ -34,7 +34,8 @@ if (!dev && !existsSync(resolve(dist, 'index.html'))) {
   )
   process.exit(1)
 }
-const store = await createStore()
+const testSchema = process.env.NODE_ENV === 'test' ? process.env.UI_TEST_SCHEMA : undefined
+const store = await createStore(undefined, testSchema)
 setInterval(() => {
   store.tick().catch(error => console.error('Gagal memeriksa tenggat pertukaran', error.message))
 }, 60000).unref()
@@ -183,4 +184,8 @@ if (dev) {
     },
   })
 }
-server.listen(port, host, () => console.log('SalingIsi berjalan di http://' + host + ':' + port))
+server.listen(port, host, () => {
+  const url = `http://${host}:${server.address().port}`
+  console.log('SalingIsi berjalan di ' + url)
+  if (testSchema) process.send?.(url)
+})

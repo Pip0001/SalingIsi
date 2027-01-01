@@ -208,13 +208,17 @@ function App() {
         say,
       }}
     >
+      <a className="skip-link" href="#konten" onClick={event => {
+        event.preventDefault()
+        document.getElementById('konten').focus()
+      }}>Lewati navigasi</a>
       <Header />
       {failed && (
         <div className="offline">
           Koneksi ke server terputus. <button onClick={refresh}>Hubungkan lagi</button>
         </div>
       )}
-      <main className="wrap" key={me.id}>
+      <main id="konten" tabIndex={-1} className="wrap" key={me.id}>
         {tab === 'jelajahi' || tab === 'simpan' ? (
           <Discover key={tab} savedOnly={tab === 'simpan'} />
         ) : tab === 'riset' ? (
@@ -269,7 +273,10 @@ function Header() {
       if (!ref.current?.contains(e.target)) setMenu(false)
     }
     const key = (e) => {
-      if (e.key === 'Escape') setMenu(false)
+      if (e.key === 'Escape' && ref.current?.contains(document.activeElement)) {
+        setMenu(false)
+        ref.current.querySelector('.profile')?.focus()
+      }
     }
     window.addEventListener('pointerdown', outside)
     window.addEventListener('keydown', key)
@@ -282,7 +289,7 @@ function Header() {
     <header>
       <div className="wrap header-inner">
         <Brand />
-        <nav>
+        <nav aria-label="Navigasi utama">
           {tabs.map(([key, title, Icon]) => (
             <a
               key={key}
@@ -312,7 +319,9 @@ function Header() {
             <Bell size={21} />
             {unread && <i />}
           </button>
-          <div className="profilearea" ref={ref}>
+          <div className="profilearea" ref={ref} onBlur={event => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenu(false)
+          }}>
             <button className="profile" aria-expanded={menu} onClick={() => setMenu(!menu)}>
               <span className="sr-only">Menu profil dan akun</span>
               <Avatar id={me.id} size={38} />

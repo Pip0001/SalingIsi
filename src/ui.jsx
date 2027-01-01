@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, createContext, useContext } from 'react'
+import React, { useLayoutEffect, useRef, createContext, useContext } from 'react'
 import {
   X,
   ClipboardList,
@@ -102,7 +102,7 @@ export function Empty({ title, body, children, icon: Icon = Inbox }) {
 export function Modal({ title, children, wide = false, onClose }) {
   const { close } = useSite(),
     ref = useRef(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     el.showModal()
     document.body.classList.add('modal-open')
