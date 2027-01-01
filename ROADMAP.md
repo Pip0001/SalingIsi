@@ -6,7 +6,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | --- | --- | --- |
 | 1.0.0 | Portofolio, dokumentasi visual, diagram, CI dan GitHub Release | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.0.0) |
 | 1.1.0 | Audit aksesibilitas, dokumentasi API dan perluasan tes UI | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.1.0) |
-| 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | Demo aktif, verifikasi rilis |
+| 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.2.0) |
 | 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | Direncanakan |
 | 1.4.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
 | 2.0.0 | Prioritas fitur berdasarkan hasil evaluasi pengguna | Menunggu evaluasi |
@@ -44,6 +44,6 @@ Pengujian dengan pembaca layar dan browser lain masih terbuka. Berikutnya untuk 
 - [x] Ganti peran, pertukaran dua arah, reset dan isolasi tab lulus tes browser pada build statis tanpa akses API.
 - [x] Build aplikasi utama, 39 tes aplikasi dan skenario antarmuka dua sesi lulus lokal. HTML dan aset PostgreSQL di hosting cocok dengan hasil build.
 - [x] [Dokumentasi deployment](docs/deployment.md), pengujian otomatis demo di CI dan pemeriksaan publik manual via Actions.
-- [ ] Periksa alur dari jaringan publik dan verifikasi rilis v1.2.0.
+- [x] [CI aplikasi](https://github.com/Pip0001/SalingIsi/actions/runs/53080869497) dan [tes Chrome pada URL publik](https://github.com/Pip0001/SalingIsi/actions/runs/53080875098) lulus setelah tes mengizinkan pemeriksaan Cloudflare dari domain demo. Tag dan GitHub Release v1.2.0 terverifikasi pada commit `a760b5a`.
 
 GitHub Pages tidak dapat diaktifkan dengan izin integrasi yang tersedia. Demo di Sites tidak menerima data responden lintas perangkat. Berikutnya untuk v1.3.0, verifikasi kepemilikan email kampus dan tinjau keamanan aplikasi lengkap.
