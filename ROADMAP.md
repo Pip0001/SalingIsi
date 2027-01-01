@@ -8,7 +8,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | 1.1.0 | Audit aksesibilitas, dokumentasi API dan perluasan tes UI | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.1.0) |
 | 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.2.0) |
 | 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.0) |
-| 1.3.1 | Gmail API dan otorisasi pengirim | Menunggu verifikasi rilis |
+| 1.3.1 | Gmail API dan otorisasi pengirim | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.1) |
 | 1.4.0 | Tim Riset, undangan anggota, hak akses dan kontribusi per anggota | Direncanakan |
 | 1.5.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
 | 2.0.0 | Prioritas fitur berdasarkan hasil evaluasi pengguna | Menunggu evaluasi |
@@ -72,6 +72,6 @@ Pengiriman ke kotak masuk PCR belum diuji. Sebelum penggunaan kampus, atur SMTP,
 - [x] Ganti SMTP dengan Gmail API dan OAuth 2.0 khusus pengirim. Skrip lokal menggunakan PKCE dan state. Server memperbarui token akses dan mengirim email teks serta HTML.
 - [x] Perbarui README Indonesia dan Inggris, arsitektur, panduan migrasi dan perlindungan file kredensial.
 - [x] 46 tes aplikasi, dua skenario UI dan demo statis lulus lokal. Simulasi OAuth menguji callback, state, PKCE dan penyimpanan token. Simulasi Gmail menguji MIME, izin, penggunaan ulang token dan kegagalan kuota.
-- [ ] Verifikasi CI dan rilis v1.3.1.
+- [x] [CI dan demo publik](https://github.com/Pip0001/SalingIsi/actions/runs/53175278811) lulus. Tag dan GitHub Release v1.3.1 terverifikasi pada commit `508d661`.
 
 Sebelum uji kampus, pengelola perlu mengotorisasi pengirim, memeriksa kebijakan Workspace dan memastikan kode diterima kotak masuk PCR. Berikutnya v1.4.0 untuk Tim Riset. Evaluasi bersama mahasiswa bergeser ke v1.5.0 agar mencakup kolaborasi.
