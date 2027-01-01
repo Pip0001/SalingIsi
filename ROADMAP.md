@@ -5,7 +5,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | Versi | Fokus | Status |
 | --- | --- | --- |
 | 1.0.0 | Portofolio, dokumentasi visual, diagram, CI dan GitHub Release | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.0.0) |
-| 1.1.0 | Audit aksesibilitas, dokumentasi API dan perluasan tes UI | Menunggu verifikasi GitHub |
+| 1.1.0 | Audit aksesibilitas, dokumentasi API dan perluasan tes UI | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.1.0) |
 | 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | Direncanakan |
 | 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | Direncanakan |
 | 1.4.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
@@ -33,7 +33,7 @@ Build lokal berhasil dan 38 tes lulus dengan PostgreSQL. Lima tangkapan layar me
 - [x] [Dokumentasi API](docs/api.md) dengan contoh JSON yang diuji pada skema sementara.
 - [x] Playwright dan axe-core di CI. Sesi desktop dan ponsel menguji satu pertukaran hingga kedua pemilik menerima hasil.
 - [x] Build, pemeriksaan referensi, 39 tes aplikasi dan satu skenario UI lulus lokal.
-- [ ] Verifikasi CI dan publikasi tag v1.1.0.
+- [x] [CI utama](https://github.com/Pip0001/SalingIsi/actions/runs/53078927307) lulus. Tag dan rilis v1.1.0 terverifikasi pada commit `6d82491`.
 - CI awal gagal memasang Chromium pada Ubuntu 26.04. Runner dipatok ke Ubuntu 24.04 dengan Chrome bawaan.
 
 Pengujian dengan pembaca layar dan browser lain masih terbuka. Berikutnya untuk v1.2.0, siapkan deployment dan pisahkan data demo publik dari data mahasiswa.
