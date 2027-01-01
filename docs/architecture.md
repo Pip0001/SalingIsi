@@ -28,6 +28,7 @@ flowchart TB
     Store --> Sharp
   end
   UI <-->|Same-origin HTTP| HTTP
+  Auth -->|One-time code| Mail[SMTP over TLS]
   Auth --> PG[(PostgreSQL)]
   Store --> PG
   style UI fill:#cbf4de,color:#12382f

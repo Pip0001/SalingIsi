@@ -2,7 +2,7 @@
 
 [Portfolio](../README.md) · [Architecture](architecture.md) · [Full schema](../server/schema.sql)
 
-The diagram covers all ten tables. It lists selected columns and labels only database-enforced foreign keys as **FK**. The edges describe application relationships, including those implemented in code.
+The diagram covers all eleven tables. It lists selected columns and labels only database-enforced foreign keys as **FK**. The edges describe application relationships, including those implemented in code.
 
 ```mermaid
 erDiagram
@@ -23,8 +23,15 @@ erDiagram
     int id PK
     text nim UK
     text email UK
+    bigint email_verified_at
     text department
     text program
+  }
+  email_codes {
+    text email PK
+    text proof
+    bigint sent
+    int attempts
   }
   logins {
     text token PK

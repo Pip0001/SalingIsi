@@ -16,8 +16,8 @@ export async function isolated(t) {
       await admin.end()
     }
   })
-  async function open() {
-    const store = await createStore(url, schema)
+  async function open(mail) {
+    const store = await createStore(url, schema, mail)
     const close = store.close
     stores.add(store)
     store.close = async () => {
@@ -28,6 +28,6 @@ export async function isolated(t) {
   return { open, url, schema }
 }
 
-export async function testStore(t) {
-  return (await isolated(t)).open()
+export async function testStore(t, mail) {
+  return (await isolated(t)).open(mail)
 }

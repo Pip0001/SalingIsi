@@ -58,3 +58,11 @@ CREATE TABLE IF NOT EXISTS study_posters (
   image bytea NOT NULL,
   thumbnail bytea NOT NULL
 );
+
+-- NULL = legacy account, 0 = terminal simulation, positive = SMTP confirmation.
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS email_verified_at bigint;
+CREATE TABLE IF NOT EXISTS email_codes (
+  email text PRIMARY KEY, proof text NOT NULL,
+  sent bigint NOT NULL, attempts integer NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS email_codes_sent ON email_codes(sent);

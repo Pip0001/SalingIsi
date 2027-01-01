@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { testStore } from './database.js'
+import { isolated, testStore } from './database.js'
 import { Invalid } from '../server/store.js'
 import { digest } from '../server/auth.js'
 
 async function setup(t) {
-  const store = await testStore(t)
+  const inbox = {}
+  const store = await testStore(t, { send: async (email, code) => { inbox[email] = code } })
   const { domain, departments, programCodes } = store.auth.config
   const program = programCodes['5530']
   const department = Object.keys(departments).find(d => departments[d].includes(program))
@@ -14,8 +15,12 @@ async function setup(t) {
     department, program,
     password: 'sandi-uji-2026', confirm: 'sandi-uji-2026',
   }
-  const auth = (action, body, token = '') => store.auth.authenticate(action, body, token)
-  return { store, student, auth }
+  const auth = async (action, body, token = '') => {
+    const result = await store.auth.authenticate(action, body, token)
+    if (!result.verification) return result
+    return store.auth.authenticate(action, { ...body, code: inbox[body.email] }, token)
+  }
+  return { store, student, auth, inbox }
 }
 
 test('Registrasi, privasi, login email dan NIM, sesi, serta keluar', async t => {
@@ -86,4 +91,65 @@ test('PCR menerima NIM sepuluh angka dan memeriksa kode yang sudah diketahui', a
     ...student, nim: '2599990001', program: 'Sistem Informasi',
   })
   assert.ok(result.token)
+})
+
+test('Kode terikat email, dibatasi, sekali pakai dan tidak ada sesi sebelum konfirmasi', async t => {
+  const { store, student, inbox } = await setup(t)
+  const register = changes => store.auth.authenticate('register', { ...student, ...changes }, '')
+  assert.deepEqual(await register({}), { verification: true, local: false })
+  const code = inbox[student.email]
+  assert.match(code, /^[A-F0-9]{12}$/)
+  await assert.rejects(register({ resend: true }), /60 detik/)
+  await assert.rejects(register({ code, email: 'other@mahasiswa.pcr.ac.id' }), Invalid)
+  await assert.rejects(store.auth.authenticate('login', { identifier: student.email, password: student.password }, ''), Invalid)
+  const results = await Promise.allSettled([register({ code }), register({ code })])
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
+  await assert.rejects(register({ code }), Invalid)
+})
+
+test('Lima tebakan salah menutup kode', async t => {
+  const { store, student, inbox } = await setup(t)
+  const submit = code => store.auth.authenticate('register', { ...student, code }, '')
+  await submit()
+  for (let i = 0; i < 5; i++) await assert.rejects(submit('salah'), Invalid)
+  await assert.rejects(submit(inbox[student.email]), Invalid)
+})
+
+test('Kedaluwarsa, pengiriman ulang, kegagalan SMTP, dan pemisahan sesi lokal', async t => {
+  const { open, url, schema } = await isolated(t)
+  const { connect } = await import('../server/database.js')
+  const db = connect(url, schema)
+  t.after(() => db.end())
+  const { student } = await setup(t)
+  let code
+  const capture = async (_, c) => { code = c }
+  const local = await open({ local: true, send: capture })
+  const real = await open({ send: capture })
+  const broken = await open({ send: async () => { throw Error('SMTP') } })
+  const register = (store, fields = {}) => store.auth.authenticate('register', { ...student, ...fields }, '')
+  await assert.rejects(register(broken), /gagal dikirim/)
+  await register(local)
+  const previous = code
+  await db`UPDATE email_codes SET sent=sent-61000`
+  await register(local, { resend: true })
+  await assert.rejects(register(local, { code: previous }), Invalid)
+  await assert.rejects(register(real, { code }), Invalid)
+  await db`UPDATE email_codes SET sent=sent-600001`
+  await assert.rejects(register(local, { code }), Invalid)
+  await register(local)
+  const session = await register(local, { code })
+  assert.ok(await local.getUser(digest(session.token)))
+  assert.equal(await real.getUser(digest(session.token)), undefined)
+  const credentials = { identifier: student.email, password: student.password }
+  assert.equal((await real.auth.authenticate('login', credentials, '')).verification, true)
+  assert.ok((await real.auth.authenticate('login', { ...credentials, code }, '')).token)
+  assert.equal(await real.getUser(digest(session.token)), undefined)
+})
+
+test('Mode terminal hanya untuk loopback pengembangan tanpa SMTP', async () => {
+  const { mailChannel } = await import('../server/mail.js')
+  assert.throws(() => mailChannel('0.0.0.0', true, {}))
+  assert.throws(() => mailChannel('127.0.0.1', true, { NODE_ENV: 'production' }))
+  assert.throws(() => mailChannel('127.0.0.1', true, { SMTP_HOST: 'smtp.invalid' }))
+  assert.equal(mailChannel('127.0.0.1', false, {}), null)
 })

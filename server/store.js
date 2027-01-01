@@ -87,7 +87,7 @@ function validateAnswers(s, body) {
   })
   return { version: s.version, values }
 }
-export async function createStore(url, namespace) {
+export async function createStore(url, namespace, mail) {
   const sql = connect(url, namespace)
   try {
     await write(sql, async tx => {
@@ -104,7 +104,7 @@ export async function createStore(url, namespace) {
     await sql.end()
     throw error
   }
-  const auth = createAuth(sql, Invalid)
+  const auth = createAuth(sql, Invalid, mail)
   const tick = () => write(sql, tx => settleDeadlines(tx, Date.now()))
   const snapshot = async fn => {
     const now = Date.now()

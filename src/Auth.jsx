@@ -62,6 +62,13 @@ export function Auth() {
   }
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
+  const [verification, verify] = useState(null)
+  const [seconds, countdown] = useState(0)
+  useEffect(() => {
+    if (!seconds) return
+    const timer = setTimeout(() => countdown(seconds - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [seconds])
   const [code, setCode] = useState('')
   const register = location.pathname === '/register'
   const reset = location.pathname === '/forgot-password'
@@ -82,6 +89,10 @@ export function Auth() {
     event.preventDefault()
     if (busy) return
     const body = Object.fromEntries(new FormData(event.currentTarget))
+    if (event.nativeEvent.submitter?.value === 'resend') {
+      delete body.code
+      body.resend = true
+    }
     const demo = Boolean(body.uid)
     if (register && matched && body.program !== matched)
       return fail('Kode prodi pada NIM sesuai dengan ' + matched + '. Periksa kembali pilihanmu.')
@@ -97,6 +108,11 @@ export function Auth() {
       })
       const result = await res.json()
       if (!res.ok || !result.ok) return fail(result.error || 'Silakan coba lagi.')
+      if (result.verification) {
+        verify({ ...result, sent: Date.now() })
+        countdown(60)
+        return
+      }
       if (result.recovery) setCode(result.recovery)
       else location.replace(destination)
     } catch {
@@ -137,7 +153,9 @@ export function Auth() {
                 : register ? 'Gunakan data mahasiswa dan email kampusmu.'
                 : 'Selamat datang kembali! Masuk dengan akun kampusmu.'}</p>
             </div>
-            <form onSubmit={submit}>
+            <form onSubmit={submit} onChange={e => {
+              if (['email', 'identifier'].includes(e.target.name)) { verify(null); fail('') }
+            }}>
               {register ? (
                 <>
                   <label>Nama lengkap<input name="name" placeholder="Nama sesuai kartu mahasiswa" required minLength={2} maxLength={80} autoComplete="name" /></label>
@@ -197,11 +215,24 @@ export function Auth() {
                 <label><input name="remember" type="checkbox" /> Ingat saya</label>
                 <a href={'/forgot-password' + query}>Lupa kata sandi?</a>
               </div>}
+              {verification && <div className="auth-verify">
+                <p id="verify-help" role="status">{verification.local
+                  ? 'Simulasi lokal. Lihat kode di terminal server.'
+                  : 'Periksa email kampus dan folder spam.'} Kode berlaku 10 menit. Jangan bagikan kepada siapa pun.</p>
+                <label>Kode verifikasi
+                  <input key={verification.sent} name="code" required autoFocus
+                    aria-describedby="verify-help" autoComplete="one-time-code" maxLength={12}
+                    placeholder="12 karakter" />
+                </label>
+              </div>}
               {error && <p role="alert">{error}</p>}
               <button disabled={busy} className="primary">
-                {busy ? 'Memproses…' : register ? 'Daftar' : reset ? 'Simpan kata sandi baru' : 'Masuk'}
+                {busy ? 'Memproses…' : verification ? 'Verifikasi dan masuk' : register ? 'Kirim kode verifikasi' : reset ? 'Simpan kata sandi baru' : 'Masuk'}
                 {illustrated && !busy && <ArrowRight size={18} />}
               </button>
+              {verification && <button className="secondary" value="resend" formNoValidate disabled={busy || seconds > 0}>
+                {seconds ? 'Kirim ulang dalam ' + seconds + ' detik' : 'Kirim ulang kode'}
+              </button>}
             </form>
             {reset ? (
               <a className="auth-back" href={'/login' + query}>

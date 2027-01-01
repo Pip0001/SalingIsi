@@ -10,10 +10,50 @@ const clean = text => typeof text === 'string' ? text.trim() : ''
 const passwordHash = (password, salt) =>
   derive(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
 
-export function createAuth(sql, Invalid) {
+export function createAuth(sql, Invalid, mail) {
   const ensure = (ok, msg) => { if (!ok) throw new Invalid(msg) }
   const find = async key => (await sql`SELECT * FROM accounts
     WHERE nim=${clean(key).toUpperCase()} OR email=${clean(key).toLowerCase()}`)[0]
+  const campusEmail = email => /^[a-z0-9][a-z0-9._+-]{0,63}@[^@\s]+$/.test(email) &&
+    email.split('@')[1] === domain
+  const verified = () => mail?.local ? 0 : Date.now()
+  const expired = 'Kode salah, kedaluwarsa, atau sudah terpakai. Minta kode baru jika perlu.'
+
+  async function challenge(email, purpose, input, resend) {
+    ensure(campusEmail(email), 'Gunakan email kampus @' + domain + '.')
+    ensure(mail, 'Pengiriman email belum dikonfigurasi. Hubungi pengelola SalingIsi.')
+    const now = Date.now()
+    const proof = code => digest(JSON.stringify([email, purpose, !!mail.local, code]))
+    if (input === undefined) {
+      const code = randomBytes(6).toString('hex').toUpperCase()
+      const hash = proof(code)
+      await sql`DELETE FROM email_codes WHERE sent <= ${now - 600000}`
+      const issued = await sql`INSERT INTO email_codes (email, proof, sent)
+        VALUES (${email}, ${hash}, ${now})
+        ON CONFLICT (email) DO UPDATE SET proof=excluded.proof, sent=excluded.sent, attempts=0
+        WHERE email_codes.sent <= ${now - 60000}`
+      if (!issued.count && !resend) return null
+      ensure(issued.count, 'Tunggu 60 detik sejak pengiriman terakhir atau gunakan kode yang sudah diterima.')
+      try {
+        await mail.send(email, code)
+      } catch {
+        await sql`DELETE FROM email_codes WHERE email=${email} AND proof=${hash}`
+        throw new Invalid('Kode gagal dikirim. Coba lagi atau hubungi pengelola.')
+      }
+      return null
+    }
+    const hash = proof(clean(input).toUpperCase())
+    // Count failed guesses outside the account transaction so rollback cannot undo them.
+    const [row] = await sql`UPDATE email_codes SET attempts=attempts+1
+      WHERE email=${email} AND attempts < 5 AND sent > ${now - 600000} RETURNING proof`
+    ensure(row && timingSafeEqual(Buffer.from(row.proof), Buffer.from(hash)), expired)
+    return async tx => {
+      const used = await tx`DELETE FROM email_codes WHERE email=${email}
+        AND proof=${hash} AND sent > ${Date.now() - 600000}`
+      ensure(used.count, expired)
+    }
+  }
+
   async function session(tx, uid, old, remember = false) {
     const token = secret()
     const seconds = remember ? 30 * 86400 : 12 * 3600
@@ -36,9 +76,17 @@ export function createAuth(sql, Invalid) {
       const hash = await passwordHash(password, user?.salt || secret())
       const invalid = 'Email, NIM, atau kata sandi salah.'
       ensure(user && timingSafeEqual(user.hash, hash), invalid)
+      const legacy = user.email_verified_at === null || (!mail?.local && user.email_verified_at === 0)
+      const consume = legacy && await challenge(user.email, 'login', body.code, body.resend)
+      if (legacy && !consume) return { verification: true, local: !!mail.local }
       return sql.begin(async tx => {
         const [current] = await tx`SELECT salt FROM accounts WHERE id=${user.id} FOR UPDATE`
         ensure(current?.salt === user.salt, invalid)
+        if (legacy) {
+          await consume(tx)
+          await tx`UPDATE accounts SET email_verified_at=${verified()} WHERE id=${user.id}`
+          await tx`DELETE FROM logins WHERE uid=${user.id}`
+        }
         return session(tx, user.id, old, body.remember === true)
       })
     }
@@ -66,17 +114,20 @@ export function createAuth(sql, Invalid) {
     ensure(name.length >= 2 && name.length <= 80 && !/[\x00-\x1f]/.test(name), 'Periksa nama lengkap.')
     const nimError = checkStudentNumber(nim, program)
     ensure(!nimError, nimError)
-    ensure(/^[a-z0-9][a-z0-9._+-]{0,63}@[^@\s]+$/.test(email) && email.split('@')[1] === domain,
+    ensure(campusEmail(email),
       'Gunakan email kampus @' + domain + '.')
     ensure(typeof department === 'string' && Object.hasOwn(departments, department) &&
       departments[department].includes(program), 'Periksa jurusan dan program studi.')
+    const duplicate = 'NIM atau email sudah terdaftar.'
+    ensure(!demo.some(u => u.nim === nim) && !await find(email) && !await find(nim), duplicate)
+    const consume = await challenge(email, 'register', body.code, body.resend)
+    if (!consume) return { verification: true, local: !!mail.local }
     const hash = await passwordHash(password, salt)
     return sql.begin(async tx => {
-      const duplicate = 'NIM atau email sudah terdaftar.'
-      ensure(!demo.some(u => u.nim === nim), duplicate)
+      await consume(tx)
       const [created] = await tx`INSERT INTO accounts
-        (name,nim,email,department,program,salt,hash,recovery)
-        VALUES (${name},${nim},${email},${department},${program},${salt},${hash},${digest(recovery)})
+        (name,nim,email,department,program,salt,hash,recovery,email_verified_at)
+        VALUES (${name},${nim},${email},${department},${program},${salt},${hash},${digest(recovery)},${verified()})
         ON CONFLICT DO NOTHING RETURNING id`
       ensure(created, duplicate)
       return { ...await session(tx, created.id, old), recovery }
@@ -86,6 +137,8 @@ export function createAuth(sql, Invalid) {
     authenticate,
     config: { campus, shortName, departments, programGroups, domain, programCodes },
     user: async (token, db = sql) =>
-      (await db`SELECT uid FROM logins WHERE token=${token} AND expires>${Date.now()}`)[0]?.uid,
+      (await db`SELECT uid FROM logins WHERE token=${token} AND expires>${Date.now()}
+        AND (uid IN ${db(demo.map(u => u.id))} OR EXISTS
+          (SELECT 1 FROM accounts WHERE id=uid AND email_verified_at >= ${mail?.local ? 0 : 1}))`)[0]?.uid,
   }
 }

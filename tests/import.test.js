@@ -31,7 +31,7 @@ test('Impor SQLite sehat sekali saja, ID dan kata sandi tetap berlaku', async t 
   const password = 'kata-sandi-tes'
   const hash = scryptSync(password, 'salt', 64, { N:32768, r:8, p:3, maxmem:67108864 })
   db.prepare('INSERT INTO accounts VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(1005,'Ayu','12345','ayu@pdn.ac.id','TI','Teknik Informatika','salt',hash,'old')
+    .run(1005,'Ayu','12345','ayu@mahasiswa.pcr.ac.id','TI','Teknik Informatika','salt',hash,'old')
   const key = randomUUID()
   db.prepare('INSERT INTO studies VALUES (?,?,?,?,?,?)').run(91,1005,'{"target":4,"title":"Tes"}',0,1,key)
   db.close()
@@ -39,8 +39,12 @@ test('Impor SQLite sehat sekali saja, ID dan kata sandi tetap berlaku', async t 
   await importSQLite(valid, url, schema)
   assert.deepEqual(readFileSync(valid), before)
   await assert.rejects(importSQLite(valid, url, schema), /kosong/)
-  const store = await open()
-  assert.ok((await store.auth.authenticate('login', { identifier:'12345', password }, '')).token)
+  let code
+  const store = await open({ send: async (_, value) => { code = value } })
+  const login = { identifier:'12345', password }
+  assert.equal((await store.auth.authenticate('login', login, '')).verification, true)
+  assert.ok((await store.auth.authenticate('login', { ...login, code }, '')).token)
+  assert.ok((await store.auth.authenticate('login', login, '')).token)
   const state = await store.state(1005)
   assert.equal(state.studies.length, 1)
   assert.equal(state.studies[0].share_key, key)

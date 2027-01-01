@@ -121,3 +121,37 @@ test('Keyboard, aksesibilitas dan pertukaran dua mahasiswa', { timeout: 90000 },
     ),
   )
 })
+
+test('Registrasi membutuhkan kode sebelum sesi PostgreSQL diterbitkan', { timeout: 60000 }, async t => {
+  const { url, schema } = await isolated(t)
+  const server = fork('server/index.js', ['--local-mail'], {
+    silent: true,
+    env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: url, UI_TEST_SCHEMA: schema,
+      PORT: '0', HOST: '127.0.0.1', COOKIE_SECURE: '0', SMTP_HOST: '' },
+  })
+  let output = ''
+  server.stdout.on('data', chunk => { output += chunk })
+  server.stderr.pipe(process.stderr)
+  let browser
+  t.after(async () => {
+    await browser?.close()
+    server.kill()
+  })
+  const [baseURL] = await once(server, 'message', { signal: AbortSignal.timeout(15000) })
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+  const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } })
+  await page.goto('/register')
+  for (const [name, value] of Object.entries({
+    name: 'Uji CI', nim: '2555309003', email: 'test@mahasiswa.pcr.ac.id',
+    password: 'test-password', confirm: 'test-password',
+  })) await page.locator('input[name=' + name + ']').fill(value)
+  await button(page, 'Kirim kode verifikasi').click()
+  await page.locator('.auth-verify').waitFor()
+  assert.equal((await page.request.get('/api/state')).status(), 401)
+  const code = output.match(/SalingIsi lokal\] ([A-F0-9]{12})/)[1]
+  await audit(page, 'Verifikasi')
+  await page.locator('input[name=code]').fill(code)
+  await button(page, 'Verifikasi dan masuk').click()
+  await page.getByText('Akunmu siap').waitFor()
+  assert.equal((await page.request.get('/api/state')).status(), 200)
+})

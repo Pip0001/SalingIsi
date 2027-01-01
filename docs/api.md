@@ -1,10 +1,12 @@
-# API SalingIsi v1.1.0
+# API SalingIsi v1.3.0
 
 [README](../README.md) · [Panduan](../README.id.md) · [Skema data](database.md)
 
 API internal untuk aplikasi web satu origin. Awalan lokal `http://127.0.0.1:3000/api`. Tabel di bawah memakai jalur relatif terhadap `/api`. Kirim objek JSON dengan `Content-Type: application/json` pada setiap POST. Gunakan cookie dari browser yang sama. Klien lintas situs tidak didukung.
 
 ## Sesi
+
+Pendaftaran dan login pertama akun lama mengembalikan HTTP 202 dengan `{ok:true,verification:true,local:boolean}` tanpa sesi. Kirim ulang data yang sama dengan `code` (12 karakter). Untuk meminta kode pengganti setelah 60 detik, hilangkan `code` dan tambahkan `resend:true`. Kode berlaku 10 menit dan maksimal 5 percobaan. Tabel menunjukkan respons akhir setelah verifikasi.
 
 | Metode dan jalur | Isi permintaan | Respons sukses |
 | --- | --- | --- |

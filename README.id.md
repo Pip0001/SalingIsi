@@ -148,7 +148,7 @@ Tautan tetap berlaku selama alamat server dan basis data tetap sama serta riset 
 
 Penerima tautan bisa masuk dan menyelesaikan pertukaran di perangkat sendiri. Untuk **Isi Sukarela**, tamu mengonfirmasi asal kampus dan memilih program studi jika diperlukan. Identitas tamu berdasarkan pernyataan sendiri. Cookie membantu mencegah isian berulang di browser yang sama, tetapi tidak dapat menjamin satu respons per orang di perangkat berbeda.
 
-Untuk akses dari jaringan berbeda, gunakan server dengan HTTPS, set `COOKIE_SECURE=1`, dan siapkan verifikasi kepemilikan email kampus sebelum membuka pendaftaran publik.
+Untuk akses dari jaringan berbeda, gunakan server dengan HTTPS, set `COOKIE_SECURE=1`, dan konfigurasikan SMTP sebelum membuka pendaftaran publik.
 
 ## Cara mengisi secara sukarela
 
@@ -266,16 +266,37 @@ Gunakan `npm run dev` untuk pengembangan atau `npm start -- --share-lan` setelah
 
 ## Akun mahasiswa
 
+### Verifikasi email kampus
+
+Untuk simulasi di laptop, jalankan `npm start -- --local-mail` sesudah build dengan database uji. Buka [Daftar](http://127.0.0.1:3000/register), pilih **Kirim kode verifikasi** dan salin 12 karakter dari terminal server. Mode ini hanya berjalan di 127.0.0.1 tanpa SMTP_HOST dan di luar produksi. Jangan teruskan port ke jaringan, gunakan database terpisah dan jangan bagikan log. Akun simulasi wajib verifikasi lagi melalui email saat masuk di mode biasa.
+
+Untuk pengiriman nyata, tambahkan konfigurasi penyedia email ke `.env` di sebelah `DATABASE_URL`. Gunakan pengirim yang disetujui penyedia. Ganti seluruh contoh dan jangan commit rahasia.
+
+```dotenv
+SMTP_HOST=smtp.example.org
+SMTP_PORT=465
+SMTP_USER=akun-smtp
+SMTP_PASS="kata-sandi-aplikasi"
+SMTP_FROM=verifikasi@example.org
+```
+
+Mulai ulang dengan `npm start`. Gunakan port 465 untuk TLS langsung atau 587 untuk STARTTLS wajib. Tanpa SMTP, pendaftaran dan verifikasi pertama berhenti dengan pesan konfigurasi. Login akun yang sudah terverifikasi tetap tersedia. Pada server publik gunakan HTTPS, `COOKIE_SECURE=1`, `NODE_ENV=production`, pembatasan permintaan di reverse proxy dan kuota pengiriman penyedia. Jangan aktifkan demo lokal di server publik.
+
+Kode email berlaku 10 menit untuk satu alamat dan satu tujuan. Setelah 5 percobaan, minta kode baru. Pengiriman ulang tersedia setelah 60 detik dan membatalkan kode lama. Periksa folder spam. Reset kata sandi tetap memakai kode pemulihan tersendiri. Verifikasi membuktikan akses kotak masuk saja. Status mahasiswa dan kecocokan pemilik NIM masih perlu dikonfirmasi kampus. Respons sukarela tamu tetap memakai pernyataan mandiri.
+
+**Pembaruan dari v1.2.0.** Cadangkan PostgreSQL dan periksa alamat akun lama sebelum memperbarui. Skema diperbarui otomatis saat server mulai. Sesi lama akun mahasiswa tidak berlaku lagi. Login pertama memerlukan kata sandi dan kode email. Jika alamat lama di luar domain aktif atau sudah tidak bisa diakses, pengelola harus memvalidasi identitas dan memperbarui alamat di database serta mencabut sesi sebelum login. Riset dan jawaban tetap tersimpan.
+
+
 1. Buka [Daftar](http://127.0.0.1:3000/register). Isi nama lengkap, NIM, email kampus, jurusan, program studi dan kata sandi 10–128 karakter. Ketik ulang kata sandi untuk konfirmasi. NIM dan email harus unik.
-2. Simpan kode pemulihan yang muncul sekali setelah pendaftaran. Setelah itu lanjutkan ke aplikasi. Jika kamu datang dari **Ajak Tukar**, kamu akan kembali ke riset yang sama.
+2. Pilih **Kirim kode verifikasi**, masukkan kode email dan pilih **Verifikasi dan masuk**. Simpan kode pemulihan yang muncul sekali setelah pendaftaran. Setelah itu lanjutkan ke aplikasi. Jika kamu datang dari **Ajak Tukar**, kamu akan kembali ke riset yang sama.
 3. Buka [Masuk](http://127.0.0.1:3000/login) dengan NIM atau email. Sesi biasa berlaku hingga 12 jam dengan cookie sesi. **Ingat saya** menyimpan sesi selama 30 hari. Gunakan **Profil → Keluar** untuk mencabut sesi perangkat ini.
-4. Jika lupa kata sandi, buka [Pemulihan akun](http://127.0.0.1:3000/forgot-password). Masukkan email kampus atau NIM dan kode pemulihan terakhir. Ketik kata sandi baru minimal 10 karakter di kedua kolom, lalu pilih **Simpan kata sandi baru**. Semua sesi akun tersebut dicabut. Simpan kode pemulihan pengganti yang hanya ditampilkan sekali, lalu masuk kembali. Tidak ada pengiriman email atau pemulihan otomatis jika kode hilang.
+4. Jika lupa kata sandi, buka [Pemulihan akun](http://127.0.0.1:3000/forgot-password). Masukkan email kampus atau NIM dan kode pemulihan terakhir. Ketik kata sandi baru minimal 10 karakter di kedua kolom, lalu pilih **Simpan kata sandi baru**. Semua sesi akun tersebut dicabut. Simpan kode pemulihan pengganti yang hanya ditampilkan sekali, lalu masuk kembali. Kode email tidak dapat menggantikan kode pemulihan yang hilang.
 
 ### Konfigurasi kampus
 
 SalingIsi menggunakan konfigurasi [Politeknik Caltex Riau (PCR)](https://pcr.ac.id/) di [config/campus.json](config/campus.json). Setelah mengubah konfigurasi, mulai ulang server. Formulir, filter, pilihan responden dan pencocokan pertukaran memakai daftar prodi yang sama.
 
-- Untuk uji lokal, gunakan email fiktif seperti `uji@mahasiswa.pcr.ac.id` dan NIM uji unik seperti `2555309001`. Hapus pengaturan lama `CAMPUS_EMAIL_DOMAIN` dari terminal jika masih aktif. Pemeriksaan format belum membuktikan kepemilikan email atau status mahasiswa.
+- Untuk uji lokal, gunakan email fiktif seperti `uji@mahasiswa.pcr.ac.id` dan NIM uji unik seperti `2555309001`. Hapus pengaturan lama `CAMPUS_EMAIL_DOMAIN` dari terminal jika masih aktif. Pakai mode terminal untuk data fiktif.
 - NIM terdiri dari dua angka tahun masuk, empat angka kode prodi dan empat angka nomor urut. Kode `5530` memilih Teknik Informatika secara otomatis. Kode lain perlu dipetakan di `programCodes` setelah dikonfirmasi. Sementara itu, pilih jurusan dan prodi secara manual. Server menolak kombinasi yang bertentangan dengan kode yang sudah diketahui.
 
 Daftar prodi mengikuti tiga tangkapan layar halaman jurusan PCR. Terdapat 14 program Sarjana Terapan dan 1 program Magister Terapan.

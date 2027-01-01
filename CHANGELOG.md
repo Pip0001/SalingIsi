@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.3.0 — Verifikasi email kampus
+
+- Pendaftaran dan login pertama akun lama memerlukan kode sekali pakai. Masa berlaku 10 menit dengan maksimal 5 percobaan. Kirim ulang tersedia setelah 60 detik.
+- Sesi lama dibatasi, kode disimpan sebagai hash dan verifikasi terminal terpisah dari verifikasi SMTP.
+- Pembaruan keamanan pengolah poster dan pengujian registrasi di layar ponsel.
+
+**Sebelum memperbarui**, cadangkan PostgreSQL, periksa alamat akun lama dan konfigurasikan SMTP. Gunakan `npm ci`, `npm run build` dan `npm start`. Untuk simulasi lokal tanpa SMTP, gunakan `npm start -- --local-mail` dengan database uji.
+
+[Panduan verifikasi](https://github.com/Pip0001/SalingIsi/blob/v1.3.0/README.id.md#verifikasi-email-kampus) · [Demo tanpa email](https://pip0001.github.io/SalingIsi/)
+
 ## v1.2.0 — Live Demo
 
 **[Buka SalingIsi](https://pip0001.github.io/SalingIsi/)** langsung dari browser tanpa instalasi atau pendaftaran.

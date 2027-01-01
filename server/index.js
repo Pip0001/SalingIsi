@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve, extname, sep } from 'node:path'
 import { users } from './seed.js'
+import { mailChannel } from './mail.js'
 import { digest } from './auth.js'
 import { randomUUID } from 'node:crypto'
 import { createStore, Invalid } from './store.js'
@@ -35,7 +36,8 @@ if (!dev && !existsSync(resolve(dist, 'index.html'))) {
   process.exit(1)
 }
 const testSchema = process.env.NODE_ENV === 'test' ? process.env.UI_TEST_SCHEMA : undefined
-const store = await createStore(undefined, testSchema)
+const mail = mailChannel(host, process.argv.includes('--local-mail'))
+const store = await createStore(undefined, testSchema, mail)
 setInterval(() => {
   store.tick().catch(error => console.error('Gagal memeriksa tenggat pertukaran', error.message))
 }, 60000).unref()
@@ -69,6 +71,8 @@ const server = createServer(async (req, res) => {
     })
     res.end(JSON.stringify(value))
   }
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
   try {
@@ -120,12 +124,12 @@ const server = createServer(async (req, res) => {
         (link && !uid && !guest) ||
         (req.headers.origin && !['http://' + req.headers.host, 'https://' + req.headers.host].includes(req.headers.origin)) ||
         req.method !== 'POST' ||
-        !req.headers['content-type']?.startsWith('application/json') ||
+        req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
         req.headers['sec-fetch-site'] === 'cross-site'
       ) {
         return json(403, { error: 'Muat ulang halaman dan coba lagi.' })
       }
-      const limit = uid && ['/api/create', '/api/edit'].includes(path) ? 9000000 : 2000000
+      const limit = auth ? 8192 : uid && ['/api/create', '/api/edit'].includes(path) ? 9000000 : 2000000
       let raw = ''
       req.setEncoding('utf8')
       for await (const chunk of req) {
@@ -143,6 +147,7 @@ const server = createServer(async (req, res) => {
         if (auth !== 'logout' && !limitLogin(req.socket.remoteAddress))
           return json(429, { error: 'Terlalu banyak percobaan. Coba lagi dalam satu menit.' })
         const result = await store.auth.authenticate(auth, body, token, demoEnabled)
+        if (result.verification) return json(202, { ok: true, ...result })
         if (auth !== 'reset') {
           const age = result.token ? (result.seconds ? '; Max-Age=' + result.seconds : '') : '; Max-Age=0'
           const secure = process.env.COOKIE_SECURE === '1' ? '; Secure' : ''
