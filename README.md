@@ -8,7 +8,7 @@
 
 # SalingIsi
 
-**[Try the live demo →](https://salingisi-pcr.david-0294.chatgpt.site)** · No signup or installation required.
+**[Try the live demo →](https://pip0001.github.io/SalingIsi/)** · GitHub Pages · No signup or installation required.
 
 Start as Raka, choose **Ajak Tukar** on Nadia’s AI study and send the invitation. Switch to **Nadia Putri** using **Ganti peran** to accept it in **Pertukaran**. Switch back to Raka after submitting to complete the exchange. [Step-by-step guide](docs/deployment.md)
 

@@ -1,6 +1,6 @@
 # SalingIsi
 
-**[Coba demo publik](https://salingisi-pcr.david-0294.chatgpt.site)** · [Panduan demo dan deployment](docs/deployment.md)
+**[Coba demo di GitHub Pages](https://pip0001.github.io/SalingIsi/)** · [Panduan demo dan deployment](docs/deployment.md)
 
 Langsung coba sebagai Raka tanpa mendaftar. Kirim ajakan untuk riset AI milik Nadia, lalu pilih **Ganti peran → Nadia Putri** dan buka **Pertukaran**. Setelah Nadia mengisi, kembali ke Raka untuk menyelesaikan pertukaran.
 

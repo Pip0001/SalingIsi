@@ -342,7 +342,7 @@ export function ResponseForm({
           <p>{s.task}</p>
           <a
             className="primary"
-            href={s.url}
+            href={s.url.startsWith('/uji.html?') ? import.meta.env.BASE_URL + s.url.slice(1) : s.url}
             target="_blank"
             rel="noreferrer noopener"
             onClick={() => {

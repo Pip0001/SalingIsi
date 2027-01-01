@@ -40,10 +40,16 @@ Pengujian dengan pembaca layar dan browser lain masih terbuka. Berikutnya untuk 
 
 ### v1.2.0 — Deployment dan live demo
 
-- [x] [Demo publik](https://salingisi-pcr.david-0294.chatgpt.site) di Sites dengan PGlite di memori per tab. Aplikasi lokal tetap memakai PostgreSQL terpisah.
+- [x] [Demo publik](https://pip0001.github.io/SalingIsi/) di GitHub Pages dengan PGlite di memori per tab. Aplikasi lokal tetap memakai PostgreSQL terpisah.
 - [x] Ganti peran, pertukaran dua arah, reset dan isolasi tab lulus tes browser pada build statis tanpa akses API.
 - [x] Build aplikasi utama, 39 tes aplikasi dan skenario antarmuka dua sesi lulus lokal. HTML dan aset PostgreSQL di hosting cocok dengan hasil build.
 - [x] [Dokumentasi deployment](docs/deployment.md), pengujian otomatis demo di CI dan pemeriksaan publik manual via Actions.
 - [x] [CI aplikasi](https://github.com/Pip0001/SalingIsi/actions/runs/53080869497) dan [tes Chrome pada URL publik](https://github.com/Pip0001/SalingIsi/actions/runs/53080875098) lulus setelah tes mengizinkan pemeriksaan Cloudflare dari domain demo. Tag dan GitHub Release v1.2.0 terverifikasi pada commit `a760b5a`.
 
-GitHub Pages tidak dapat diaktifkan dengan izin integrasi yang tersedia. Demo di Sites tidak menerima data responden lintas perangkat. Berikutnya untuk v1.3.0, verifikasi kepemilikan email kampus dan tinjau keamanan aplikasi lengkap.
+### Migrasi demo ke GitHub Pages
+
+- [x] Konfigurasi Pages memakai GitHub Actions. Jalur aset, ilustrasi dan prototipe mengikuti `/SalingIsi/`.
+- [x] Workflow menerbitkan build demo setelah tes di main dan memeriksa URL publik dengan Chrome.
+- [ ] Verifikasi deployment dan simulasi pertukaran pada domain GitHub.
+
+Demo hanya menyimpan data sementara per tab. Berikutnya untuk v1.3.0, verifikasi kepemilikan email kampus dan tinjau keamanan aplikasi lengkap.

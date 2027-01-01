@@ -2,7 +2,7 @@
 
 ## v1.2.0 — Live Demo
 
-**[Buka SalingIsi](https://salingisi-pcr.david-0294.chatgpt.site)** langsung dari browser tanpa instalasi atau pendaftaran.
+**[Buka SalingIsi](https://pip0001.github.io/SalingIsi/)** langsung dari browser tanpa instalasi atau pendaftaran.
 
 - Gunakan **Ganti peran** untuk mencoba sisi pengirim dan penerima ajakan dalam satu tab.
 - Data fiktif tersimpan sementara di PGlite dan kembali ke kondisi awal saat halaman dimuat ulang.

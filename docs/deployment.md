@@ -1,6 +1,6 @@
 # Deployment demo SalingIsi
 
-[Demo publik](https://salingisi-pcr.david-0294.chatgpt.site) · [Arsitektur aplikasi lengkap](architecture.md)
+[Demo publik](https://pip0001.github.io/SalingIsi/) · [Arsitektur aplikasi lengkap](architecture.md)
 
 ## Cara mencoba
 
@@ -14,7 +14,7 @@
 
 | | Demo publik | Aplikasi lengkap |
 | --- | --- | --- |
-| Hosting | Aset statis melalui Sites | Node.js dan PostgreSQL |
+| Hosting | Aset statis melalui GitHub Pages | Node.js dan PostgreSQL |
 | Identitas | Peran fiktif yang dapat diganti | Akun dan sesi pengguna |
 | Penyimpanan | PGlite dalam memori per tab | Database persisten |
 | Pertukaran | Simulasi kedua peran dalam satu tab | Dua mahasiswa di perangkat masing-masing |
@@ -35,8 +35,12 @@ npm run test:demo
 
 Mode Vite `portfolio` menghubungkan UI ke [sesi tab](../demo/session.js) dan [adapter PGlite](../demo/database.js). Keduanya memakai aturan dari store, skema dan seed yang sama dengan aplikasi lengkap. Demo tidak memerlukan file .env, URL database atau proses backend. Peramban perlu mendukung WebAssembly. Unduhan awal mencakup modul Wasm dan data PostgreSQL sekitar 14 MB sebelum kompresi.
 
-Publikasikan **hanya isi dist-demo/** sebagai root situs statis HTTPS. Pertahankan nama file dan jalur aset. Sajikan .wasm sebagai application/wasm dan .data sebagai application/octet-stream. Jangan unggah root repositori, file konfigurasi lokal atau hasil build server. Untuk menguji di laptop, gunakan `npx vite preview --outDir dist-demo` dan buka URL localhost yang ditampilkan.
+Publikasikan **hanya isi dist-demo/** sebagai root situs statis HTTPS. Pertahankan nama file dan jalur aset. Sajikan .wasm sebagai application/wasm dan .data sebagai application/octet-stream. Jangan unggah root repositori, file konfigurasi lokal atau hasil build server. Untuk menguji di laptop, gunakan `npx vite preview --mode portfolio --outDir dist-demo` dan buka URL localhost yang ditampilkan.
 
-GitHub Actions memeriksa build biasa, tes aplikasi, tes UI, build demo dan simulasi demo tanpa akses API. Publikasi Sites dilakukan terpisah setelah pemeriksaan. Push ke GitHub tidak otomatis mengubah situs publik. Setelah publikasi, jalankan `TEST_LIVE_DEMO=1 npm run test:demo` di Bash atau set `$env:TEST_LIVE_DEMO="1"` di PowerShell dan jalankan `npm run test:demo`. Tes mengunjungi URL publik di atas. Hapus variabel tersebut untuk kembali ke pengujian lokal.
+## GitHub Pages
 
-Untuk memeriksa URL dari runner GitHub, pilih **Actions → Verify public SalingIsi demo → Run workflow**. Pemeriksaan ini terpisah dari build agar gangguan jaringan hosting tidak menghambat pengembangan lokal.
+Pilih **Settings → Pages → Build and deployment → GitHub Actions**. Mode `portfolio` memakai jalur `/SalingIsi/`. Buka jalur itu juga saat mencoba preview lokal. Build aplikasi lengkap tetap memakai `/`.
+
+Setiap push ke `main` menjalankan [Test and build SalingIsi](../.github/workflows/check-salingisi.yml). Setelah tes PostgreSQL, build aplikasi, tes UI dan simulasi demo lulus, workflow menerbitkan artefak `dist-demo` ke Pages. Pull request dan tag hanya menjalankan pemeriksaan. Untuk menerbitkan ulang, jalankan workflow tersebut secara manual dari `main`.
+
+Setelah deployment, Chrome menguji pertukaran dua arah, isolasi tab dan reset di URL publik. Untuk mengulangi tes tanpa deployment, pilih **Actions → Verify public SalingIsi demo → Run workflow**. Di Bash gunakan `TEST_LIVE_DEMO=1 npm run test:demo`. Di PowerShell jalankan `$env:TEST_LIVE_DEMO="1"`, lalu `npm run test:demo`. Hapus variabel tersebut untuk kembali ke pengujian lokal.

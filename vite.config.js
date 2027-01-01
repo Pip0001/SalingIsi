@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
       },
     ],
     ...(demo && {
+      base: '/SalingIsi/',
       envPrefix: 'PUBLIC_DEMO_ONLY_',
       define: { 'process.env.CAMPUS_EMAIL_DOMAIN': 'undefined' },
     }),

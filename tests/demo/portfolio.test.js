@@ -11,7 +11,7 @@ test(
     t.after(() => browser.close())
     const context = await browser.newContext()
     const live = process.env.TEST_LIVE_DEMO === '1'
-    const origin = live ? 'https://salingisi-pcr.david-0294.chatgpt.site' : 'https://demo.invalid'
+    const base = new URL('/SalingIsi/', live ? 'https://pip0001.github.io' : 'https://demo.invalid')
     const unexpected = []
     const mime = {
       js: 'text/javascript',
@@ -26,15 +26,14 @@ test(
     // Serve only the static build from memory. No server, cookies or network fallback.
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url())
-      const path = url.pathname === '/' ? '/index.html' : url.pathname
-      // Sites uses a same-origin Cloudflare browser check on public pages.
-      if (live && url.origin === origin && path.startsWith('/cdn-cgi/challenge-platform/h/g/jsd/oneshot/') && route.request().method() === 'POST') return route.continue()
-      if (url.origin !== origin || path.startsWith('/api/') || route.request().method() !== 'GET') {
-        unexpected.push(path)
+      const path = url.pathname.slice(base.pathname.length) || 'index.html'
+      if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname) ||
+          path.startsWith('api/') || route.request().method() !== 'GET') {
+        unexpected.push(url.pathname)
         return route.abort()
       }
       if (live) return route.continue()
-      const body = await readFile('dist-demo' + path)
+      const body = await readFile('dist-demo/' + path)
       return route.fulfill({ body, contentType: mime[path.split('.').at(-1)] })
     })
     const open = async () => {
@@ -44,11 +43,12 @@ test(
         if (m.type() === 'error') console.log(m.text().slice(0, 220))
       })
       p.setDefaultTimeout(20000)
-      await p.goto(origin)
+      await p.goto(base.href)
       await p.locator('.dashboard').waitFor()
       return p
     }
     const page = await open()
+    await page.locator('img[src$="sahabat.webp"]').evaluate((img) => img.decode())
     const role = page.getByLabel('Ganti peran demo')
     const study = (p) => p.locator('.card').filter({ hasText: 'Pengaruh AI' })
     await study(page).getByText('Ajak Tukar').click()

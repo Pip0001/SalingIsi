@@ -272,7 +272,7 @@ function App() {
 function Brand() {
   return (
     <a href="#jelajahi" className="brand" aria-label="Beranda SalingIsi">
-      <img src="/logo.svg" alt="" />
+      <img src={import.meta.env.BASE_URL + "logo.svg"} alt="" />
       Saling<span>Isi</span>
     </a>
   )

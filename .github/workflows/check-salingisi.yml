@@ -58,3 +58,28 @@ jobs:
             -d '{"email":"test@mahasiswa.pcr.ac.id","nim":"2555309003","name":"Uji CI","password":"test-password","confirm":"test-password","department":"Teknologi Informasi","program":"Teknik Informatika"}' \
             http://127.0.0.1:3000/api/auth/register -o /dev/null
           curl -fsS -b "$RUNNER_TEMP/cookies" http://127.0.0.1:3000/api/state -o /dev/null
+      - name: Upload tested demo
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist-demo
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v5
+  verify:
+    needs: deploy
+    uses: ./.github/workflows/verify-live-demo.yml

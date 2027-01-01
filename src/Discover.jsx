@@ -53,7 +53,7 @@ function Hero() {
         <div><GraduationCap size={17} />{campus}</div>
         <h1>Hai, {me.name.split(' ')[0]}!<br />Yuk, saling bantu!</h1>
         <button className="primary" onClick={() => open('create')}><Plus size={18} />Buat Riset</button>
-        <img src="/sahabat.webp" alt="" fetchPriority="high" />
+        <img src={import.meta.env.BASE_URL + "sahabat.webp"} alt="" fetchPriority="high" />
         <button className="guide" title="Cara Kerja" aria-label="Cara Kerja" onClick={() => open('info')}>
           <CircleHelp size={19} />
         </button>
