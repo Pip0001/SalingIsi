@@ -34,5 +34,6 @@ Build lokal berhasil dan 38 tes lulus dengan PostgreSQL. Lima tangkapan layar me
 - [x] Playwright dan axe-core di CI. Sesi desktop dan ponsel menguji satu pertukaran hingga kedua pemilik menerima hasil.
 - [x] Build, pemeriksaan referensi, 39 tes aplikasi dan satu skenario UI lulus lokal.
 - [ ] Verifikasi CI dan publikasi tag v1.1.0.
+- CI awal gagal memasang Chromium pada Ubuntu 26.04. Runner dipatok ke Ubuntu 24.04 dengan Chrome bawaan.
 
 Pengujian dengan pembaca layar dan browser lain masih terbuka. Berikutnya untuk v1.2.0, siapkan deployment dan pisahkan data demo publik dari data mahasiswa.

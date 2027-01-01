@@ -25,7 +25,7 @@ npx playwright install chromium --only-shell
 npm run test:ui
 ```
 
-Di Linux yang memerlukan pustaka sistem, gunakan `npx playwright install --with-deps chromium --only-shell`. Alternatifnya, arahkan `CHROMIUM_PATH` ke executable Chromium. Tes memulai server demo loopback pada port bebas dan membuat skema acak di `TEST_DATABASE_URL` atau `DATABASE_URL`. Jalankan ulang build setelah mengubah frontend.
+Di Linux yang memerlukan pustaka sistem, gunakan `npx playwright install --with-deps chromium --only-shell`. CI memakai Chrome bawaan runner Ubuntu 24.04. Alternatifnya, arahkan `CHROMIUM_PATH` ke executable Chromium. Tes memulai server demo loopback pada port bebas dan membuat skema acak di `TEST_DATABASE_URL` atau `DATABASE_URL`. Jalankan ulang build setelah mengubah frontend.
 
 Playwright membuka dua sesi Raka dan Nadia. Skenario memeriksa Tab, Enter, Escape, fokus setelah menutup dialog dan menu, pengiriman ajakan, penerimaan, jawaban terkunci, lalu keterlihatan hasil kedua pihak. axe-core memeriksa halaman akun, Jelajahi, pembuatan dan detail riset, Pertukaran, pengisian serta hasil menggunakan aturan otomatis WCAG 2.0 dan 2.1 tingkat A dan AA.
 
