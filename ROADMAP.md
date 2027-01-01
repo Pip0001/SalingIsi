@@ -7,7 +7,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | 1.0.0 | Portofolio, dokumentasi visual, diagram, CI dan GitHub Release | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.0.0) |
 | 1.1.0 | Audit aksesibilitas, dokumentasi API dan perluasan tes UI | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.1.0) |
 | 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.2.0) |
-| 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | Menunggu verifikasi rilis |
+| 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.0) |
 | 1.4.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
 | 2.0.0 | Prioritas fitur berdasarkan hasil evaluasi pengguna | Menunggu evaluasi |
 
@@ -61,6 +61,6 @@ Demo hanya menyimpan data sementara per tab. Berikutnya untuk v1.3.0, verifikasi
 - [x] Perbarui Sharp untuk pengolahan poster, batasi ukuran permintaan autentikasi dan cegah penyematan halaman ke dalam frame.
 - [x] 43 tes PostgreSQL dan logika aplikasi lulus. Playwright menguji registrasi ponsel, akses sebelum dan sesudah verifikasi, serta aksesibilitas. Audit npm tidak melaporkan kerentanan yang diketahui.
 - [x] Pengiriman melalui SMTP dengan TLS diuji menggunakan server lokal yang menangkap email tanpa meneruskannya.
-- [ ] Verifikasi CI, tag dan GitHub Release v1.3.0.
+- [x] [CI, deployment dan demo publik](https://github.com/Pip0001/SalingIsi/actions/runs/53084252655) lulus. Tag dan GitHub Release v1.3.0 terverifikasi pada commit `20ba47a`.
 
 Pengiriman ke kotak masuk PCR belum diuji. Sebelum penggunaan kampus, atur SMTP, HTTPS, kuota kirim dan uji penerimaan dengan akun berizin. Kepemilikan NIM dan status aktif belum terhubung ke sistem akademik. Berikutnya untuk v1.4.0, uji kegunaan bersama mahasiswa dan ukur SUS.
