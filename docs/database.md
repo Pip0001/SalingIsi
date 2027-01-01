@@ -1,0 +1,89 @@
+# PostgreSQL data model
+
+[Portfolio](../README.md) · [Architecture](architecture.md) · [Full schema](../server/schema.sql)
+
+The diagram covers all ten tables. It lists selected columns and labels only database-enforced foreign keys as **FK**. The edges describe application relationships, including those implemented in code.
+
+```mermaid
+erDiagram
+  accounts ||--o{ logins : opens
+  accounts ||--o{ studies : owns
+  accounts ||--o{ saved : bookmarks
+  accounts ||--o{ notices : receives
+  accounts |o--o{ volunteers : submits
+  guests |o--o{ volunteers : submits
+  studies ||--o{ study_forms : versions
+  studies ||--o{ saved : bookmarked
+  studies ||--o{ volunteers : collects
+  studies |o--o{ notices : concerns
+  studies ||--o{ swaps : study_A
+  studies ||--o{ swaps : study_B
+  studies |o--o| study_posters : displays
+  accounts {
+    int id PK
+    text nim UK
+    text email UK
+    text department
+    text program
+  }
+  logins {
+    text token PK
+    int uid
+    bigint expires
+  }
+  guests {
+    int id PK
+    text token UK
+  }
+  studies {
+    int id PK
+    int owner
+    text share_key UK
+    text spec
+    int paused
+    bigint priority_until
+  }
+  study_forms {
+    int sid PK,FK
+    int version PK
+    text questions
+  }
+  study_posters {
+    uuid key PK
+    bytea image
+    bytea thumbnail
+  }
+  saved {
+    int uid PK
+    int sid PK,FK
+  }
+  notices {
+    int id PK
+    int uid
+    int study_id FK
+    int seen
+  }
+  volunteers {
+    int sid PK,FK
+    int uid PK
+    text answers
+    bigint submitted
+  }
+  swaps {
+    int id PK
+    int a
+    int b
+    int sa FK
+    int sb FK
+    text status
+    text aa
+    text ab
+    bigint deadline
+    bigint cancel_due
+  }
+```
+
+- **Identity.** Registered accounts share the user ID space with seeded demo profiles. Demo profiles are defined in [seed.js](../server/seed.js). Guest responses use the negative guest ID. A guest cookie identifies a browser, so it cannot guarantee one submission per person across devices.
+- **Studies.** The JSON string in `studies.spec` includes the form configuration and optional poster key. `study_forms` keeps question versions. A poster reference lives inside the JSON document.
+- **Participation.** The composite key `(sid, uid)` prevents duplicate volunteer rows for the same identity. Each swap has two users (`a`, `b`) and two studies (`sa`, `sb`). The application controls when each response becomes visible.
+- **Storage.** The SQL schema also includes authentication material, reminder flags and indexes omitted here. Keep database exports, research responses and recovery codes private.

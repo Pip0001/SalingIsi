@@ -2,19 +2,16 @@ name: Test and build SalingIsi
 on:
   push:
     branches: [main]
-    paths:
-      - 'server/**'
-      - 'config/**'
-      - 'src/**'
-      - 'shared/**'
-      - 'tests/**'
-      - 'package*.json'
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:16-alpine
@@ -36,6 +33,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+      - name: Check portfolio assets and release version
+        run: |
+          node scripts/check-portfolio.js
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          fi
       - run: npm ci
       - run: npm test
       - run: npm run build
