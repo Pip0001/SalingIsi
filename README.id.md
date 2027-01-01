@@ -1,5 +1,11 @@
 # SalingIsi
 
+**[Coba demo publik](https://salingisi-pcr.david-0294.chatgpt.site)** · [Panduan demo dan deployment](docs/deployment.md)
+
+Langsung coba sebagai Raka tanpa mendaftar. Kirim ajakan untuk riset AI milik Nadia, lalu pilih **Ganti peran → Nadia Putri** dan buka **Pertukaran**. Setelah Nadia mengisi, kembali ke Raka untuk menyelesaikan pertukaran.
+
+Gunakan data fiktif saja. Data demo terpisah per tab dan hilang saat halaman dimuat ulang. Akun sebenarnya, unggahan poster dan tautan riset lintas perangkat tersedia di aplikasi lengkap.
+
 [English overview](README.md) · [Arsitektur](docs/architecture.md) · [ERD](docs/database.md) · [Roadmap](ROADMAP.md)
 
 SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan uji aplikasi. Kamu bisa langsung membantu secara sukarela, bahkan saat belum punya riset sendiri.

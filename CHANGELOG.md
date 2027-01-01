@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.2.0 — Live Demo
+
+**[Buka SalingIsi](https://salingisi-pcr.david-0294.chatgpt.site)** langsung dari browser tanpa instalasi atau pendaftaran.
+
+- Gunakan **Ganti peran** untuk mencoba sisi pengirim dan penerima ajakan dalam satu tab.
+- Data fiktif tersimpan sementara di PGlite dan kembali ke kondisi awal saat halaman dimuat ulang.
+- GitHub Actions menguji isolasi tab, pergantian peran, pengiriman dua jawaban dan reset demo.
+- Aplikasi Node.js dan PostgreSQL tetap tersedia untuk penggunaan lokal. Tidak ada migrasi database.
+
+Gunakan data contoh saja. Demo tidak menyediakan akun sungguhan, unggahan poster atau tautan pengumpulan respons lintas perangkat.
+
+[Panduan demo dan deployment](https://github.com/Pip0001/SalingIsi/blob/v1.2.0/docs/deployment.md)
+
 ## v1.1.0 — Aksesibilitas, API dan pengujian UI
 
 - Lewati navigasi dengan Tab dan Enter. Escape mengembalikan fokus setelah dialog atau menu profil ditutup.

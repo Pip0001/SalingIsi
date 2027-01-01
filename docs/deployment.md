@@ -1,0 +1,42 @@
+# Deployment demo SalingIsi
+
+[Demo publik](https://salingisi-pcr.david-0294.chatgpt.site) · [Arsitektur aplikasi lengkap](architecture.md)
+
+## Cara mencoba
+
+1. Halaman terbuka sebagai **Raka Pratama**. Cari **Pengaruh AI terhadap Produktivitas Belajar Mahasiswa** dan pilih **Ajak Tukar → Kirim Ajakan**.
+2. Tutup dialog lalu pilih **Nadia Putri** di **Ganti peran**. Buka **Pertukaran**, pilih ajakan Raka, lalu **Terima Ajakan**. Isi riset dan kirim jawaban. Hasilnya masih terkunci.
+3. Kembali menjadi Raka di tab yang sama. Buka **Pertukaran**, pilih Nadia dan selesaikan formulir. Buka **Lihat Hasil**.
+4. Untuk mencoba kontribusi tanpa riset, pilih **Nara Wijaya** dan gunakan **Isi Sukarela** pada riset yang sesuai.
+5. Pilih **Ulangi demo** atau muat ulang halaman untuk kembali ke kondisi awal.
+
+## Batas data
+
+| | Demo publik | Aplikasi lengkap |
+| --- | --- | --- |
+| Hosting | Aset statis melalui Sites | Node.js dan PostgreSQL |
+| Identitas | Peran fiktif yang dapat diganti | Akun dan sesi pengguna |
+| Penyimpanan | PGlite dalam memori per tab | Database persisten |
+| Pertukaran | Simulasi kedua peran dalam satu tab | Dua mahasiswa di perangkat masing-masing |
+| Tautan dan poster | Dinonaktifkan | Tersedia |
+
+Jangan masukkan identitas, kata sandi atau data riset asli. Semua peran dalam satu tab dapat diakses pengunjung yang sama. Batas ini berguna untuk demonstrasi, bukan untuk privasi antarperan. Muat ulang menghapus data simulasi, tetapi file CSV yang diunduh tetap ada di perangkat. Membuka tautan uji eksternal dapat meninggalkan situs demo.
+
+## Build dan publikasi
+
+Gunakan Node.js 24 dan npm dari root repositori.
+
+```sh
+npm ci
+npm run build:demo
+npx playwright install chromium --only-shell
+npm run test:demo
+```
+
+Mode Vite `portfolio` menghubungkan UI ke [sesi tab](../demo/session.js) dan [adapter PGlite](../demo/database.js). Keduanya memakai aturan dari store, skema dan seed yang sama dengan aplikasi lengkap. Demo tidak memerlukan file .env, URL database atau proses backend. Peramban perlu mendukung WebAssembly. Unduhan awal mencakup modul Wasm dan data PostgreSQL sekitar 14 MB sebelum kompresi.
+
+Publikasikan **hanya isi dist-demo/** sebagai root situs statis HTTPS. Pertahankan nama file dan jalur aset. Sajikan .wasm sebagai application/wasm dan .data sebagai application/octet-stream. Jangan unggah root repositori, file konfigurasi lokal atau hasil build server. Untuk menguji di laptop, gunakan `npx vite preview --outDir dist-demo` dan buka URL localhost yang ditampilkan.
+
+GitHub Actions memeriksa build biasa, tes aplikasi, tes UI, build demo dan simulasi demo tanpa akses API. Publikasi Sites dilakukan terpisah setelah pemeriksaan. Push ke GitHub tidak otomatis mengubah situs publik. Setelah publikasi, jalankan `TEST_LIVE_DEMO=1 npm run test:demo` di Bash atau set `$env:TEST_LIVE_DEMO="1"` di PowerShell dan jalankan `npm run test:demo`. Tes mengunjungi URL publik di atas. Hapus variabel tersebut untuk kembali ke pengujian lokal.
+
+Untuk memeriksa URL dari runner GitHub, pilih **Actions → Verify public SalingIsi demo → Run workflow**. Pemeriksaan ini terpisah dari build agar gangguan jaringan hosting tidak menghambat pengembangan lokal.

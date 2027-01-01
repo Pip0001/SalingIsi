@@ -1,3 +1,27 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-export default defineConfig({ plugins: [react()] })
+import { fileURLToPath } from 'node:url'
+
+export default defineConfig(({ mode }) => {
+  const demo = mode === 'portfolio'
+  return {
+    plugins: [
+      react(),
+      demo && {
+        name: 'portfolio-store',
+        enforce: 'pre',
+        resolveId(id, importer) {
+          if (!importer?.endsWith('/server/store.js')) return
+          if (
+            ['./database.js', './auth.js', './posters.js', 'node:crypto', 'node:util'].includes(id)
+          )
+            return fileURLToPath(new URL('./demo/database.js', import.meta.url))
+        },
+      },
+    ],
+    ...(demo && {
+      envPrefix: 'PUBLIC_DEMO_ONLY_',
+      define: { 'process.env.CAMPUS_EMAIL_DOMAIN': 'undefined' },
+    }),
+  }
+})

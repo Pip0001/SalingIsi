@@ -1,12 +1,18 @@
 ![SalingIsi — student surveys and app testing](docs/images/banner.jpg)
 
 [![Build and test](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml/badge.svg?branch=main)](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml)
-[![Latest release](https://img.shields.io/badge/release-v1.1.0-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.1.0)
+[![Latest release](https://img.shields.io/badge/release-v1.2.0-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.2.0)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-246c54)
 ![React 19](https://img.shields.io/badge/React-19-246c54)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-6148aa)
 
 # SalingIsi
+
+**[Try the live demo →](https://salingisi-pcr.david-0294.chatgpt.site)** · No signup or installation required.
+
+Start as Raka, choose **Ajak Tukar** on Nadia’s AI study and send the invitation. Switch to **Nadia Putri** using **Ganti peran** to accept it in **Pertukaran**. Switch back to Raka after submitting to complete the exchange. [Step-by-step guide](docs/deployment.md)
+
+The public demo runs PostgreSQL in browser memory with PGlite. Each tab has its own fictional data. Refreshing resets the session. Use sample data only. Real accounts, poster uploads and cross-device sharing are available in the full application.
 
 **Find student research participants on campus.** SalingIsi brings surveys and app testing tasks into one searchable catalog. Students can volunteer in minutes or arrange a two-way exchange when both need feedback.
 
@@ -60,7 +66,7 @@ Open [the local login page](http://127.0.0.1:3000/login), expand **Coba akun dem
 
 The setup script generates local credentials in `.env`. PostgreSQL runs on port 5433. Demo access is restricted to loopback. Stop the server with Ctrl+C and use `docker compose stop` to stop PostgreSQL without removing its volume. For standard login, use `npm start` without the demo flag.
 
-**Scope.** This is a local portfolio release configured for Politeknik Caltex Riau. The interface is in Indonesian. NIM and email format checks do not verify campus membership. Use synthetic data for evaluation. Public hosting and campus email verification are planned.
+**Scope.** The full application is configured for Politeknik Caltex Riau. The interface is in Indonesian. NIM and email format checks do not verify campus membership. Use synthetic data for evaluation. Campus email verification is planned. The public demo is separate from the full application.
 
 ## Accessibility and browser tests
 

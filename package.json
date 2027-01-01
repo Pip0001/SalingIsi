@@ -1,6 +1,6 @@
 {
   "name": "salingisi",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Pertukaran kuesioner dan uji aplikasi antarmahasiswa satu kampus",
@@ -15,7 +15,9 @@
     "import:sqlite": "node server/import-sqlite.js",
     "db:setup": "node scripts/setup-db.js",
     "db:start": "docker compose up -d --wait",
-    "test:ui": "node --test tests/ui/*.test.js"
+    "test:ui": "node --test tests/ui/*.test.js",
+    "build:demo": "vite build --mode portfolio --outDir dist-demo",
+    "test:demo": "node --test tests/demo/*.test.js"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
@@ -26,6 +28,7 @@
     "sharp": "^0.34.5"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.15",
     "@vitejs/plugin-react": "^5.2.0",
     "axe-core": "^4.11.0",
     "playwright": "^1.56.1",

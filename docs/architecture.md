@@ -2,6 +2,8 @@
 
 [Portfolio](../README.md) · [Database diagram](database.md) · [Panduan Indonesia](../README.id.md)
 
+The [public demo](deployment.md) runs entirely in the browser. The following diagram describes the full application.
+
 SalingIsi runs as one Node.js application and one PostgreSQL database. The browser and API share an origin. In production mode Node serves the Vite build from `dist/`. Development uses Vite middleware.
 
 ```mermaid

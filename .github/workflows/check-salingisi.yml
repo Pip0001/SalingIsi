@@ -46,6 +46,8 @@ jobs:
       - name: Locate Chrome on the hosted runner
         run: echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - run: npm run test:ui
+      - run: npm run build:demo
+      - run: npm run test:demo
       - name: Check server startup and PostgreSQL login
         run: |
           node server/index.js &

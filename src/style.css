@@ -2370,3 +2370,29 @@ dialog::backdrop { background:#0b2c2866 }
 }
 #konten:focus { outline: 3px solid var(--accent); outline-offset: 3px }
 #konten { scroll-margin-top: 96px }
+
+.demo-strip {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px 16px;
+  padding:10px 12px;
+  color:white;
+  background:#133d35;
+  font-size:13px;
+}
+.demo-strip select, .demo-strip button {
+  border:1px solid #a8e4cc;
+  font:inherit;
+  font-weight:700;
+  color:#133d35;
+  background:#ddfbee;
+  padding:7px 10px;
+  border-radius:9px;
+  cursor:pointer;
+}
+.demo-strip button { color:white; background:transparent }
+@media (max-width:480px) {
+  .demo-strip { font-size:12px; gap:6px 10px }
+}

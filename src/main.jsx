@@ -32,8 +32,10 @@ const tabs = [
   ['riset', 'Riset Saya', Files],
   ['simpan', 'Tersimpan', Bookmark],
 ]
+const portfolio = import.meta.env.MODE === 'portfolio'
 const current = () => tabs.find(([key]) => location.hash === '#' + key)?.[0] || 'jelajahi'
 async function api(action, body) {
+  if (import.meta.env.MODE === 'portfolio') return (await import('../demo/session')).request(action, body)
   const res = await fetch(
     '/api/' + action,
     body
@@ -113,7 +115,7 @@ function App() {
     window.addEventListener('hashchange', onHash)
     document.addEventListener('visibilitychange', refresh)
     refresh()
-    const id = setInterval(refresh, 12000)
+    const id = portfolio ? null : setInterval(refresh, 12000)
     return () => {
       clearInterval(id)
       document.removeEventListener('visibilitychange', refresh)
@@ -150,13 +152,13 @@ function App() {
         <Brand />
         {failed ? (
           <>
-            <p>Server belum terhubung.</p>
+            <p>{portfolio ? 'Demo gagal dimuat. Coba muat ulang di browser terbaru.' : 'Server belum terhubung.'}</p>
             <button className="secondary" onClick={refresh}>
               Coba lagi
             </button>
           </>
         ) : (
-          <p>Memuat riset…</p>
+          <p>{portfolio ? 'Menyiapkan demo di tab ini…' : 'Memuat riset…'}</p>
         )}
       </div>
     )
@@ -212,6 +214,20 @@ function App() {
         event.preventDefault()
         document.getElementById('konten').focus()
       }}>Lewati navigasi</a>
+      {portfolio && (
+        <div className="demo-strip">
+          <strong>Demo</strong>
+          <span>Data fiktif · Reset saat dimuat ulang</span>
+          <label htmlFor="demo-role">Ganti peran</label>
+          <select id="demo-role" aria-label="Ganti peran demo" disabled={busy} value={me.id}
+            onChange={event => act('switch', { uid: Number(event.target.value) }, { goto: 'jelajahi' })}>
+            {data.users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
+          </select>
+          <button onClick={() => {
+            if (window.confirm('Hapus perubahan di tab ini dan mulai lagi?')) location.reload()
+          }}>Ulangi demo</button>
+        </div>
+      )}
       <Header />
       {failed && (
         <div className="offline">
@@ -339,7 +355,7 @@ function Header() {
                 </small>
                 <small>{campus}</small>
                 <hr />
-                <button onClick={async () => {
+                {!portfolio && <button onClick={async () => {
                   try {
                     await api('auth/logout', {})
                     location.replace('/login')
@@ -349,7 +365,7 @@ function Header() {
                 }}>
                   <LogOut size={17} />
                   Keluar
-                </button>
+                </button>}
                 <button onClick={() => open('info')}>
                   <CircleHelp size={17} />
                   Cara kerja
@@ -456,6 +472,6 @@ function Notices() {
 }
 const shareKey = new URLSearchParams(location.search).get('isi')
 createRoot(document.getElementById('root')).render(
-  ['/login', '/register', '/forgot-password'].includes(location.pathname) ? <Auth /> :
+  portfolio ? <App /> : ['/login', '/register', '/forgot-password'].includes(location.pathname) ? <Auth /> :
   shareKey === null ? <App /> : <SharedStudy shareKey={shareKey} />,
 )

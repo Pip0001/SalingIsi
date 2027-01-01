@@ -25,3 +25,4 @@ data-backup*/
 *.dump
 *.sql.gz
 *.backup
+dist-demo/

@@ -6,7 +6,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | --- | --- | --- |
 | 1.0.0 | Portofolio, dokumentasi visual, diagram, CI dan GitHub Release | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.0.0) |
 | 1.1.0 | Audit aksesibilitas, dokumentasi API dan perluasan tes UI | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.1.0) |
-| 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | Direncanakan |
+| 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | Demo aktif, verifikasi rilis |
 | 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | Direncanakan |
 | 1.4.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
 | 2.0.0 | Prioritas fitur berdasarkan hasil evaluasi pengguna | Menunggu evaluasi |
@@ -37,3 +37,13 @@ Build lokal berhasil dan 38 tes lulus dengan PostgreSQL. Lima tangkapan layar me
 - CI awal gagal memasang Chromium pada Ubuntu 26.04. Runner dipatok ke Ubuntu 24.04 dengan Chrome bawaan.
 
 Pengujian dengan pembaca layar dan browser lain masih terbuka. Berikutnya untuk v1.2.0, siapkan deployment dan pisahkan data demo publik dari data mahasiswa.
+
+### v1.2.0 — Deployment dan live demo
+
+- [x] [Demo publik](https://salingisi-pcr.david-0294.chatgpt.site) di Sites dengan PGlite di memori per tab. Aplikasi lokal tetap memakai PostgreSQL terpisah.
+- [x] Ganti peran, pertukaran dua arah, reset dan isolasi tab lulus tes browser pada build statis tanpa akses API.
+- [x] Build aplikasi utama, 39 tes aplikasi dan skenario antarmuka dua sesi lulus lokal. HTML dan aset PostgreSQL di hosting cocok dengan hasil build.
+- [x] [Dokumentasi deployment](docs/deployment.md), pengujian otomatis demo di CI dan pemeriksaan publik manual via Actions.
+- [ ] Periksa alur dari jaringan publik dan verifikasi rilis v1.2.0.
+
+GitHub Pages tidak dapat diaktifkan dengan izin integrasi yang tersedia. Demo di Sites tidak menerima data responden lintas perangkat. Berikutnya untuk v1.3.0, verifikasi kepemilikan email kampus dan tinjau keamanan aplikasi lengkap.

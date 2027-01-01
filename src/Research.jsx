@@ -156,7 +156,7 @@ export function Mine() {
                 </button>
                 <button className="secondary" title="Edit Riset" aria-label={'Edit Riset ' + s.title}
                   onClick={() => open('create', { id: s.id })}><Pencil size={16} /> Edit</button>
-                {!s.paused && <ShareLink study={s} />}
+                {import.meta.env.MODE !== 'portfolio' && !s.paused && <ShareLink study={s} />}
                 <StudyMenu s={s} toggle={toggle} />
               </div>
             </article>
@@ -464,8 +464,10 @@ export function Builder({ dialog: { back, id } }) {
                 {...bind('desc')}
               />
             </label>
-            <PosterPicker src={poster} loading={loadingPoster} setLoading={setLoadingPoster}
-              onChange={posterUpload => update({ posterUpload })} />
+            {import.meta.env.MODE === 'portfolio' ? (
+              <small>Unggahan poster dan tautan berbagi tersedia di aplikasi lengkap.</small>
+            ) : <PosterPicker src={poster} loading={loadingPoster} setLoading={setLoadingPoster}
+              onChange={posterUpload => update({ posterUpload })} />}
             {data.type === 'app' && (
               <>
                 <label>
