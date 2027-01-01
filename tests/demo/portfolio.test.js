@@ -27,6 +27,8 @@ test(
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url())
       const path = url.pathname === '/' ? '/index.html' : url.pathname
+      // Sites uses a same-origin Cloudflare browser check on public pages.
+      if (live && url.origin === origin && path.startsWith('/cdn-cgi/challenge-platform/h/g/jsd/oneshot/') && route.request().method() === 'POST') return route.continue()
       if (url.origin !== origin || path.startsWith('/api/') || route.request().method() !== 'GET') {
         unexpected.push(path)
         return route.abort()
