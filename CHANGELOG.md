@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.1 — Gmail API
+
+- Server mengirim kode verifikasi dalam format teks dan HTML melalui Gmail API dengan izin `gmail.send`.
+- Perintah `npm run gmail:setup` membantu pengelola memberi izin OAuth 2.0 satu kali. Mahasiswa tidak perlu menghubungkan akun Google.
+- Konfigurasi Gmail API menggantikan SMTP. Akun yang sudah terverifikasi tetap aktif. Tidak ada migrasi database baru.
+
+Ikuti [panduan pengirim](https://github.com/Pip0001/SalingIsi/blob/v1.3.1/README.id.md#verifikasi-email-kampus) sebelum memperbarui server. Pengujian otomatis memakai simulasi Google. Penerimaan email di PCR masih perlu diuji dengan akun berizin.
+
 ## v1.3.0 — Verifikasi email kampus
 
 - Pendaftaran dan login pertama akun lama memerlukan kode sekali pakai. Masa berlaku 10 menit dengan maksimal 5 percobaan. Kirim ulang tersedia setelah 60 detik.

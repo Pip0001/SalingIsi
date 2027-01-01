@@ -127,7 +127,8 @@ test('Registrasi membutuhkan kode sebelum sesi PostgreSQL diterbitkan', { timeou
   const server = fork('server/index.js', ['--local-mail'], {
     silent: true,
     env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: url, UI_TEST_SCHEMA: schema,
-      PORT: '0', HOST: '127.0.0.1', COOKIE_SECURE: '0', SMTP_HOST: '' },
+      PORT: '0', HOST: '127.0.0.1', COOKIE_SECURE: '0', SMTP_HOST: '',
+      GMAIL_CLIENT_ID: '', GMAIL_CLIENT_SECRET: '', GMAIL_FROM: '', GMAIL_REFRESH_TOKEN: '' },
   })
   let output = ''
   server.stdout.on('data', chunk => { output += chunk })

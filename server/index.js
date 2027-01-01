@@ -185,7 +185,7 @@ if (dev) {
     server: {
       middlewareMode: true,
       hmr: { server },
-      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/**', '**/*.sqlite*', '**/*.db*'] },
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/client_secret*.json', '**/credentials.json', '**/token.json', '**/.git/**', '**/data/**', '**/*.sqlite*', '**/*.db*'] },
     },
   })
 }

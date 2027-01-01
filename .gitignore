@@ -26,3 +26,8 @@ data-backup*/
 *.sql.gz
 *.backup
 dist-demo/
+
+# Google OAuth (jangan simpan di public/)
+client_secret*.json
+credentials.json
+token.json

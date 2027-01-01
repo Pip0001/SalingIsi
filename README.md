@@ -1,7 +1,7 @@
 ![SalingIsi — student surveys and app testing](docs/images/banner.jpg)
 
 [![Build and test](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml/badge.svg?branch=main)](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml)
-[![Latest release](https://img.shields.io/badge/release-v1.3.0-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.0)
+[![Latest release](https://img.shields.io/badge/release-v1.3.1-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.1)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-246c54)
 ![React 19](https://img.shields.io/badge/React-19-246c54)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-6148aa)
@@ -68,10 +68,11 @@ The setup script generates local credentials in `.env`. PostgreSQL runs on port 
 
 ## Campus email verification
 
-The full app requires a single-use email code before creating a student account. Existing users must sign in again and verify their address once after upgrading. Back up PostgreSQL and check legacy addresses before startup. The schema updates automatically. Studies and answers are retained.
+The full app requires a single-use email code before creating a student account. Accounts created before v1.3.0 need one verification on their next login. Back up PostgreSQL and check legacy addresses before startup. The schema updates automatically. Studies and answers are retained.
 
-- **Local simulation** — Use a test database and run `npm start -- --local-mail` on loopback without SMTP_HOST. Enter the 12-character code from the terminal. Simulated accounts need email verification again on the regular server.
-- **Email delivery** — Set `SMTP_HOST`, `SMTP_PORT` (465 TLS or 587 required STARTTLS), `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` in a private .env file, then restart with `npm start`. Verification requires a configured sender. Use HTTPS, `COOKIE_SECURE=1` and `NODE_ENV=production` outside local testing.
+- **Local simulation** — Use a test database and run `npm start -- --local-mail` on loopback without email credentials. Enter the 12-character code from the terminal. Simulated accounts need email verification again on the regular server.
+- **Gmail API** — Enable Gmail API in Google Cloud and create a dedicated Desktop OAuth client with only `gmail.send`. Set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_FROM` in your private .env. Run `npm run gmail:setup` on a trusted laptop and authorize the sender in the same computer’s browser. The script appends `GMAIL_REFRESH_TOKEN`. Students never grant Google access.
+- **Upgrade from v1.3.0** — Remove SMTP settings. Already verified accounts keep their status. Restart with `npm start`. In production, keep all four Gmail values in backend secrets, set `COOKIE_SECURE=1` and `NODE_ENV=production`, and use HTTPS. External testing tokens typically expire in seven days. Confirm Workspace policy, sending limits and delivery to a consenting campus test inbox before rollout.
 - Codes expire after 10 minutes or five attempts. Resending after 60 seconds replaces the old code. Password recovery uses a separate recovery key.
 
 Verification confirms mailbox access. Student status and NIM ownership still require campus checks. Guest responses remain self-declared. GitHub Pages uses fictional profiles and sends no email. [Setup and upgrade guide](README.id.md#verifikasi-email-kampus).

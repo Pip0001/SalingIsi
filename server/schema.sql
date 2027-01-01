@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS study_posters (
   thumbnail bytea NOT NULL
 );
 
--- NULL = legacy account, 0 = terminal simulation, positive = SMTP confirmation.
+-- NULL = legacy account, 0 = terminal simulation, positive = Gmail API confirmation.
 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS email_verified_at bigint;
 CREATE TABLE IF NOT EXISTS email_codes (
   email text PRIMARY KEY, proof text NOT NULL,

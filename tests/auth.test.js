@@ -115,7 +115,7 @@ test('Lima tebakan salah menutup kode', async t => {
   await assert.rejects(submit(inbox[student.email]), Invalid)
 })
 
-test('Kedaluwarsa, pengiriman ulang, kegagalan SMTP, dan pemisahan sesi lokal', async t => {
+test('Kedaluwarsa, pengiriman ulang, kegagalan pengiriman, dan pemisahan sesi lokal', async t => {
   const { open, url, schema } = await isolated(t)
   const { connect } = await import('../server/database.js')
   const db = connect(url, schema)
@@ -146,7 +146,7 @@ test('Kedaluwarsa, pengiriman ulang, kegagalan SMTP, dan pemisahan sesi lokal', 
   assert.equal(await real.getUser(digest(session.token)), undefined)
 })
 
-test('Mode terminal hanya untuk loopback pengembangan tanpa SMTP', async () => {
+test('Mode terminal hanya untuk loopback pengembangan tanpa pengirim', async () => {
   const { mailChannel } = await import('../server/mail.js')
   assert.throws(() => mailChannel('0.0.0.0', true, {}))
   assert.throws(() => mailChannel('127.0.0.1', true, { NODE_ENV: 'production' }))

@@ -1,27 +1,15 @@
-import nodemailer from 'nodemailer'
+import { gmailSender } from './gmail.js'
 
 export function mailChannel(host, local, env = process.env) {
+  const keys = ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'GMAIL_FROM']
+  const configured = keys.some(key => env[key])
   if (local) {
-    if (host !== '127.0.0.1' || env.NODE_ENV === 'production' || env.SMTP_HOST)
-      throw Error('--local-mail hanya untuk pengujian di 127.0.0.1 tanpa SMTP.')
+    if (host !== '127.0.0.1' || env.NODE_ENV === 'production' || env.SMTP_HOST || configured)
+      throw Error('--local-mail hanya untuk pengujian di 127.0.0.1 tanpa konfigurasi email.')
     return { local, send: async (_, code) => console.log('[SalingIsi lokal] ' + code) }
   }
-  const { SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM } = env
-  const port = Number(env.SMTP_PORT || 465)
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !SMTP_FROM || ![465, 587].includes(port))
-    return null
-  const transport = nodemailer.createTransport({
-    host: SMTP_HOST, port, secure: port === 465, requireTLS: true,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
-    disableFileAccess: true, disableUrlAccess: true,
-  })
-  return {
-    local: false,
-    send: (to, code) => transport.sendMail({
-      from: SMTP_FROM, to, subject: 'Verifikasi email kampus SalingIsi',
-      text: 'Kode verifikasi SalingIsi: ' + code +
-        '\nBerlaku 10 menit. Jangan bagikan kode ini. Abaikan jika kamu tidak memintanya.',
-    }),
-  }
+  if (!configured && !env.SMTP_HOST && env.NODE_ENV !== 'production') return null
+  if (keys.some(key => !env[key]?.trim()))
+    throw Error('Lengkapi konfigurasi Gmail API. Lihat README dan jalankan npm run gmail:setup.')
+  return { local: false, send: gmailSender(env) }
 }

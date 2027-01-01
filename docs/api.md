@@ -1,4 +1,4 @@
-# API SalingIsi v1.3.0
+# API SalingIsi v1.3.1
 
 [README](../README.md) · [Panduan](../README.id.md) · [Skema data](database.md)
 

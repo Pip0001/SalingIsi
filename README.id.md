@@ -148,7 +148,7 @@ Tautan tetap berlaku selama alamat server dan basis data tetap sama serta riset 
 
 Penerima tautan bisa masuk dan menyelesaikan pertukaran di perangkat sendiri. Untuk **Isi Sukarela**, tamu mengonfirmasi asal kampus dan memilih program studi jika diperlukan. Identitas tamu berdasarkan pernyataan sendiri. Cookie membantu mencegah isian berulang di browser yang sama, tetapi tidak dapat menjamin satu respons per orang di perangkat berbeda.
 
-Untuk akses dari jaringan berbeda, gunakan server dengan HTTPS, set `COOKIE_SECURE=1`, dan konfigurasikan SMTP sebelum membuka pendaftaran publik.
+Untuk akses dari jaringan berbeda, gunakan server dengan HTTPS, set `COOKIE_SECURE=1`, dan konfigurasikan Gmail API sebelum membuka pendaftaran publik.
 
 ## Cara mengisi secara sukarela
 
@@ -268,19 +268,31 @@ Gunakan `npm run dev` untuk pengembangan atau `npm start -- --share-lan` setelah
 
 ### Verifikasi email kampus
 
-Untuk simulasi di laptop, jalankan `npm start -- --local-mail` sesudah build dengan database uji. Buka [Daftar](http://127.0.0.1:3000/register), pilih **Kirim kode verifikasi** dan salin 12 karakter dari terminal server. Mode ini hanya berjalan di 127.0.0.1 tanpa SMTP_HOST dan di luar produksi. Jangan teruskan port ke jaringan, gunakan database terpisah dan jangan bagikan log. Akun simulasi wajib verifikasi lagi melalui email saat masuk di mode biasa.
+Sejak v1.3.1 server mengirim kode melalui **Gmail API**. Hanya pengelola yang memberi akses ke akun pengirim. Mahasiswa cukup memasukkan kode yang diterima di email kampus. Demo GitHub Pages menggunakan akun fiktif dan tidak mengirim email.
 
-Untuk pengiriman nyata, tambahkan konfigurasi penyedia email ke `.env` di sebelah `DATABASE_URL`. Gunakan pengirim yang disetujui penyedia. Ganti seluruh contoh dan jangan commit rahasia.
+**Migrasi dari v1.3.0.** Hapus variabel `SMTP_*` dari lingkungan server dan cabut App Password lama yang khusus dipakai SalingIsi. SMTP tidak lagi digunakan. Akun yang sudah terverifikasi tidak perlu verifikasi ulang. Tidak ada migrasi database baru.
+
+#### Menyiapkan Gmail API
+
+1. Gunakan akun Google Workspace khusus yang disetujui kampus. Buat proyek di [Google Cloud](https://console.cloud.google.com/) dan aktifkan [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com).
+2. Di **Google Auth Platform**, lengkapi Branding dan Audience. Pilih **Internal** jika proyek dan akun pengirim berada di organisasi Workspace yang sama. Untuk **External → Testing**, tambahkan akun pengirim ke Test users. Token untuk izin ini umumnya kedaluwarsa setelah tujuh hari dalam mode tersebut. Sebelum produksi, koordinasikan persetujuan admin Workspace dan persyaratan verifikasi Google untuk aplikasi eksternal.
+3. Pada **Data Access**, tambahkan hanya `https://www.googleapis.com/auth/gmail.send`. Buat klien OAuth khusus bertipe **Desktop app** untuk skrip penyiapan di laptop. Simpan unduhan kredensial di luar folder proyek.
+4. Setelah `npm ci`, isi nilai berikut di `.env` bersama `DATABASE_URL`. Gunakan alamat utama akun pengirim. Biarkan baris `GMAIL_REFRESH_TOKEN` tidak ada sampai skrip selesai.
 
 ```dotenv
-SMTP_HOST=smtp.example.org
-SMTP_PORT=465
-SMTP_USER=akun-smtp
-SMTP_PASS="kata-sandi-aplikasi"
-SMTP_FROM=verifikasi@example.org
+GMAIL_CLIENT_ID=contoh.apps.googleusercontent.com
+GMAIL_CLIENT_SECRET=ganti-dengan-secret-klien
+GMAIL_FROM=akun-pengirim@example.org
 ```
 
-Mulai ulang dengan `npm start`. Gunakan port 465 untuk TLS langsung atau 587 untuk STARTTLS wajib. Tanpa SMTP, pendaftaran dan verifikasi pertama berhenti dengan pesan konfigurasi. Login akun yang sudah terverifikasi tetap tersedia. Pada server publik gunakan HTTPS, `COOKIE_SECURE=1`, `NODE_ENV=production`, pembatasan permintaan di reverse proxy dan kuota pengiriman penyedia. Jangan aktifkan demo lokal di server publik.
+5. Jalankan `npm run gmail:setup` dari root proyek. Dalam lima menit, buka URL Google di browser **komputer yang sama**, periksa akun pengirim dan izin kirim email, lalu setujui. Skrip menerima hasil melalui 127.0.0.1 dengan port sementara, memeriksa state dan memakai PKCE. Token diperbarui otomatis saat server mengirim email. Skrip menyimpan `GMAIL_REFRESH_TOKEN` di .env tanpa menampilkannya.
+6. Jalankan `npm run build` lalu `npm start`. Buka [Daftar](http://127.0.0.1:3000/register) dengan alamat uji PCR berizin. Pilih **Kirim kode verifikasi**, periksa kotak masuk dan spam, lalu masukkan kode. Pastikan alamat pengirim sesuai dan hanya kode terbaru yang diterima aplikasi.
+
+**Produksi.** Pindahkan keempat nilai ke penyimpanan rahasia backend, batasi akses file .env dan jangan kirim nilainya ke GitHub, Pages atau chat. Hindari awalan VITE_. Gunakan HTTPS, `COOKIE_SECURE=1`, `NODE_ENV=production`, pembatasan permintaan di reverse proxy dan pantau [batas pengiriman Workspace](https://support.google.com/a/answer/166852). Server produksi memerlukan konfigurasi Gmail lengkap. Jangan mengaktifkan mode demo di server publik.
+
+**Jika gagal**, periksa status Gmail API, kebijakan admin, akun pengirim, masa berlaku token dan kuota. Jika izin dicabut atau token kedaluwarsa, hapus entri GMAIL_REFRESH_TOKEN lama, jalankan ulang skrip, perbarui rahasia server dan mulai ulang. Jika kredensial bocor, cabut izin aplikasi di akun Google dan rotasi kredensial. [Panduan OAuth Google](https://developers.google.com/identity/protocols/oauth2/native-app) · [Pengiriman Gmail API](https://developers.google.com/workspace/gmail/api/guides/sending).
+
+**Simulasi tanpa Google.** Gunakan database uji terpisah, hapus konfigurasi email dari lingkungan uji dan jalankan `npm start -- --local-mail` sesudah build. Kode tampil di terminal. Mode ini hanya untuk 127.0.0.1 di luar produksi. Jangan teruskan port atau bagikan log. Akun simulasi tetap perlu verifikasi melalui email di server biasa.
 
 Kode email berlaku 10 menit untuk satu alamat dan satu tujuan. Setelah 5 percobaan, minta kode baru. Pengiriman ulang tersedia setelah 60 detik dan membatalkan kode lama. Periksa folder spam. Reset kata sandi tetap memakai kode pemulihan tersendiri. Verifikasi membuktikan akses kotak masuk saja. Status mahasiswa dan kecocokan pemilik NIM masih perlu dikonfirmasi kampus. Respons sukarela tamu tetap memakai pernyataan mandiri.
 
