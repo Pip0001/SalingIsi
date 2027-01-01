@@ -50,6 +50,6 @@ Pengujian dengan pembaca layar dan browser lain masih terbuka. Berikutnya untuk 
 
 - [x] Konfigurasi Pages memakai GitHub Actions. Jalur aset, ilustrasi dan prototipe mengikuti `/SalingIsi/`.
 - [x] Workflow menerbitkan build demo setelah tes di main dan memeriksa URL publik dengan Chrome.
-- [ ] Verifikasi deployment dan simulasi pertukaran pada domain GitHub.
+- [x] [Deployment dan tes Chrome](https://github.com/Pip0001/SalingIsi/actions/runs/53082897997) lulus pada commit `452bd31`. Ilustrasi dimuat, kedua peran menyelesaikan pertukaran, tab terisolasi dan muat ulang mengembalikan data awal.
 
 Demo hanya menyimpan data sementara per tab. Berikutnya untuk v1.3.0, verifikasi kepemilikan email kampus dan tinjau keamanan aplikasi lengkap.
