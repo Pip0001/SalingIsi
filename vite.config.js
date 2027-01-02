@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
@@ -6,6 +7,18 @@ export default defineConfig(({ mode }) => {
   const demo = mode === 'portfolio'
   return {
     plugins: [
+      {
+        name: 'ux-instrument',
+        configureServer(server) {
+          server.middlewares.use('/ux.js', (_req, res) => {
+            res.setHeader('Content-Type', 'text/javascript')
+            res.end(readFileSync('shared/ux.js'))
+          })
+        },
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'ux.js', source: readFileSync('shared/ux.js') })
+        },
+      },
       react(),
       demo && {
         name: 'portfolio-store',

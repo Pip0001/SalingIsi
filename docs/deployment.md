@@ -44,3 +44,7 @@ Pilih **Settings → Pages → Build and deployment → GitHub Actions**. Mode `
 Setiap push ke `main` menjalankan [Test and build SalingIsi](../.github/workflows/check-salingisi.yml). Setelah tes PostgreSQL, build aplikasi, tes UI dan simulasi demo lulus, workflow menerbitkan artefak `dist-demo` ke Pages. Pull request dan tag hanya menjalankan pemeriksaan. Untuk menerbitkan ulang, jalankan workflow tersebut secara manual dari `main`.
 
 Setelah deployment, Chrome menguji pertukaran dua arah, isolasi tab dan reset di URL publik. Untuk mengulangi tes tanpa deployment, pilih **Actions → Verify public SalingIsi demo → Run workflow**. Di Bash gunakan `TEST_LIVE_DEMO=1 npm run test:demo`. Di PowerShell jalankan `$env:TEST_LIVE_DEMO="1"`, lalu `npm run test:demo`. Hapus variabel tersebut untuk kembali ke pengujian lokal.
+
+## Pengujian terbuka
+
+Rute khusus [pengujian](open-testing.md) menggunakan Supabase untuk hasil yang dikirim secara sadar. Demo biasa tetap memakai PGlite dan data per tab. Ganti konfigurasi sebelum menerbitkan fork.

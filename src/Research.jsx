@@ -308,7 +308,7 @@ function ProgramChoices({ options, value, onChange, recipient }) {
 }
 
 export function Builder({ dialog: { back, id, peerId } }) {
-  const { open, close, act, programs, users, me, say, busy, user, study } = useSite()
+  const { open, close, act, programs, users, me, say, busy, user, study, evaluation } = useSite()
   const [original] = useState(() => id ? study(id) : null)
   const requiredPrograms = original?.requiredPrograms || []
   const recipient = back ? user(peerId || study(back).owner) : null
@@ -466,6 +466,7 @@ export function Builder({ dialog: { back, id, peerId } }) {
                     desc: merge && data.desc.trim() ? data.desc : desc,
                   })
                   replace(merge ? [...existing, ...freshSections(questions)] : questions)
+                  evaluation?.onAction('import', { questions, edit: !!original })
                   say('Formulir diimpor. Periksa detail dan pertanyaan.')
                 }}
               />

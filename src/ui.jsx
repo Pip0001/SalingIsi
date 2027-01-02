@@ -100,7 +100,7 @@ export function Empty({ title, body, children, icon: Icon = Inbox }) {
   )
 }
 export function Modal({ title, children, wide = false, onClose }) {
-  const { close } = useSite(),
+  const { close, evaluation } = useSite(),
     ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current
@@ -132,7 +132,7 @@ export function Modal({ title, children, wide = false, onClose }) {
             <X size={21} />
           </button>
         </div>
-        <div className="dialog-body">{children}</div>
+        <div className="dialog-body">{evaluation?.panel}{children}</div>
       </div>
     </dialog>
   )

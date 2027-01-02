@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5.0 — Open Usability Testing
+
+- Lima tugas mandiri di GitHub Pages, deteksi keberhasilan, bantuan, SEQ, SUS, masukan dan penghapusan mandiri.
+- Penyimpanan Supabase, rekap khusus admin, filter kelompok dan CSV. Validasi, deduplikasi, batas pengiriman serta pembersihan data terjadwal.
+
+- Alat moderator di `/evaluasi.html` dan versi HTML mandiri dengan timer, SUS, rekap lokal dan CSV.
+- Panduan peserta, skenario demo dan perbandingan waktu respons pertama selama 24 jam.
+
 ## v1.4.2 — Advanced Form Builder
 
 - Susun bagian, buat kisi pilihan tunggal atau kotak centang dan sediakan opsi Lainnya dengan isian bebas.

@@ -10,6 +10,16 @@ Gunakan data fiktif saja. Data demo terpisah per tab dan hilang saat halaman dim
 
 SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan uji aplikasi. Kamu bisa langsung membantu secara sukarela, bahkan saat belum punya riset sendiri.
 
+## Pengujian terbuka
+
+[Ikuti pengujian](https://pip0001.github.io/SalingIsi/#pengujian) · [Rekap pengelola](https://pip0001.github.io/SalingIsi/#rekap-ux) · [Panduan, privasi dan contoh undangan](docs/open-testing.md)
+
+Peserta mencoba lima tugas mandiri tanpa akun. Panel memeriksa hasil, waktu dan bantuan. Penilaian SEQ per tugas, SUS dan masukan opsional dikirim ke Supabase setelah peserta menekan Kirim. Respons riset demo tetap di tab. Simpan kode privat untuk penghapusan. Pengelola terverifikasi bisa memfilter kelompok dan mengekspor CSV untuk 30 hari terakhir.
+
+## Evaluasi dengan moderator
+
+Buka [alat moderator](http://127.0.0.1:3000/evaluasi.html) di aplikasi lengkap atau jalankan `node scripts/ux-offline.js` untuk membuat `SalingIsi-Evaluasi.html` mandiri. Ikuti [protokol dan contoh undangan](docs/usability.md). Catat lima tugas dan SUS, unduh JSON tiap sesi, lalu pilih file secara bersama di Rekap sesi. Simpan hasil di luar repositori. Uji lapangan 24 jam dilakukan terpisah. Belum ada data mahasiswa.
+
 ## Aksesibilitas dan pengujian v1.1.0
 
 Tekan **Tab** lalu **Enter** untuk melewati navigasi. Gunakan **Escape** untuk menutup menu profil atau dialog tanpa perubahan dan kembali ke pemicu. Petunjuk pertanyaan terhubung ke kelompok jawaban dan syarat panjang kata sandi baru tetap terlihat.

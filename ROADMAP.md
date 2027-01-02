@@ -12,7 +12,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | 1.4.0 | Tim Riset, undangan anggota, hak akses dan kontribusi per anggota | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.0) |
 | 1.4.1 | Smart Google Forms Import dengan OAuth baca saja | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.1) |
 | 1.4.2 | Advanced Form Builder, kisi, bagian, isian bebas dan percabangan | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.2) |
-| 1.5.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
+| 1.5.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Menunggu verifikasi rilis |
 | 1.6.0 | Kebijakan privasi, syarat layanan dan kesiapan produksi | Direncanakan |
 | 1.7.0 | Deployment produksi dan persiapan verifikasi OAuth | Direncanakan |
 | 2.0.0 | Prioritas fitur berdasarkan hasil evaluasi pengguna | Menunggu evaluasi |
@@ -122,3 +122,19 @@ Berikutnya v1.5.0 untuk mengevaluasi pengalaman pengguna bersama mahasiswa, term
 - [ ] Coba impor formulir bercabang milik akun PCR. Konversi v1.4.2 diuji dengan data simulasi. JSON memerlukan pengaturan ulang rute.
 
 Batas saat ini satu pertanyaan bercabang per bagian, tanpa rute mundur. Lanjutkan v1.5.0 dengan pengujian mahasiswa, SUS dan pengukuran waktu mencari responden.
+
+### v1.5.0 — Open Usability Testing
+
+- [x] [Uji terbuka](docs/open-testing.md) di Pages tanpa login. Lima tugas dengan panduan, pencatatan durasi dan bantuan, SEQ, SUS, masukan serta penghapusan mandiri.
+- [x] Supabase Singapura, RLS, validasi, batas global, rekap pengelola, filter kelompok, CSV dan pembersihan setiap jam setelah 30 hari.
+- [x] Pengiriman sintetis via REST Supabase, percobaan ulang, hapus dengan kode dan penolakan akses laporan anonim berhasil. Data uji telah dihapus. Tes Chrome untuk alur lima tugas dan dashboard menggunakan respons simulasi.
+- [ ] Verifikasi CI dan rilis v1.5.0.
+- [ ] Pengelola mengaktifkan akun Auth, memeriksa dashboard dan melakukan pilot. Belum ada data mahasiswa saat persiapan. Analisis terpisah per kelompok peserta. Siapkan kebijakan privasi dan kesiapan produksi pada v1.6.0.
+
+#### Pengujian dengan moderator
+
+- [x] [Protokol moderator dan undangan](docs/usability.md), lima tugas, persetujuan, durasi, catatan, SUS dan rekap lokal JSON/CSV.
+- [x] Pisahkan waktu mengirim ajakan dari waktu memperoleh respons pertama pada uji lapangan 24 jam. Catat riset tanpa respons.
+- [x] Build aplikasi dan demo, 61 tes aplikasi, 5 tes UI dan satu tes demo lokal lulus. Skenario sintetis mencakup persetujuan, SUS, perhitungan median, kode ganda dan ekspor. Tabel rekap bisa difokuskan dengan keyboard setelah temuan axe.
+- [ ] Lakukan uji coba prosedur, lalu rekrut 5–8 mahasiswa sukarela. Belum ada data peserta. Uji JSON tidak mencakup otorisasi Google.
+- [ ] Ringkas masalah per alur, uji ulang perbaikan dan jalankan pembandingan kanal dengan izin kampus. Evaluasi kesiapan produksi setelah hasil tersedia.

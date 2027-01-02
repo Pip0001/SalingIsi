@@ -100,6 +100,16 @@ In the full app, open **Buat Riset → Kuesioner → Impor dari Google Forms**. 
 
 Enable Google Forms API, configure the consent screen and test users, then create a **Web application** OAuth client separate from Gmail OTP. Register the exact JavaScript origin (e.g. `http://127.0.0.1:3000` or the production HTTPS origin). Set `GOOGLE_FORMS_CLIENT_ID` in the server's local `.env` and restart. No client secret is needed. Google Identity Services requests only `https://www.googleapis.com/auth/forms.body.readonly`. The browser reads the selected form directly without persisting the access token or fetching responses. The Apps Script JSON fallback also works on GitHub Pages. See the [setup and troubleshooting guide](README.id.md#impor-dari-google-forms).
 
+## Open Usability Testing
+
+[Take the public test](https://pip0001.github.io/SalingIsi/#pengujian) · [Admin dashboard](https://pip0001.github.io/SalingIsi/#rekap-ux) · [Privacy and deployment](docs/open-testing.md)
+
+The dedicated Pages route guides visitors through five fictional tasks without a login. Only final submission sends session metrics, SUS, SEQ and optional feedback to Supabase. Study answers stay in the browser. A private receipt allows deletion. Only confirmed, allowlisted admins can read the 30-day report and export CSV. Submitted sessions do not measure abandonment or unique people. Forks must replace the public configuration or clear it for practice.
+
+## Moderated testing
+
+After starting the full app, open [the moderator tool](http://127.0.0.1:3000/evaluasi.html) or run `node scripts/ux-offline.js` to create a standalone HTML file. The [study protocol](docs/usability.md) covers consent, five demo tasks, an Indonesian adaptation of SUS and a separate 24-hour field comparison. Files are processed locally. Keep participant files private. No student outcomes have been collected yet.
+
 ## Accessibility and browser tests
 
 Press Tab and Enter to skip the header. Escape closes the profile menu or a clean dialog and restores focus. The [accessibility report](docs/accessibility.md) covers focus, contrast, form guidance and the limits of automated checks.

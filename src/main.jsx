@@ -52,7 +52,7 @@ async function api(action, body) {
   if (!res.ok) throw Error(data.error || 'Gagal memuat data.')
   return data
 }
-function App() {
+function App({ evaluation }) {
   const [data, setData] = useState(null),
     [failed, fail] = useState(false)
   const [tab, setTab] = useState(current),
@@ -81,7 +81,7 @@ function App() {
     close()
     setMenu(false)
     setTab(key)
-    location.hash = key
+    if (!evaluation) location.hash = key
     window.scrollTo(0, 0)
   }
   function receive(d) {
@@ -92,6 +92,7 @@ function App() {
     }
     uid.current = d.uid
     setData(d)
+    evaluation?.onReady()
   }
   async function refresh() {
     if (working.current || document.hidden) return
@@ -130,6 +131,10 @@ function App() {
     ++version.current
     let reload = false
     try {
+      if (evaluation && !evaluation.allowed(action, params)) {
+        say('Tindakan ini di luar tugas aktif. Buka panduan untuk melihat tujuan tugas.', true)
+        return
+      }
       const d = await api(action, { ...params, as: data.uid })
       receive(d)
       fail(false)
@@ -137,6 +142,7 @@ function App() {
       else if (!opts.keep) close()
       if (opts.msg) say(opts.msg)
       opts.after?.(d)
+      evaluation?.onAction(action,params,d)
       return d
     } catch (e) {
       say(e.message, true)
@@ -196,6 +202,7 @@ function App() {
     <Context.Provider
       value={{
         ...data,
+        evaluation,
         me,
         user,
         study,
@@ -218,7 +225,8 @@ function App() {
         event.preventDefault()
         document.getElementById('konten').focus()
       }}>Lewati navigasi</a>
-      {portfolio && (
+      {evaluation && !Panel && evaluation.panel}
+      {portfolio && !evaluation && (
         <div className="demo-strip">
           <strong>Demo</strong>
           <span>Data fiktif · Reset saat dimuat ulang</span>
@@ -274,8 +282,11 @@ function App() {
   )
 }
 function Brand() {
+  const site = useSite()
   return (
-    <a href="#jelajahi" className="brand" aria-label="Beranda SalingIsi">
+    <a href="#jelajahi" onClick={e => {
+      if (site?.evaluation) { e.preventDefault(); site.go('jelajahi') }
+    }} className="brand" aria-label="Beranda SalingIsi">
       <img src={import.meta.env.BASE_URL + "logo.svg"} alt="" />
       Saling<span>Isi</span>
     </a>
@@ -475,7 +486,16 @@ function Notices() {
   )
 }
 const shareKey = new URLSearchParams(location.search).get('isi')
-createRoot(document.getElementById('root')).render(
+const root = createRoot(document.getElementById('root'))
+const testingHash = () => ['#pengujian','#rekap-ux'].includes(location.hash)
+const testing = portfolio && testingHash()
+if (portfolio) window.addEventListener('hashchange', () => {
+  if (testing || testingHash()) location.reload()
+})
+if (testing) {
+  import('../demo/OpenTesting').then(({default: OpenTesting}) =>
+    root.render(<OpenTesting App={App} admin={location.hash === '#rekap-ux'}/>))
+} else root.render(
   portfolio ? <App /> : ['/login', '/register', '/forgot-password'].includes(location.pathname) ? <Auth /> :
   shareKey === null ? <App /> : <SharedStudy shareKey={shareKey} />,
 )

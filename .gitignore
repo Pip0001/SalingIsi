@@ -31,3 +31,8 @@ dist-demo/
 client_secret*.json
 credentials.json
 token.json
+
+# Sesi evaluasi UX
+SalingIsi-UX-*.json
+ux-sessions/
+SalingIsi-Evaluasi.html
