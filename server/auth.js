@@ -1,8 +1,11 @@
-import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto'
+import { randomInt, createHmac, randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { users as demo } from './seed.js'
 import { campus, shortName, domain, departments, programGroups, programCodes, checkStudentNumber } from './campus.js'
 
+// Keep the short OTP protected even if the database alone is exposed.
+const otpKey = process.env.OTP_SECRET || randomBytes(32)
+if (Buffer.byteLength(otpKey) < 32) throw Error('OTP_SECRET harus minimal 32 byte.')
 const derive = promisify(scrypt)
 const secret = () => randomBytes(32).toString('hex')
 export const digest = value => createHash('sha256').update(value).digest('hex')
@@ -23,9 +26,10 @@ export function createAuth(sql, Invalid, mail) {
     ensure(campusEmail(email), 'Gunakan email kampus @' + domain + '.')
     ensure(mail, 'Pengiriman email belum dikonfigurasi. Hubungi pengelola SalingIsi.')
     const now = Date.now()
-    const proof = code => digest(JSON.stringify([email, purpose, !!mail.local, code]))
+    const proof = code => createHmac('sha256', otpKey)
+      .update(JSON.stringify([email, purpose, !!mail.local, code])).digest('hex')
     if (input === undefined) {
-      const code = randomBytes(6).toString('hex').toUpperCase()
+      const code = String(randomInt(1_000_000)).padStart(6, '0')
       const hash = proof(code)
       await sql`DELETE FROM email_codes WHERE sent <= ${now - 600000}`
       const issued = await sql`INSERT INTO email_codes (email, proof, sent)
@@ -42,7 +46,9 @@ export function createAuth(sql, Invalid, mail) {
       }
       return null
     }
-    const hash = proof(clean(input).toUpperCase())
+    const code = clean(input)
+    ensure(/^[0-9]{6}$/.test(code), 'Masukkan 6 digit kode verifikasi.')
+    const hash = proof(code)
     // Count failed guesses outside the account transaction so rollback cannot undo them.
     const [row] = await sql`UPDATE email_codes SET attempts=attempts+1
       WHERE email=${email} AND attempts < 5 AND sent > ${now - 600000} RETURNING proof`

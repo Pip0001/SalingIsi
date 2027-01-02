@@ -98,7 +98,7 @@ test('Kode terikat email, dibatasi, sekali pakai dan tidak ada sesi sebelum konf
   const register = changes => store.auth.authenticate('register', { ...student, ...changes }, '')
   assert.deepEqual(await register({}), { verification: true, local: false })
   const code = inbox[student.email]
-  assert.match(code, /^[A-F0-9]{12}$/)
+  assert.match(code, /^[0-9]{6}$/)
   await assert.rejects(register({ resend: true }), /60 detik/)
   await assert.rejects(register({ code, email: 'other@mahasiswa.pcr.ac.id' }), Invalid)
   await assert.rejects(store.auth.authenticate('login', { identifier: student.email, password: student.password }, ''), Invalid)
@@ -111,7 +111,8 @@ test('Lima tebakan salah menutup kode', async t => {
   const { store, student, inbox } = await setup(t)
   const submit = code => store.auth.authenticate('register', { ...student, code }, '')
   await submit()
-  for (let i = 0; i < 5; i++) await assert.rejects(submit('salah'), Invalid)
+  const wrong = inbox[student.email] === '000000' ? '000001' : '000000'
+  for (let i = 0; i < 5; i++) await assert.rejects(submit(wrong), Invalid)
   await assert.rejects(submit(inbox[student.email]), Invalid)
 })
 

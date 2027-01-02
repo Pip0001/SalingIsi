@@ -221,8 +221,15 @@ export function Auth() {
                   : 'Periksa email kampus dan folder spam.'} Kode berlaku 10 menit. Jangan bagikan kepada siapa pun.</p>
                 <label>Kode verifikasi
                   <input key={verification.sent} name="code" required autoFocus
-                    aria-describedby="verify-help" autoComplete="one-time-code" maxLength={12}
-                    placeholder="12 karakter" />
+                    aria-describedby="verify-help" autoComplete="one-time-code" inputMode="numeric"
+                    pattern="[0-9]{6}" maxLength={6} placeholder="6 digit"
+                    onPaste={event => {
+                      const digits = event.clipboardData.getData('text').replace(/[\s-]/g, '')
+                      if (/^[0-9]{6}$/.test(digits)) {
+                        event.preventDefault()
+                        event.currentTarget.value = digits
+                      }
+                    }} />
                 </label>
               </div>}
               {error && <p role="alert">{error}</p>}

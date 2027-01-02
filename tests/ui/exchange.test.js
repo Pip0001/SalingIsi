@@ -149,9 +149,16 @@ test('Registrasi membutuhkan kode sebelum sesi PostgreSQL diterbitkan', { timeou
   await button(page, 'Kirim kode verifikasi').click()
   await page.locator('.auth-verify').waitFor()
   assert.equal((await page.request.get('/api/state')).status(), 401)
-  const code = output.match(/SalingIsi lokal\] ([A-F0-9]{12})/)[1]
+  const code = output.match(/SalingIsi lokal\] ([0-9]{6})/)[1]
   await audit(page, 'Verifikasi')
-  await page.locator('input[name=code]').fill(code)
+  const otp = page.locator('input[name=code]')
+  assert.equal(await otp.getAttribute('inputmode'), 'numeric')
+  await otp.evaluate((field, value) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', value.slice(0, 3) + ' ' + value.slice(3))
+    field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  }, code)
+  assert.equal(await otp.inputValue(), code)
   await button(page, 'Verifikasi dan masuk').click()
   await page.getByText('Akunmu siap').waitFor()
   assert.equal((await page.request.get('/api/state')).status(), 200)

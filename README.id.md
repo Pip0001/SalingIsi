@@ -294,6 +294,10 @@ GMAIL_FROM=akun-pengirim@example.org
 
 **Simulasi tanpa Google.** Gunakan database uji terpisah, hapus konfigurasi email dari lingkungan uji dan jalankan `npm start -- --local-mail` sesudah build. Kode tampil di terminal. Mode ini hanya untuk 127.0.0.1 di luar produksi. Jangan teruskan port atau bagikan log. Akun simulasi tetap perlu verifikasi melalui email di server biasa.
 
+OTP email terdiri dari 6 digit, termasuk kemungkinan nol di depan. Tempel seluruh kode ke kolom verifikasi. Kode pemulihan kata sandi tetap terpisah.
+
+Server memakai HMAC untuk melindungi OTP. Di produksi, tetapkan `OTP_SECRET` yang sama di semua instans memakai nilai acak dari `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Simpan di pengelola rahasia. Tanpa pengaturan ini, server membuat kunci sementara dan OTP yang belum dipakai kedaluwarsa saat server dimulai ulang.
+
 Kode email berlaku 10 menit untuk satu alamat dan satu tujuan. Setelah 5 percobaan, minta kode baru. Pengiriman ulang tersedia setelah 60 detik dan membatalkan kode lama. Periksa folder spam. Reset kata sandi tetap memakai kode pemulihan tersendiri. Verifikasi membuktikan akses kotak masuk saja. Status mahasiswa dan kecocokan pemilik NIM masih perlu dikonfirmasi kampus. Respons sukarela tamu tetap memakai pernyataan mandiri.
 
 **Pembaruan dari v1.2.0.** Cadangkan PostgreSQL dan periksa alamat akun lama sebelum memperbarui. Skema diperbarui otomatis saat server mulai. Sesi lama akun mahasiswa tidak berlaku lagi. Login pertama memerlukan kata sandi dan kode email. Jika alamat lama di luar domain aktif atau sudah tidak bisa diakses, pengelola harus memvalidasi identitas dan memperbarui alamat di database serta mencabut sesi sebelum login. Riset dan jawaban tetap tersimpan.

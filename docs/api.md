@@ -6,7 +6,7 @@ API internal untuk aplikasi web satu origin. Awalan lokal `http://127.0.0.1:3000
 
 ## Sesi
 
-Pendaftaran dan login pertama akun lama mengembalikan HTTP 202 dengan `{ok:true,verification:true,local:boolean}` tanpa sesi. Kirim ulang data yang sama dengan `code` (12 karakter). Untuk meminta kode pengganti setelah 60 detik, hilangkan `code` dan tambahkan `resend:true`. Kode berlaku 10 menit dan maksimal 5 percobaan. Tabel menunjukkan respons akhir setelah verifikasi.
+Pendaftaran dan login pertama akun lama mengembalikan HTTP 202 dengan `{ok:true,verification:true,local:boolean}` tanpa sesi. Kirim ulang data yang sama dengan `code` (string 6 digit, termasuk nol di depan). Untuk meminta kode pengganti setelah 60 detik, hilangkan `code` dan tambahkan `resend:true`. Kode berlaku 10 menit dan maksimal 5 percobaan. Tabel menunjukkan respons akhir setelah verifikasi.
 
 | Metode dan jalur | Isi permintaan | Respons sukses |
 | --- | --- | --- |

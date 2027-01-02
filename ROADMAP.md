@@ -75,3 +75,9 @@ Pengiriman ke kotak masuk PCR belum diuji. Sebelum penggunaan kampus, atur SMTP,
 - [x] [CI dan demo publik](https://github.com/Pip0001/SalingIsi/actions/runs/53175278811) lulus. Tag dan GitHub Release v1.3.1 terverifikasi pada commit `508d661`.
 
 Sebelum uji kampus, pengelola perlu mengotorisasi pengirim, memeriksa kebijakan Workspace dan memastikan kode diterima kotak masuk PCR. Berikutnya v1.4.0 untuk Tim Riset. Evaluasi bersama mahasiswa bergeser ke v1.5.0 agar mencakup kolaborasi.
+
+### Setelah v1.3.1 — OTP email
+
+- [x] OTP enam digit, input numerik, tempel kode dan perlindungan HMAC. Kode pemulihan tetap terpisah.
+- [x] Build, 46 tes aplikasi dan 2 tes browser lulus lokal, termasuk tempel OTP dengan spasi.
+- [ ] Uji pengiriman Gmail ke kotak masuk PCR berizin sebelum penerapan kampus.

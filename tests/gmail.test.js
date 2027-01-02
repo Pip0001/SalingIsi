@@ -8,7 +8,7 @@ const env = {
   GMAIL_CLIENT_SECRET: 'test-secret', GMAIL_REFRESH_TOKEN: 'test-refresh',
 }
 const to = 'student@example.invalid'
-const code = '02FBC4E5DF00'
+const code = '012345'
 const access = value => Response.json({ access_token: value, expires_in: 3600, scope: sendScope })
 
 test('Gmail API memakai satu token untuk pengiriman serentak dan MIME per penerima', async () => {
