@@ -1,7 +1,7 @@
 ![SalingIsi — student surveys and app testing](docs/images/banner.jpg)
 
 [![Build and test](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml/badge.svg?branch=main)](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml)
-[![Latest release](https://img.shields.io/badge/release-v1.4.1-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.1)
+[![Latest release](https://img.shields.io/badge/release-v1.4.2-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.2)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-246c54)
 ![React 19](https://img.shields.io/badge/React-19-246c54)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-6148aa)

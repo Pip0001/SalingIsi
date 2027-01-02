@@ -11,7 +11,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | 1.3.1 | Gmail API dan otorisasi pengirim | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.1) |
 | 1.4.0 | Tim Riset, undangan anggota, hak akses dan kontribusi per anggota | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.0) |
 | 1.4.1 | Smart Google Forms Import dengan OAuth baca saja | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.1) |
-| 1.4.2 | Advanced Form Builder, kisi, bagian, isian bebas dan percabangan | Menunggu verifikasi rilis |
+| 1.4.2 | Advanced Form Builder, kisi, bagian, isian bebas dan percabangan | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.2) |
 | 1.5.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
 | 1.6.0 | Kebijakan privasi, syarat layanan dan kesiapan produksi | Direncanakan |
 | 1.7.0 | Deployment produksi dan persiapan verifikasi OAuth | Direncanakan |
@@ -118,7 +118,7 @@ Berikutnya v1.5.0 untuk mengevaluasi pengalaman pengguna bersama mahasiswa, term
 - [x] Kisi tunggal dan jamak, pemisah bagian, Lainnya dengan teks bebas dan rute berdasarkan pilihan tunggal atau dropdown. Pratinjau, isian dan server memakai aturan jalur yang sama.
 - [x] Impor API mempertahankan struktur yang didukung. Ekspor CSV memisahkan setiap baris kisi. Tampilan per versi tetap tersedia.
 - [x] Build aplikasi dan demo, 59 tes aplikasi, empat tes UI dan satu tes demo lokal lulus. Uji Chrome mencakup editor ponsel, pergantian jalur, pengiriman sukarela akun kedua, hasil dan isi CSV.
-- [ ] Verifikasi CI dan rilis v1.4.2.
+- [x] [CI dan demo publik](https://github.com/Pip0001/SalingIsi/actions/runs/53236973527) lulus. Tag dan GitHub Release v1.4.2 terverifikasi pada commit f9b7df0.
 - [ ] Coba impor formulir bercabang milik akun PCR. Konversi v1.4.2 diuji dengan data simulasi. JSON memerlukan pengaturan ulang rute.
 
 Batas saat ini satu pertanyaan bercabang per bagian, tanpa rute mundur. Lanjutkan v1.5.0 dengan pengujian mahasiswa, SUS dan pengukuran waktu mencari responden.
