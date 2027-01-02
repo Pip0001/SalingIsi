@@ -39,6 +39,19 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   })
   await p.goto(base+'#pengujian')
   await p.getByText('Bantu kami menguji SalingIsi').waitFor()
+  const consent=p.locator('.ux-consent')
+  await consent.waitFor()
+  await p.evaluate(()=>document.fonts.ready)
+  for(const width of [1440,320,390]){
+    await p.setViewportSize({width,height:844})
+    const label=await consent.boundingBox()
+    const box=await consent.locator('input').boundingBox()
+    const text=await consent.locator('span').boundingBox()
+    assert.ok(box.width<=24 && box.x+box.width<text.x)
+    assert.ok(text.width>label.width*0.7 && text.height<80)
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert.ok((await p.locator('select[name=group]').boundingBox()).height>=44)
+  }
   if(live)return // Never submit test data to production.
   await p.locator('select[name=group]').selectOption('PCR')
   await p.locator('select[name=experience]').selectOption('Belum')

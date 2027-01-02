@@ -131,6 +131,7 @@ Batas saat ini satu pertanyaan bercabang per bagian, tanpa rute mundur. Lanjutka
 - [x] [CI dan demo publik](https://github.com/Pip0001/SalingIsi/actions/runs/53274892937) lulus. Tag dan GitHub Release v1.5.0 terverifikasi pada commit 5105c6d. Konfigurasi Pages cocok dengan Supabase.
 - [x] Pengelola mengonfirmasi login. Dashboard menampilkan detail sesi anonim dan mengizinkan admin menghapus satu sesi berdasarkan ID dan waktu. Tes PGlite dan Chrome dengan data simulasi lulus, termasuk pembatalan serta penolakan akses. Migrasi Supabase terpasang dan hak akses diperiksa tanpa menghapus sesi publik.
 - [x] Tambah pilihan hingga 100 sesi dengan konfirmasi daftar dan penghapusan dalam satu transaksi. Build demo, tes PGlite dan Chrome seluler dengan data simulasi lulus. Migrasi dan izin Supabase diperiksa tanpa menghapus data peserta. Uji penghapusan langsung di dashboard publik belum dilakukan.
+- [x] Rapikan pilihan dan persetujuan di halaman awal pengujian. Build demo dan tes Chrome lokal lulus pada lebar 320, 390 dan 1440 piksel. Periksa kembali pada perangkat peserta saat pilot.
 - [ ] Lakukan pilot dan periksa rekap. Belum ada data mahasiswa saat persiapan. Analisis terpisah per kelompok peserta. Siapkan kebijakan privasi dan kesiapan produksi pada v1.6.0.
 
 #### Pengujian dengan moderator
