@@ -11,7 +11,8 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   const live=process.env.TEST_LIVE_DEMO==='1'
   const base=live?'https://pip0001.github.io/SalingIsi/':'https://demo.invalid/SalingIsi/'
   const c={url:'https://mock.supabase.co',publishableKey:'sb_publishable_mock',contact:'test'}
-  let payload, deleted
+  let payload, deleted, multiple=false
+  const ids=Array.from({length:12},()=>crypto.randomUUID())
   const received='2027-01-02T05:31:20.234567+00:00'
 
   p.on('pageerror',e=>console.error(e.message))
@@ -22,8 +23,8 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
         payload=r.request().postDataJSON().p
         return r.fulfill({json:crypto.randomUUID()})
       }
-      if(u.pathname.endsWith('si_ux_report'))return r.fulfill({json:[{...payload,received}]})
-      if(u.pathname.endsWith('si_ux_admin_delete')){
+      if(u.pathname.endsWith('si_ux_report'))return r.fulfill({json:multiple ? ids.map(id=>({...payload,id,received})) : [{...payload,received}]})
+      if(u.pathname.endsWith('si_ux_admin_delete_many')){
         deleted=r.request().postDataJSON()
         return r.fulfill({json:true})
       }
@@ -119,7 +120,33 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   await hit('Hapus sesi')
   await hit('Hapus permanen')
   await p.getByText('Sesi dihapus. Rekap sudah diperbarui.').waitFor()
-  assert.deepEqual(deleted,{session_id:payload.id,sent_at:received})
+  assert.deepEqual(deleted,{targets:[{session_id:payload.id,sent_at:received}]})
   assert.equal(await p.locator('.ux-entry').count(),0)
   assert.ok(await p.getByRole('button',{name:'Unduh CSV'}).isDisabled())
+  multiple=true
+  deleted=undefined
+  await p.getByLabel('Cari ID sesi').fill('')
+  await hit('Perbarui')
+  const all=p.getByLabel('Pilih semua yang tampil (10)')
+  await all.check()
+  await hit('Hapus terpilih (10)')
+  assert.equal(await p.locator('dialog li').count(),10)
+  await hit('Batal')
+  assert.equal(deleted,undefined)
+  await hit('Batalkan pilihan')
+  const pick=i=>p.getByLabel('Pilih sesi '+ids[i])
+  await pick(0).check()
+  await p.getByLabel('Cari ID sesi').fill(ids[1])
+  await p.getByLabel('Cari ID sesi').fill('')
+  assert.equal(await pick(0).isChecked(),false)
+  await pick(0).check()
+  await pick(2).check()
+  await hit('Hapus terpilih (2)')
+  await p.getByRole('heading',{name:'Hapus 2 sesi ini?'}).waitFor()
+  await hit('Hapus permanen')
+  await p.getByText('2 sesi dihapus. Rekap sudah diperbarui.').waitFor()
+  assert.deepEqual(deleted.targets,[ids[0],ids[2]].map(session_id=>({session_id,sent_at:received})))
+  assert.equal(await pick(1).count(),1)
+  assert.equal(await pick(0).count(),0)
+  assert.equal(await pick(11).count(),1)
 })

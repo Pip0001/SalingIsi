@@ -40,6 +40,10 @@ Di **Detail per sesi**, cocokkan waktu pengiriman dalam WIB, perangkat, kelompok
 
 Buka sesi untuk melihat status, durasi, penggunaan bantuan, nilai SEQ masing-masing tugas, jawaban 10 butir SUS, skor dan masukan. Kode privat penghapusan peserta tidak ditampilkan. Untuk membersihkan percobaan sendiri, pilih **Hapus sesi**, cocokkan kembali ID dan waktu, lalu pilih **Hapus permanen**. Sesi langsung keluar dari rekap dan ekspor berikutnya. Hapus salinan CSV lama secara terpisah bila diperlukan.
 
+Untuk menghapus beberapa sesi sekaligus, centang sesi satu per satu atau gunakan **Pilih semua yang tampil**. Sesi yang belum dimuat melalui **Tampilkan lainnya** tidak ikut terpilih. Batas sekali hapus adalah 100 sesi. Mengubah pencarian atau kelompok akan mengosongkan pilihan.
+
+Pilih **Hapus terpilih**, periksa jumlah, ID, waktu WIB, kelompok dan perangkat dalam pop-up. Pilih **Batal** untuk meninjau ulang atau **Hapus permanen** untuk melanjutkan. Jika satu ID atau waktu sudah tidak cocok, seluruh penghapusan dibatalkan. Klik **Perbarui** dan periksa lagi sebelum mencoba ulang.
+
 ## Pemasangan ulang pada proyek terpisah
 
 1. Jalankan semua berkas [migrasi](../supabase/migrations) menurut urutan nama di SQL Editor Supabase. Pastikan hanya schema API yang diperlukan terbuka. Jangan mengekspos schema si_ux. Tabel privat memakai RLS tanpa kebijakan akses langsung. Fungsi publik memakai hak pemanggil dengan izin terbatas ke helper privat.

@@ -2,6 +2,8 @@
 
 ## Pembaruan dashboard setelah v1.5.0
 
+- Admin dapat memilih hingga 100 sesi dan memeriksa daftar di pop-up sebelum menghapus. Jika satu sesi tidak cocok, seluruh penghapusan dibatalkan.
+
 - Tambah pencarian ID sesi, detail hasil, waktu kirim WIB dan penghapusan permanen satu sesi dengan konfirmasi admin.
 
 ## v1.5.0 — Open Usability Testing

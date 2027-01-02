@@ -28,8 +28,11 @@ test('RPC anonim hanya untuk kirim, deduplikasi, validasi dan admin terdaftar',a
     create function auth.uid() returns uuid language sql as $$select '${data.id}'::uuid$$;`)
   await db.exec(await readFile('supabase/migrations/202701020001_open_ux.sql','utf8'))
   await db.exec(await readFile('supabase/migrations/202701020003_ux_sessions.sql','utf8'))
+  await db.exec(await readFile('supabase/migrations/202701020004_ux_batch_delete.sql','utf8'))
+  const batch=async targets=>(await db.query('select public.si_ux_admin_delete_many($1::jsonb) ok',[JSON.stringify(targets)])).rows[0].ok
   const adminDelete = (id,time) => db.query('select public.si_ux_admin_delete($1,$2) deleted',[id,time])
   await db.exec('set role anon')
+  await assert.rejects(batch([]),/permission denied/)
   await assert.rejects(adminDelete(data.id,new Date().toISOString()), /permission denied/)
   const submit=p=>db.query('select public.si_ux_submit($1::jsonb)',[JSON.stringify(p)])
   await assert.rejects(submit({...data,consent:false}))
@@ -44,6 +47,7 @@ test('RPC anonim hanya untuk kirim, deduplikasi, validasi dan admin terdaftar',a
   await db.exec(`reset role; insert into auth.users values ('${data.id}','admin@example.org',null);
     insert into si_ux.admins values ('admin@example.org');set role authenticated`)
   await assert.rejects(db.exec('select public.si_ux_report()'))
+  await assert.rejects(batch([]),/access denied/)
   await assert.rejects(adminDelete(data.id,new Date().toISOString()), /access denied/)
   await db.exec('reset role;update auth.users set email_confirmed_at=now();set role authenticated')
   const report=await db.query('select public.si_ux_report() entries')
@@ -67,6 +71,18 @@ test('RPC anonim hanya untuk kirim, deduplikasi, validasi dan admin terdaftar',a
   assert.equal((await remove(data.id)).rows[0].deleted,false)
   assert.equal((await remove(receipt)).rows[0].deleted,false)
   assert.equal((await remove(newReceipt)).rows[0].deleted,true)
+  await submit({...data,id:crypto.randomUUID()})
+  await submit({...data,id:crypto.randomUUID()})
+  await db.exec('set role authenticated')
+  const list=async ()=>(await db.query('select public.si_ux_report() entries')).rows[0].entries
+  const targets=(await list()).map(s=>({session_id:s.id,sent_at:s.received}))
+  await assert.rejects(batch([]),/invalid selection/)
+  await assert.rejects(batch(Array(101).fill(targets[0])),/invalid selection/)
+  assert.equal(await batch([targets[0],targets[0]]),false)
+  assert.equal(await batch([targets[0],{...targets[1],sent_at:'2000-01-01Z'}]),false)
+  assert.equal((await list()).length,3)
+  assert.equal(await batch([targets[0],targets[2]]),true)
+  assert.deepEqual((await list()).map(s=>s.id),[targets[1].session_id])
 })
 
 test('Konfigurasi halaman publik tidak boleh memuat secret',async()=>{

@@ -16,7 +16,7 @@ SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan u
 
 Peserta mencoba lima tugas mandiri tanpa akun. Panel memeriksa hasil, waktu dan bantuan. Penilaian SEQ per tugas, SUS dan masukan opsional dikirim ke Supabase setelah peserta menekan Kirim. Respons riset demo tetap di tab. Simpan kode privat untuk penghapusan. Pengelola terverifikasi bisa memfilter kelompok dan mengekspor CSV untuk 30 hari terakhir.
 
-Buka **Detail per sesi** untuk mencari ID, mencocokkan waktu WIB, meninjau tugas dan jawaban SUS, atau menghapus satu sesi setelah konfirmasi. File CSV lama tetap tersimpan di perangkat.
+Buka **Detail per sesi** untuk mencari ID, mencocokkan waktu WIB, meninjau tugas dan jawaban SUS, atau menghapus hingga 100 sesi terpilih sekaligus setelah memeriksa daftar dan mengonfirmasi penghapusan permanen. File CSV lama tetap tersimpan di perangkat.
 
 ## Evaluasi dengan moderator
 

@@ -47,3 +47,13 @@
 .ux-line strong{flex-shrink:0}
 .ux-comment{white-space:pre-wrap}
 .ux-sessions dialog{width:min(440px,92vw);max-height:90dvh;overflow:auto;color:inherit}
+.ux-batch,.ux-batch label,.ux-check{display:flex;align-items:center;gap:8px}
+.ux-batch{flex-wrap:wrap;background:#f4f8f7;border-radius:14px;margin:14px 0;padding:12px;font-size:13px}
+.ux-batch label{cursor:pointer;margin-right:auto}
+.ux-pick{display:flex;align-items:flex-start;margin:12px 0;border:1px solid var(--border);border-radius:14px;background:#f0faf6}
+.ux-pick:has(.ux-check input:checked){border-color:#146252;box-shadow:0 0 0 1px #146252}
+.ux-check{justify-content:center;min-width:40px;min-height:68px;cursor:pointer}
+.ux-pick .ux-entry{flex:1;min-width:0;margin:0;border:0;background:white}
+.ux-pick summary{padding-left:4px}
+.ux-delete-list{list-style:none;padding:0;max-height:38dvh;overflow:auto}
+.ux-delete-list li{padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
