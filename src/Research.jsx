@@ -6,7 +6,8 @@ import { Poster, PosterPicker, posterUrl } from './Poster'
 import { accepts, audienceLabel } from '../shared/audience'
 import { ShareLink } from './SharedStudy'
 import { Answer, GoogleImport, QuestionEditor, blank } from './Questions'
-import { categories, questionSpec } from '../shared/questions'
+import { freshSections } from './Advanced'
+import { categories, questionSpec, formSpec, visibleQuestions, changeAnswer, resultColumns, isOther } from '../shared/questions'
 import React, { useRef, useState } from 'react'
 import {
   Search, X, Ellipsis,
@@ -339,6 +340,7 @@ export function Builder({ dialog: { back, id, peerId } }) {
   const update = (patch) => set((d) => ({ ...d, ...patch }))
   const replace = (qs) => edit({ ...items, [data.type]: qs })
   const [preview, setPreview] = useState([])
+  const visible = visibleQuestions(questions, preview)
   const bind = (k) => ({ value: data[k], onChange: (e) => update({ [k]: e.target.value }) })
   const min = original ? Math.max(1, study(id).count + study(id).held) : 1
   const max = Math.max(users.length - 1, original?.target || 0)
@@ -378,7 +380,7 @@ export function Builder({ dialog: { back, id, peerId } }) {
       showStep(2)
     } else if (step === 2) {
       try {
-        replace(questions.map(questionSpec))
+        replace(formSpec(questions))
       } catch (err) {
         return say(err.message, true)
       }
@@ -463,7 +465,7 @@ export function Builder({ dialog: { back, id, peerId } }) {
                     title: merge && data.title.trim() ? data.title : title,
                     desc: merge && data.desc.trim() ? data.desc : desc,
                   })
-                  replace(merge ? [...existing, ...questions] : questions)
+                  replace(merge ? [...existing, ...freshSections(questions)] : questions)
                   say('Formulir diimpor. Periksa detail dan pertanyaan.')
                 }}
               />
@@ -566,14 +568,14 @@ export function Builder({ dialog: { back, id, peerId } }) {
             <Hint>
               Pratinjau interaktif. Coba isi formulir ini. Jawaban uji hanya tampil di sini.
             </Hint>
-            {questions.map((q, i) => (
+            {questions.map((q, i) => visible.has(i) && (
               <Answer
                 key={i}
                 q={q}
                 i={i}
                 preview
                 value={preview[i] ?? ''}
-                onChange={(v) => setPreview({ ...preview, [i]: v })}
+                onChange={(v) => setPreview(changeAnswer(questions, preview, i, v))}
               />
             ))}
             <Hint>
@@ -610,7 +612,14 @@ export function Builder({ dialog: { back, id, peerId } }) {
 }
 
 const modeLabel = (r) => (r.mode === 'volunteer' ? 'Sukarela' : 'Tukar')
-export function downloadCSV(s) {
+function flattenResults(s) {
+  const columns = resultColumns(s.questions)
+  return { ...s, questions: columns, results: s.results.map(r => ({
+    ...r, values: columns.map(col => col.read(r.values)),
+  })) }
+}
+export function downloadCSV(study) {
+  const s = flattenResults(study)
   const rows = [
     ['Waktu selesai (UTC)', 'Cara pengisian', ...s.questions.map((q) => q.text)],
     ...s.results.map((r) => [
@@ -634,7 +643,8 @@ export function Results({ dialog: { id } }) {
   const forms = [current, ...current.archive.filter(f => current.results.some(r => r.version === f.version))]
   const form = forms.find(f => f.version === version) || current
   const results = current.results.filter(r => r.version === form.version)
-  const s = { ...current, questions: form.questions, version: form.version, results, count: results.length }
+  const raw = { ...current, questions: form.questions, version: form.version, results, count: results.length }
+  const s = flattenResults(raw)
   const [mode, select] = useState('summary')
   return (
     <Modal wide title="Hasil riset">
@@ -655,7 +665,7 @@ export function Results({ dialog: { id } }) {
       )}
       <div className="between">
         <Progress s={current} />
-        <button className="primary" disabled={!s.count} onClick={() => downloadCSV(s)}>
+        <button className="primary" disabled={!s.count} onClick={() => downloadCSV(raw)}>
           <Download size={17} />
           Unduh CSV
         </button>
@@ -681,6 +691,7 @@ export function Results({ dialog: { id } }) {
         ? s.questions.map((q, i) => {
             const values = s.results.map((r) => r.values[i])
             const options = categories(q)
+            const other = q.other ? values.flat().filter(isOther) : []
             return (
               <div className="result" key={i}>
                 <b>
@@ -706,6 +717,9 @@ export function Results({ dialog: { id } }) {
                         </div>
                       )
                     })}
+                {!!other.length && <details><summary>Lainnya · {other.length}</summary>
+                  {other.map((v, j) => <p key={j}>{v}</p>)}
+                </details>}
               </div>
             )
           })

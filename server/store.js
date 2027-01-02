@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { currentProgram } from './campus.js'
 import { createAuth } from './auth.js'
 import { randomUUID } from 'node:crypto'
-import { limit, questionSpec, checkAnswer, answered } from '../shared/questions.js'
+import { limit, questionSpec, checkAnswer, answered, formSpec, visibleQuestions, emptyAnswer } from '../shared/questions.js'
 import { connect, initialize, write } from './database.js'
 import { users as demo, campus, programs, seed, demoTopic } from './seed.js'
 
@@ -61,7 +61,7 @@ function validateStudy(data, users, previous) {
     )
   }
   try {
-    fields.questions = questions.map(questionSpec)
+    fields.questions = formSpec(questions)
   } catch (err) {
     throw new Invalid(err.message)
   }
@@ -80,12 +80,14 @@ function validateAnswers(s, body) {
   if (s.type === 'app')
     check(body.visited === true, 'Buka aplikasi dan coba tugas sebelum mengirim umpan balik.')
   check(Array.isArray(answers) && answers.length === s.questions.length, 'Lengkapi semua jawaban.')
-  check(answers.some(answered), 'Isi minimal satu jawaban.')
+  const visible = visibleQuestions(s.questions, answers)
   const values = s.questions.map((q, i) => {
+    if (!visible.has(i)) return emptyAnswer(q)
     const a = answers[i]
     check(checkAnswer(q, a), 'Periksa jawaban nomor ' + (i + 1) + '.')
     return Array.isArray(a) ? a : a.trim()
   })
+  check(values.some(answered), "Isi minimal satu jawaban.")
   return { version: s.version, values }
 }
 export async function createStore(url, namespace, mail) {

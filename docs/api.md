@@ -1,4 +1,4 @@
-# API SalingIsi v1.4.1
+# API SalingIsi v1.4.2
 
 [README](../README.md) · [Panduan](../README.id.md) · [Skema data](database.md)
 
@@ -92,6 +92,10 @@ Untuk responden dengan UID 2 dan riset contoh ber-ID 18, POST `/api/volunteer` b
 ```json
 {"as":2,"id":18,"version":1,"consent":true,"answers":["Ya"]}
 ```
+
+Pertanyaan pertama suatu bagian dapat memuat `section: {id, title, desc}` dengan ID unik. Pada satu pertanyaan `choice` atau `dropdown` per bagian, `routes` mengikuti indeks opsi, lalu opsi bebas jika ada. Gunakan string kosong untuk urutan biasa, ID bagian sesudahnya untuk melompat, atau `end` untuk selesai setelah bagian ini. Server mengosongkan nilai dari bagian yang dilewati.
+
+Untuk `grid` dan `multiGrid`, isi `rows` (1–20 label) dan `options` (1–12 kolom). Jawaban berupa satu string per baris atau satu array string per baris untuk `multiGrid`. Semua baris wajib jika pertanyaan wajib. Pada `choice` dan `multi`, `other:true` mengizinkan satu nilai berawalan `Lainnya: ` diikuti 1–200 karakter.
 
 Urutan dan panjang `answers` mengikuti pertanyaan. Gunakan string termasuk untuk angka dan skala, serta array string untuk `multi`. Kolom opsional kosong memakai `""` atau `[]`. Minimal satu jawaban terisi. Untuk uji aplikasi sertakan `visited:true` setelah menjalankan tugas.
 

@@ -1,6 +1,6 @@
 import { Topic } from './Topic'
 import { Answer } from './Questions'
-import { answered, checkAnswer } from '../shared/questions'
+import { answered, checkAnswer, visibleQuestions, emptyAnswer, changeAnswer } from '../shared/questions'
 import React, { useState } from 'react'
 import {
   ArrowRightLeft,
@@ -306,16 +306,17 @@ export function ResponseForm({
   children,
   error,
 }) {
-  const [answers, set] = useState(s.questions.map((q) => (q.type === 'multi' ? [] : ''))),
+  const [answers, set] = useState(s.questions.map(emptyAnswer)),
     [visited, visit] = useState(false),
     [consent, agree] = useState(false)
 
-  const setValue = (i, v) => set((prev) => prev.map((a, j) => (i === j ? v : a)))
+  const setValue = (i, v) => set(prev => changeAnswer(s.questions, prev, i, v))
+  const visible = visibleQuestions(s.questions, answers)
   const filled = answers.filter(answered).length
   function submit(e) {
     e.preventDefault()
     if (s.type === 'app' && !visited) return say('Buka aplikasi terlebih dahulu.', true)
-    const invalid = s.questions.findIndex((q, i) => !checkAnswer(q, answers[i]))
+    const invalid = s.questions.findIndex((q, i) => visible.has(i) && !checkAnswer(q, answers[i]))
     if (invalid !== -1) return say('Periksa jawaban nomor ' + (invalid + 1) + '.', true)
     if (!filled) return say('Isi minimal satu jawaban.', true)
     onSend({ answers, visited, consent, version: s.version })
@@ -362,10 +363,10 @@ export function ResponseForm({
       <div className="between">
         <b>* Wajib diisi</b>
         <span>
-          {filled} / {answers.length}
+          {filled} / {visible.size}
         </span>
       </div>
-      {s.questions.map((q, i) => (
+      {s.questions.map((q, i) => visible.has(i) && (
         <Answer key={i} q={q} i={i} value={answers[i]} onChange={(v) => setValue(i, v)} />
       ))}
       <label className="consent">

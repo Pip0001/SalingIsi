@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.4.2 — Advanced Form Builder
+
+- Susun bagian, buat kisi pilihan tunggal atau kotak centang dan sediakan opsi Lainnya dengan isian bebas.
+- Arahkan jawaban dari pilihan tunggal atau dropdown ke bagian berikutnya atau akhir formulir. Jawaban tersembunyi dikosongkan.
+- Impor struktur dan rute maju yang didukung dari Google Forms API. Untuk JSON, atur percabangan di editor.
+- Lihat ringkasan dan unduh CSV dengan kolom per baris kisi.
+
+[Panduan](https://github.com/Pip0001/SalingIsi/blob/v1.4.2/README.id.md#advanced-form-builder) · [Demo](https://pip0001.github.io/SalingIsi/)
+
 ## v1.4.1 — Smart Google Forms Import
 
 - Tempel tautan editor Google Forms, hubungkan akun dengan izin baca dan periksa pertanyaan sebelum mengimpor.

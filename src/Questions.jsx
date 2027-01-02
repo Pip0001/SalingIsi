@@ -1,3 +1,5 @@
+import { isGrid } from '../shared/questions'
+import { SectionEditor, GridRows, Rules, Grid, Other } from './Advanced'
 import React, { useId, useState, useEffect, useRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Trash2, Plus, X, FileInput, Star } from 'lucide-react'
 import { Select } from './ui'
@@ -136,13 +138,17 @@ export function GoogleImport({ apply, count }) {
         <div className="import-preview">
           <b role="status">{draft.title} · {draft.questions.length} pertanyaan</b>
           <p>{draft.desc}</p>
-          <small>Periksa pertanyaan wajib. Nilai kuis, media, validasi khusus dan percabangan tidak disalin.</small>
+          <small>Periksa pertanyaan wajib. Nilai kuis, media, validasi khusus dan percabangan yang tidak didukung perlu diperiksa.</small>
           {draft.warnings.length > 0 && <details open>
             <summary>{draft.warnings.length} catatan konversi</summary>
             <ul>{draft.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
           </details>}
           <ol tabIndex={0} aria-label="Pratinjau pertanyaan">
             {draft.questions.map((q, i) => <li key={i}>
+              {q.section && <h4>{q.section.title}</h4>}
+              {q.rows && <small>Baris · {q.rows.join(' · ')}</small>}
+              {q.routes && <small>Percabangan aktif · Periksa tujuan di editor</small>}
+              {q.other && <small>Lainnya dengan isian bebas</small>}
               <strong>{q.text}</strong>
               <small>{kinds[q.type]} · {q.required ? 'Wajib' : 'Opsional'}</small>
               {q.help && <p>{q.help}</p>}
@@ -197,7 +203,7 @@ export function QuestionEditor({ questions, replace }) {
                     Copy,
                     'Duplikat',
                     () =>
-                      replace([...questions.slice(0, i + 1), { ...q }, ...questions.slice(i + 1)]),
+                      replace([...questions.slice(0, i + 1), { ...q, section: undefined, routes: undefined }, ...questions.slice(i + 1)]),
                     questions.length >= limit,
                   ],
                   [
@@ -221,6 +227,7 @@ export function QuestionEditor({ questions, replace }) {
                 ))}
               </div>
             </div>
+            <SectionEditor q={q} change={change} />
             <input
               required
               aria-label={'Pertanyaan ' + (i + 1)}
@@ -234,8 +241,7 @@ export function QuestionEditor({ questions, replace }) {
               onChange={(e) => {
                 const type = e.target.value
                 change({
-                  type,
-                  options,
+                  type, options, other: false, routes: undefined, rows: q.rows || ['', ''],
                   ...(type === 'scale'
                     ? legacyScale
                     : type === 'rating'
@@ -252,6 +258,7 @@ export function QuestionEditor({ questions, replace }) {
             </Select>
             {hasOptions(q.type) && (
               <>
+                {isGrid(q.type) && <GridRows rows={q.rows} change={change} />}
                 {options.map((option, j) => (
                   <div className="between" key={j}>
                     <input
@@ -269,23 +276,24 @@ export function QuestionEditor({ questions, replace }) {
                         type="button"
                         className="iconbtn"
                         aria-label="Hapus pilihan"
-                        onClick={() => change({ options: options.filter((_, k) => j !== k) })}
+                        onClick={() => change({ options: options.filter((_, k) => j !== k), routes: q.routes?.filter((_, k) => j !== k) })}
                       >
                         <X size={16} />
                       </button>
                     )}
                   </div>
                 ))}
-                {options.length < maxChoices && (
+                {options.length < (isGrid(q.type) ? 12 : maxChoices) && (
                   <button
                     type="button"
                     className="link"
-                    onClick={() => change({ options: [...options, ''] })}
+                    onClick={() => change({ options: [...options, ''], routes: q.routes && [...options.map((_, k) => q.routes[k] || ''), '', ...(q.other ? [q.routes[options.length] || ''] : [])] })}
                   >
                     <Plus size={16} />
-                    Tambah pilihan
+                    {isGrid(q.type) ? 'Tambah kolom' : 'Tambah pilihan'}
                   </button>
                 )}
+                <Rules q={q} options={options} change={change} later={questions.slice(i+1)} />
               </>
             )}
             {['scale', 'rating'].includes(q.type) && (
@@ -367,13 +375,15 @@ export function Answer({ q, i, value, onChange, preview = false }) {
   const scale = ['scale', 'rating'].includes(q.type)
   const previous = Array.isArray(value) ? value : []
   return (
-    <fieldset className="question" aria-describedby={q.help ? helpId : undefined}>
+    <>
+    {q.section && <div className="section-panel"><h3>{q.section.title}</h3>{q.section.desc && <p>{q.section.desc}</p>}</div>}
+    <fieldset className="question"  aria-describedby={q.help ? helpId : undefined}>
       <legend>
         {i + 1}. {q.text}{' '}
         {q.required === false ? <small>(opsional)</small> : <span className="required">*</span>}
       </legend>
       {q.help && <p className="qhelp" id={helpId}>{q.help}</p>}
-      {q.type === 'dropdown' ? (
+      {isGrid(q.type) ? <Grid q={q} i={i} value={value} onChange={onChange}/> : q.type === 'dropdown' ? (
         <Select {...props}>
           <option value="">Pilih jawaban</option>
           {options.map((o) => (
@@ -412,6 +422,7 @@ export function Answer({ q, i, value, onChange, preview = false }) {
               {o}
             </label>
           ))}
+          {q.other && <Other value={many ? previous : value} many={many} i={i} required={!preview} onChange={onChange} />}
           {q.type === 'scale' && (
             <div className="between">
               <small>{q.left ?? legacyScale.left}</small>
@@ -437,11 +448,12 @@ export function Answer({ q, i, value, onChange, preview = false }) {
           placeholder={kinds[q.type]}
         />
       )}
-      {options && !many && value && (
+      {options && !isGrid(q.type) && !many && value && (
         <button type="button" className="link clear-answer" onClick={() => onChange('')}>
           Hapus pilihan
         </button>
       )}
     </fieldset>
+    </>
   )
 }

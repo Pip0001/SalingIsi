@@ -2405,3 +2405,27 @@ dialog::backdrop { background:#0b2c2866 }
 .import-preview ul {background: #fff6e6; font-size: 13px}
 .import-preview li small {display: block; margin-top: 4px}
 .import-preview .pills {flex-wrap: wrap}
+
+.section-panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #bde7d6;
+  border-radius: 15px;
+  color: #12493e;
+  background: linear-gradient(120deg,#ecfbf4,#f2f3ff);
+  overflow-wrap: anywhere;
+}
+.question + .section-panel {margin-top: 24px}
+.section-panel h3, .section-panel p {margin: 0; white-space: pre-wrap}
+.section-panel p, .section-panel small, .section-panel label {display: block; margin-top: 10px}
+.section-panel summary {cursor:pointer; font-weight:700}
+.question {min-width:0}
+.matrix {overflow:auto; border:1px solid #dbe6e5; border-radius:14px; margin-top:12px}
+.matrix table {width:100%; border-spacing:0; font-size:14px}
+.matrix th {padding:10px; min-width:90px; max-width:200px; overflow-wrap:anywhere; background:#eef8f6}
+.matrix th:first-child {position:sticky; left:0; text-align:left; width:30%; min-width:100px; max-width:140px}
+.matrix .link {display:block; font-size:12px; padding:4px 0}
+.matrix td {padding:0; border-bottom:1px solid #e6efef}
+.matrix label {display:grid; place-items:center; min-height:52px; cursor:pointer}
+.matrix td:has(:checked), .matrix label:hover {background:#def6ed}
+.matrix input {width:19px; height:19px; accent-color:#096653}

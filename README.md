@@ -90,9 +90,13 @@ The full app requires a single-use email code before creating a student account.
 
 Verification confirms mailbox access. Student status and NIM ownership still require campus checks. Guest responses remain self-declared. GitHub Pages uses fictional profiles and sends no email. [Setup and upgrade guide](README.id.md#verifikasi-email-kampus).
 
+## Advanced Form Builder
+
+Create single-choice or checkbox grids (up to 20 rows and 12 columns), start a named section on any question, and enable a free-text Other option for radio buttons and checkboxes. One radio or dropdown question per section can route to a later section or finish after the current section. Active sections appear on one page. Preview each path before publishing. Hidden answers are cleared and ignored on the server. Results and CSV show each grid row separately. [Indonesian walkthrough](README.id.md#advanced-form-builder).
+
 ## Smart Google Forms Import
 
-In the full app, open **Buat Riset → Kuesioner → Impor dari Google Forms**. Paste the editor URL ending in `/d/ID/edit`, connect an editor account and review the questions and warnings. **Gabungkan** appends questions and fills blank metadata. **Ganti semua** replaces the draft title, description and questions. Confirm the import before publishing. The total limit is 60 questions. Sections become hints, grids expand by row, and uploads, media and branching need manual review.
+In the full app, open **Buat Riset → Kuesioner → Impor dari Google Forms**. Paste the editor URL ending in `/d/ID/edit`, connect an editor account and review the questions and warnings. **Gabungkan** appends questions and fills blank metadata. **Ganti semua** replaces the draft title, description and questions. Confirm the import before publishing. The total limit is 60 questions. API import keeps sections, supported grids, free-text Other and forward routes. Review warnings for unsupported items, media and branching. With the JSON fallback, set up routing manually.
 
 Enable Google Forms API, configure the consent screen and test users, then create a **Web application** OAuth client separate from Gmail OTP. Register the exact JavaScript origin (e.g. `http://127.0.0.1:3000` or the production HTTPS origin). Set `GOOGLE_FORMS_CLIENT_ID` in the server's local `.env` and restart. No client secret is needed. Google Identity Services requests only `https://www.googleapis.com/auth/forms.body.readonly`. The browser reads the selected form directly without persisting the access token or fetching responses. The Apps Script JSON fallback also works on GitHub Pages. See the [setup and troubleshooting guide](README.id.md#impor-dari-google-forms).
 

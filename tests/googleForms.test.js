@@ -26,16 +26,30 @@ test('Konversi Forms API menjaga urutan, skala nol, petunjuk bagian, kisi dan pe
     } },
     item({ fileUploadQuestion: {} }), item({ timeQuestion: { duration: true } }),
   ] })
-  assert.deepEqual(data.questions.map(q => q.type), ['short','text','choice','multi','dropdown','scale','rating','date','time','multi','multi'])
+  assert.deepEqual(data.questions.map(q => q.type), ['short','text','choice','multi','dropdown','scale','rating','date','time','multiGrid'])
   assert.equal(data.questions[0].required, true)
+  assert.equal(data.questions[2].other, true)
   assert.equal(data.questions[1].required, false)
-  assert.equal(data.questions[1].help, 'Profil')
+  assert.equal(data.questions[0].section.title, 'Profil')
   assert.equal(data.questions[5].low, 0)
   assert.equal(data.questions[5].left, 'Buruk')
-  assert.equal(data.questions.at(-1).text, 'Kisi — Dua')
+  assert.deepEqual(data.questions.at(-1).rows, ['Satu','Dua'])
   assert.ok(data.warnings.some(w => w.includes('Unggahan')))
 })
 test('Form kosong dan impor melebihi batas ditolak tanpa pemotongan diam-diam', () => {
   assert.throws(() => convertGoogleForm({}), /Tidak ada/)
   assert.throws(() => convertGoogleForm({ items: Array(61).fill(item({ textQuestion: {} })) }), /60/)
+})
+
+test('Rute impor menuju bagian berikut atau akhir, rute mundur diperingatkan', () => {
+  const {questions, warnings} = convertGoogleForm({items:[
+    item({ choiceQuestion: { type: 'RADIO', options: [
+      {value:'Ya', goToSectionId:'5'}, {isOther:true,goToAction:'SUBMIT_FORM'},
+    ] } }),
+    {pageBreakItem:{}, itemId:'5', title:'Hasil'},
+    item({ choiceQuestion: { type:'DROP_DOWN',options:[{ value:'A',goToSectionId:'5' }] } }),
+  ]})
+  assert.deepEqual(questions[0].routes,['s5','end'])
+  assert.equal(questions[1].routes,undefined)
+  assert.match(warnings[0],/mundur/)
 })

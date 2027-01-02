@@ -40,7 +40,7 @@ Keduanya mengikuti syarat prodi dan memakai kuota responden yang sama. Setiap ak
 
 ## Fitur
 
-- **Editor formulir** dengan 11 tipe jawaban. Tambahkan petunjuk, tandai pertanyaan wajib, duplikasikan pertanyaan, atau ubah urutannya.
+- **Editor formulir** dengan 13 tipe jawaban. Tambahkan petunjuk, tandai pertanyaan wajib, duplikasikan pertanyaan, atau ubah urutannya.
 - **[Impor dari Google Forms](#impor-dari-google-forms)** untuk memakai kembali pertanyaan dari formulir yang kamu kelola.
 - **Pratinjau interaktif** untuk mencoba formulir sebelum terbit. Jawaban uji hanya muncul di pratinjau.
 - **Uji aplikasi** melalui tautan, instruksi tugas, dan formulir umpan balik.
@@ -191,6 +191,19 @@ Untuk akses dari jaringan berbeda, gunakan server dengan HTTPS, set `COOKIE_SECU
 
 Jika risetmu bertanda **terkendala** saat memilih pasangan, pilih judulnya untuk melihat alasan. Misalnya, jika prodi pasangan berbeda dari target risetmu, gunakan tombol **Cari mahasiswa** untuk menemukan mahasiswa dari prodi yang sesuai.
 
+## Advanced Form Builder
+
+Di **Buat Riset** atau **Edit Riset**, lengkapi Detail lalu klik **Lanjut** ke langkah **Pertanyaan**. Keempat fitur ini juga tersedia di demo Pages.
+
+- **Kisi pilihan tunggal** memberi satu pilihan per baris. **Kisi kotak centang** mengizinkan beberapa pilihan per baris. Isi 1–20 baris dan 1–12 kolom. Jika wajib, setiap baris memerlukan jawaban. Satu kisi dihitung sebagai satu pertanyaan. Geser tabel ke samping di layar kecil.
+- **Mulai bagian di sini** memberi judul dan deskripsi pada kelompok pertanyaan, mulai dari pertanyaan yang dipilih. Pemisah ikut berpindah jika pertanyaan tersebut dipindahkan. Semua bagian aktif tampil di satu halaman.
+- **Lainnya** tersedia pada pilihan tunggal dan kotak centang. Setelah memilihnya, responden harus menulis jawaban sendiri, maksimal 200 karakter.
+- **Atur percabangan** tersedia pada pilihan tunggal dan dropdown. Tambahkan bagian tujuan terlebih dahulu. Atur setiap opsi untuk lanjut berurutan, melompat ke bagian sesudahnya, atau mengakhiri formulir setelah bagian saat ini. Gunakan satu pertanyaan bercabang per bagian. Responden tetap perlu menyetujui dan mengirim jawaban.
+
+**Contoh uji.** Buat pertanyaan “Pernah memakai aplikasi?” dengan pilihan Ya dan Tidak. Buat bagian Pengalaman berisi kisi penilaian, lalu bagian Saran berisi pertanyaan teks. Atur Tidak menuju Saran. Di **Tinjau**, pilih Ya, isi kisi, lalu ganti menjadi Tidak. Bagian Pengalaman akan hilang dan jawaban kisinya dikosongkan. Server juga mengabaikan jawaban dari bagian yang dilewati.
+
+Ringkasan, tampilan per respons dan CSV memisahkan setiap baris kisi. Teks bebas memakai awalan `Lainnya: `. Perubahan struktur riset tetap mengikuti riwayat versi formulir.
+
 ## Impor dari Google Forms
 
 Gunakan formulir yang bisa kamu edit. SalingIsi menyalin judul, deskripsi, pertanyaan, petunjuk, pilihan jawaban, dan pengaturan wajib isi ke draf kuesioner. Respons lama tetap di Google Forms. Perubahan berikutnya di kedua aplikasi berjalan terpisah.
@@ -203,7 +216,7 @@ Gunakan formulir yang bisa kamu edit. SalingIsi menyalin judul, deskripsi, perta
 4. Periksa daftar pertanyaan, tipe, pilihan jawaban dan catatan konversi. **Gabungkan** menambahkan pertanyaan di akhir dan mengisi judul atau deskripsi yang masih kosong. **Ganti semua** mengganti judul, deskripsi dan pertanyaan draf. Batas akhir 60 pertanyaan.
 5. Klik **Impor … pertanyaan**, lengkapi detail dan tinjau sebelum menerbitkan atau menyimpan. **Batal** menutup pratinjau tanpa mengubah draf.
 
-Judul bagian menjadi petunjuk. Kisi dipecah per baris. Unggahan file, durasi, kombinasi tanggal dengan waktu dan media perlu disesuaikan manual. Rating memakai bintang. Periksa juga catatan di bawah. Hindari mengimpor data pribadi ke riset yang dibagikan.
+Impor API mempertahankan bagian, kisi, opsi bebas dan rute maju yang didukung. Rute mundur, tujuan yang hilang atau percabangan ganda dalam satu bagian menghasilkan peringatan. Unggahan file, durasi, kombinasi tanggal dengan waktu dan media perlu disesuaikan manual. Rating memakai bintang. Periksa juga catatan di bawah. Hindari mengimpor data pribadi ke riset yang dibagikan.
 
 ### Pengaturan Google Cloud untuk pengelola
 
@@ -244,10 +257,10 @@ Buka **Buat Riset → Kuesioner → Impor dari Google Forms → Impor file JSON 
 
 ### Apa yang perlu diperiksa setelah impor?
 
-- Setiap baris kisi menjadi satu pertanyaan. Jumlah setelah konversi harus berada dalam batas 60 pertanyaan.
-- Opsi **Lainnya** menjadi pilihan tetap. Tambahkan pertanyaan teks opsional jika responden perlu menulis jawaban sendiri.
+- Periksa batas kisi dan jumlah total 60 pertanyaan. Kisi di luar batas dilewati saat impor API.
+- Untuk JSON, gunakan skrip terbaru agar kisi, bagian dan opsi bebas dipertahankan. Atur ulang percabangan di editor.
 - Pertanyaan tanggal akan meminta tahun. Periksa juga judul atau deskripsi yang dipersingkat.
-- Skrip melewati item yang belum didukung, seperti unggahan file dan media. Nilai kuis, validasi khusus, dan logika percabangan tetap di Google Forms. Untuk formulir bercabang, periksa kembali pertanyaan wajib karena semua peserta akan melihat urutan pertanyaan yang sama.
+- Skrip melewati item yang belum didukung, seperti unggahan file dan media. Nilai kuis dan validasi khusus tidak disalin. Coba setiap jalur di Tinjau sebelum terbit.
 
 Jika jendela unduhan belum muncul, pastikan kamu membuka Apps Script dari menu formulir yang ingin diekspor dan menjalankan fungsi `eksporSalingIsi`. Periksa **Log eksekusi** di Apps Script jika proses gagal.
 
