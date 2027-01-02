@@ -106,6 +106,8 @@ Enable Google Forms API, configure the consent screen and test users, then creat
 
 The dedicated Pages route guides visitors through five fictional tasks without a login. Only final submission sends session metrics, SUS, SEQ and optional feedback to Supabase. Study answers stay in the browser. A private receipt allows deletion. Only confirmed, allowlisted admins can read the 30-day report and export CSV. Submitted sessions do not measure abandonment or unique people. Forks must replace the public configuration or clear it for practice.
 
+In **Detail per sesi**, admins can search anonymous session IDs, review task metrics and individual SUS answers, then permanently delete one confirmed session. Previously exported CSV files remain unchanged.
+
 ## Moderated testing
 
 After starting the full app, open [the moderator tool](http://127.0.0.1:3000/evaluasi.html) or run `node scripts/ux-offline.js` to create a standalone HTML file. The [study protocol](docs/usability.md) covers consent, five demo tasks, an Indonesian adaptation of SUS and a separate 24-hour field comparison. Files are processed locally. Keep participant files private. No student outcomes have been collected yet.

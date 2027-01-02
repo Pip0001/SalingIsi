@@ -1,5 +1,9 @@
 # Changelog
 
+## Pembaruan dashboard setelah v1.5.0
+
+- Tambah pencarian ID sesi, detail hasil, waktu kirim WIB dan penghapusan permanen satu sesi dengan konfirmasi admin.
+
 ## v1.5.0 — Open Usability Testing
 
 - Lima tugas mandiri di GitHub Pages, deteksi keberhasilan, bantuan, SEQ, SUS, masukan dan penghapusan mandiri.

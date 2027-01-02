@@ -27,7 +27,10 @@ test('RPC anonim hanya untuk kirim, deduplikasi, validasi dan admin terdaftar',a
     create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
     create function auth.uid() returns uuid language sql as $$select '${data.id}'::uuid$$;`)
   await db.exec(await readFile('supabase/migrations/202701020001_open_ux.sql','utf8'))
+  await db.exec(await readFile('supabase/migrations/202701020003_ux_sessions.sql','utf8'))
+  const adminDelete = (id,time) => db.query('select public.si_ux_admin_delete($1,$2) deleted',[id,time])
   await db.exec('set role anon')
+  await assert.rejects(adminDelete(data.id,new Date().toISOString()), /permission denied/)
   const submit=p=>db.query('select public.si_ux_submit($1::jsonb)',[JSON.stringify(p)])
   await assert.rejects(submit({...data,consent:false}))
   await assert.rejects(submit({...data,ratings:[0]}))
@@ -41,13 +44,29 @@ test('RPC anonim hanya untuk kirim, deduplikasi, validasi dan admin terdaftar',a
   await db.exec(`reset role; insert into auth.users values ('${data.id}','admin@example.org',null);
     insert into si_ux.admins values ('admin@example.org');set role authenticated`)
   await assert.rejects(db.exec('select public.si_ux_report()'))
+  await assert.rejects(adminDelete(data.id,new Date().toISOString()), /access denied/)
   await db.exec('reset role;update auth.users set email_confirmed_at=now();set role authenticated')
   const report=await db.query('select public.si_ux_report() entries')
-  assert.deepEqual(report.rows[0].entries,[data])
+  const {received,...entry} = report.rows[0].entries[0]
+  assert.deepEqual(entry,data)
+  assert.ok(Date.parse(received))
+  assert.equal((await adminDelete(data.id,'2001-01-01T00:00:00Z')).rows[0].deleted,false)
+  await db.exec('set role anon')
+  const other=crypto.randomUUID()
+  await submit({...data,id:other})
+  await db.exec('set role authenticated')
+  assert.equal((await adminDelete(data.id,received)).rows[0].deleted,true)
+  assert.equal((await adminDelete(data.id,received)).rows[0].deleted,false)
+  const remaining=(await db.query('select public.si_ux_report() entries')).rows[0].entries
+  assert.deepEqual(remaining.map(s=>s.id),[other])
+  await db.exec('set role anon')
+  await submit(data)
+  const newReceipt=(await submit(data)).rows[0].si_ux_submit
   await db.exec('set role anon')
   const remove=code=>db.query('select public.si_ux_delete($1) deleted',[code])
   assert.equal((await remove(data.id)).rows[0].deleted,false)
-  assert.equal((await remove(receipt)).rows[0].deleted,true)
+  assert.equal((await remove(receipt)).rows[0].deleted,false)
+  assert.equal((await remove(newReceipt)).rows[0].deleted,true)
 })
 
 test('Konfigurasi halaman publik tidak boleh memuat secret',async()=>{

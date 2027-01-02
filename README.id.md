@@ -16,6 +16,8 @@ SalingIsi membantu mahasiswa satu kampus mencari responden untuk kuesioner dan u
 
 Peserta mencoba lima tugas mandiri tanpa akun. Panel memeriksa hasil, waktu dan bantuan. Penilaian SEQ per tugas, SUS dan masukan opsional dikirim ke Supabase setelah peserta menekan Kirim. Respons riset demo tetap di tab. Simpan kode privat untuk penghapusan. Pengelola terverifikasi bisa memfilter kelompok dan mengekspor CSV untuk 30 hari terakhir.
 
+Buka **Detail per sesi** untuk mencari ID, mencocokkan waktu WIB, meninjau tugas dan jawaban SUS, atau menghapus satu sesi setelah konfirmasi. File CSV lama tetap tersimpan di perangkat.
+
 ## Evaluasi dengan moderator
 
 Buka [alat moderator](http://127.0.0.1:3000/evaluasi.html) di aplikasi lengkap atau jalankan `node scripts/ux-offline.js` untuk membuat `SalingIsi-Evaluasi.html` mandiri. Ikuti [protokol dan contoh undangan](docs/usability.md). Catat lima tugas dan SUS, unduh JSON tiap sesi, lalu pilih file secara bersama di Rekap sesi. Simpan hasil di luar repositori. Uji lapangan 24 jam dilakukan terpisah. Belum ada data mahasiswa.

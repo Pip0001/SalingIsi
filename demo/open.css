@@ -32,3 +32,18 @@
 .ux-stats strong{display:block;font-size:24px}
 .ux-buttons select{max-width:160px}
 @media(max-width:760px){.ux-guide{bottom:85px}.ux-stats>div{padding:10px}.ux-brand small{max-width:110px}.ux-scale>div{gap:4px}}
+.ux-sessions input[type=search]{display:block;width:100%;border:1px solid #a6c8bf;padding:12px;border-radius:12px;margin:6px 0}
+.ux-entry{border:1px solid var(--border);border-radius:14px;margin-top:12px;overflow:hidden}
+.ux-entry summary,.ux-line{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px}
+.ux-entry summary{background:#f0faf6;cursor:pointer;padding:15px;flex-wrap:wrap}
+.ux-entry summary:focus-visible{outline-offset:-4px}
+.ux-entry summary b{margin-left:auto;color:var(--accent-dark)}
+.ux-entry[open] summary svg{transform:rotate(180deg)}
+.ux-entry small{display:block;color:var(--sub);margin-top:3px}
+.ux-body{padding:18px;overflow-wrap:anywhere}
+.ux-body code{user-select:all;font-size:13px}
+.ux-body h3{margin-top:20px;font-size:16px}
+.ux-line{padding:10px 0;border-bottom:1px solid var(--border)}
+.ux-line strong{flex-shrink:0}
+.ux-comment{white-space:pre-wrap}
+.ux-sessions dialog{width:min(440px,92vw);max-height:90dvh;overflow:auto;color:inherit}

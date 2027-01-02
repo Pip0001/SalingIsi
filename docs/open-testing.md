@@ -34,9 +34,15 @@ Di proyek Supabase milikmu, buka **Authentication → Users → Add user → Cre
 
 Masuk ke **Rekap pengelola** dengan email dan kata sandi Supabase Auth. Server mengecek UID sesi dan email terkonfirmasi pada daftar pengelola privat. Pilih kelompok peserta, tekan Perbarui untuk memuat data baru, unduh CSV bila diperlukan dan keluar setelah selesai. Token akses disimpan di memori tab. Jika kedaluwarsa, masuk ulang.
 
+## Detail dan hapus sesi
+
+Di **Detail per sesi**, cocokkan waktu pengiriman dalam WIB, perangkat, kelompok dan ID. Kamu bisa mencari sebagian ID. Pencarian hanya mengubah daftar sesi. Statistik dan CSV tetap mengikuti filter kelompok. Satu sesi mewakili satu pengiriman anonim. Orang yang sama bisa mengirim lebih dari sekali.
+
+Buka sesi untuk melihat status, durasi, penggunaan bantuan, nilai SEQ masing-masing tugas, jawaban 10 butir SUS, skor dan masukan. Kode privat penghapusan peserta tidak ditampilkan. Untuk membersihkan percobaan sendiri, pilih **Hapus sesi**, cocokkan kembali ID dan waktu, lalu pilih **Hapus permanen**. Sesi langsung keluar dari rekap dan ekspor berikutnya. Hapus salinan CSV lama secara terpisah bila diperlukan.
+
 ## Pemasangan ulang pada proyek terpisah
 
-1. Jalankan kedua berkas [migrasi](../supabase/migrations) menurut urutan nama di SQL Editor Supabase. Pastikan hanya schema API yang diperlukan terbuka. Jangan mengekspos schema si_ux. Tabel privat memakai RLS tanpa kebijakan akses langsung. Fungsi publik memakai hak pemanggil dengan izin terbatas ke helper privat.
+1. Jalankan semua berkas [migrasi](../supabase/migrations) menurut urutan nama di SQL Editor Supabase. Pastikan hanya schema API yang diperlukan terbuka. Jangan mengekspos schema si_ux. Tabel privat memakai RLS tanpa kebijakan akses langsung. Fungsi publik memakai hak pemanggil dengan izin terbatas ke helper privat.
 2. Daftarkan alamat yang kamu kuasai dengan mengganti contoh dalam `insert into si_ux.admins(email) values ('admin@example.org') on conflict do nothing;`. Tambahkan akun Auth sesuai petunjuk di atas. Sesuaikan alamat kontak di halaman dan panduan sebelum publikasi ulang.
 3. Ganti kedua nilai di [ux-config.json](../public/ux-config.json) memakai URL proyek dan kunci publik berawalan `sb_publishable_`. Jangan pernah memasukkan kunci rahasia atau service role. Kosongkan keduanya untuk latihan. Fork harus mengganti konfigurasi sebelum mencoba mengirim. Untuk menutup pengumpulan di server, cabut akses dengan `revoke execute on function public.si_ux_submit(jsonb) from anon;`.
 4. Jalankan `npm ci`, `npm run build:demo` dan `npm run test:demo`. Tes lokal memakai backend simulasi serta PGlite untuk migrasi inti melalui `npm test`. Build Pages memuat konfigurasi publik tersebut. Gunakan HTTPS. Dashboard memakai Supabase Auth dan PostgREST, tanpa kredensial PostgreSQL dalam browser.

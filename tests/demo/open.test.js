@@ -11,7 +11,9 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   const live=process.env.TEST_LIVE_DEMO==='1'
   const base=live?'https://pip0001.github.io/SalingIsi/':'https://demo.invalid/SalingIsi/'
   const c={url:'https://mock.supabase.co',publishableKey:'sb_publishable_mock',contact:'test'}
-  let payload
+  let payload, deleted
+  const received='2027-01-02T05:31:20.234567+00:00'
+
   p.on('pageerror',e=>console.error(e.message))
   await p.route('**/*',async r=>{
     const u=new URL(r.request().url())
@@ -20,7 +22,11 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
         payload=r.request().postDataJSON().p
         return r.fulfill({json:crypto.randomUUID()})
       }
-      if(u.pathname.endsWith('si_ux_report'))return r.fulfill({json:[payload]})
+      if(u.pathname.endsWith('si_ux_report'))return r.fulfill({json:[{...payload,received}]})
+      if(u.pathname.endsWith('si_ux_admin_delete')){
+        deleted=r.request().postDataJSON()
+        return r.fulfill({json:true})
+      }
       return r.fulfill({json:{access_token:'mock'}})
     }
     if(!u.href.startsWith(base))return r.abort()
@@ -101,4 +107,19 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   await p.locator('input[name=password]').fill('local-test')
   await hit('Masuk ke rekap')
   await p.getByText('50.0',{exact:true}).waitFor()
+  await p.getByLabel('Cari ID sesi').fill('not-a-match')
+  assert.equal(await p.locator('.ux-entry').count(),0)
+  await p.getByLabel('Cari ID sesi').fill(payload.id.slice(0,8))
+  await p.locator('.ux-entry summary').click()
+  await p.getByText(/12.31.20 WIB/).first().waitFor()
+  assert.equal(await p.locator('.ux-line').count(),15)
+  await hit('Hapus sesi')
+  await hit('Batal')
+  assert.equal(deleted,undefined)
+  await hit('Hapus sesi')
+  await hit('Hapus permanen')
+  await p.getByText('Sesi dihapus. Rekap sudah diperbarui.').waitFor()
+  assert.deepEqual(deleted,{session_id:payload.id,sent_at:received})
+  assert.equal(await p.locator('.ux-entry').count(),0)
+  assert.ok(await p.getByRole('button',{name:'Unduh CSV'}).isDisabled())
 })
