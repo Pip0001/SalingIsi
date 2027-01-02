@@ -40,17 +40,18 @@ export function gmailSender(env, request = fetch) {
     }
     return pending
   }
-  return async (to, code) => {
+  return async (to, code, purpose) => {
     if (!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(to) || !/^[0-9]{6}$/.test(code))
       throw Error('Alamat atau kode tidak valid.')
+    const title = purpose === 'reset' ? 'Atur ulang kata sandi' : 'Verifikasi email kampus'
     const warning = 'Berlaku 10 menit. Jangan bagikan kode ini, termasuk kepada pengelola. Abaikan jika kamu tidak memintanya.'
     const { message } = await encoder.sendMail({
       from: { name: 'SalingIsi', address: from }, to,
-      subject: 'Verifikasi email kampus SalingIsi',
-      text: 'OTP SalingIsi: ' + code + '\n' + warning,
+      subject: title + ' SalingIsi',
+      text: title + '\nOTP SalingIsi: ' + code + '\n' + warning,
       html: `<div lang="id" style="max-width:480px;margin:auto;padding:24px;font:16px/1.6 Arial,sans-serif;color:#173d36">
         <strong style="color:#146252">SalingIsi</strong>
-        <h2>Verifikasi email kampus</h2><p>Masukkan OTP 6 digit ini di halaman SalingIsi yang kamu buka.</p>
+        <h2>${title}</h2><p>Masukkan OTP 6 digit ini di halaman SalingIsi yang kamu buka.</p>
         <div style="padding:16px;background:#e8faf2;text-align:center;font:bold 22px monospace;letter-spacing:2px">${code}</div>
         <p>${warning}</p></div>`,
     })

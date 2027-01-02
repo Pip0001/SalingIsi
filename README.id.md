@@ -294,19 +294,20 @@ GMAIL_FROM=akun-pengirim@example.org
 
 **Simulasi tanpa Google.** Gunakan database uji terpisah, hapus konfigurasi email dari lingkungan uji dan jalankan `npm start -- --local-mail` sesudah build. Kode tampil di terminal. Mode ini hanya untuk 127.0.0.1 di luar produksi. Jangan teruskan port atau bagikan log. Akun simulasi tetap perlu verifikasi melalui email di server biasa.
 
-OTP email terdiri dari 6 digit, termasuk kemungkinan nol di depan. Tempel seluruh kode ke kolom verifikasi. Kode pemulihan kata sandi tetap terpisah.
+OTP email terdiri dari 6 digit, termasuk kemungkinan nol di depan. Tempel seluruh kode ke kolom verifikasi. Pendaftaran dan lupa kata sandi memakai OTP yang berbeda. Kode pemulihan lama tidak berlaku lagi.
 
 Server memakai HMAC untuk melindungi OTP. Di produksi, tetapkan `OTP_SECRET` yang sama di semua instans memakai nilai acak dari `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Simpan di pengelola rahasia. Tanpa pengaturan ini, server membuat kunci sementara dan OTP yang belum dipakai kedaluwarsa saat server dimulai ulang.
 
-Kode email berlaku 10 menit untuk satu alamat dan satu tujuan. Setelah 5 percobaan, minta kode baru. Pengiriman ulang tersedia setelah 60 detik dan membatalkan kode lama. Periksa folder spam. Reset kata sandi tetap memakai kode pemulihan tersendiri. Verifikasi membuktikan akses kotak masuk saja. Status mahasiswa dan kecocokan pemilik NIM masih perlu dikonfirmasi kampus. Respons sukarela tamu tetap memakai pernyataan mandiri.
+Kode email berlaku 10 menit untuk satu alamat dan satu tujuan. Setelah 5 percobaan, minta kode baru. Pengiriman ulang tersedia setelah 60 detik dan membatalkan kode lama. Periksa folder spam. Verifikasi membuktikan akses kotak masuk saja. Status mahasiswa dan kecocokan pemilik NIM masih perlu dikonfirmasi kampus. Respons sukarela tamu tetap memakai pernyataan mandiri.
 
 **Pembaruan dari v1.2.0.** Cadangkan PostgreSQL dan periksa alamat akun lama sebelum memperbarui. Skema diperbarui otomatis saat server mulai. Sesi lama akun mahasiswa tidak berlaku lagi. Login pertama memerlukan kata sandi dan kode email. Jika alamat lama di luar domain aktif atau sudah tidak bisa diakses, pengelola harus memvalidasi identitas dan memperbarui alamat di database serta mencabut sesi sebelum login. Riset dan jawaban tetap tersimpan.
 
 
 1. Buka [Daftar](http://127.0.0.1:3000/register). Isi nama lengkap, NIM, email kampus, jurusan, program studi dan kata sandi 10–128 karakter. Ketik ulang kata sandi untuk konfirmasi. NIM dan email harus unik.
-2. Pilih **Kirim kode verifikasi**, masukkan kode email dan pilih **Verifikasi dan masuk**. Simpan kode pemulihan yang muncul sekali setelah pendaftaran. Setelah itu lanjutkan ke aplikasi. Jika kamu datang dari **Ajak Tukar**, kamu akan kembali ke riset yang sama.
+2. Pilih **Kirim kode verifikasi**, masukkan kode email dan pilih **Verifikasi dan masuk**. Kamu langsung masuk tanpa menyimpan kode pemulihan. Jika kamu datang dari **Ajak Tukar**, kamu akan kembali ke riset yang sama.
 3. Buka [Masuk](http://127.0.0.1:3000/login) dengan NIM atau email. Sesi biasa berlaku hingga 12 jam dengan cookie sesi. **Ingat saya** menyimpan sesi selama 30 hari. Gunakan **Profil → Keluar** untuk mencabut sesi perangkat ini.
-4. Jika lupa kata sandi, buka [Pemulihan akun](http://127.0.0.1:3000/forgot-password). Masukkan email kampus atau NIM dan kode pemulihan terakhir. Ketik kata sandi baru minimal 10 karakter di kedua kolom, lalu pilih **Simpan kata sandi baru**. Semua sesi akun tersebut dicabut. Simpan kode pemulihan pengganti yang hanya ditampilkan sekali, lalu masuk kembali. Kode email tidak dapat menggantikan kode pemulihan yang hilang.
+4. Buka [Lupa Kata Sandi](http://127.0.0.1:3000/forgot-password), masukkan email kampus atau NIM, lalu pilih **Kirim OTP**. Jika akun terdaftar, periksa email yang terhubung ke akun. Cari pesan **Atur ulang kata sandi SalingIsi**. Masukkan OTP 6 digit dan kata sandi baru dua kali. Pilih **Simpan kata sandi baru**, lalu masuk kembali. Semua sesi lama dicabut.
+5. Jika pesan belum masuk, periksa spam dan kirim ulang setelah 60 detik. Jika sudah tidak punya akses ke email, hubungi pengelola untuk pemeriksaan identitas. Mode terminal hanya dapat mereset akun simulasi yang dibuat dengan `--local-mail`.
 
 ### Konfigurasi kampus
 
@@ -326,7 +327,7 @@ Daftar prodi mengikuti tiga tangkapan layar halaman jurusan PCR. Terdapat 14 pro
 
 Kolom `departments` mengelompokkan prodi menurut jurusan dan jenjang. Pemetaan `aliases` menyelaraskan nama sementara “Teknik Elektronika Telekomunikasi” menjadi “Teknik Elektronika” saat aplikasi membaca akun dan target riset. Data PostgreSQL asli tetap tersimpan. Teknologi Rekayasa Jaringan Telekomunikasi tetap menjadi pilihan tersendiri.
 
-Kata sandi diolah dengan scrypt dan salt acak. Database menyimpan hash token sesi dan kode pemulihan. Jaga kerahasiaan `.env`, file SQLite lama dan cadangan PostgreSQL. Gunakan data fiktif selama pengujian.
+Kata sandi diolah dengan scrypt dan salt acak. Database menyimpan hash token sesi dan HMAC untuk OTP. Jaga kerahasiaan `.env`, file SQLite lama dan cadangan PostgreSQL. Gunakan data fiktif selama pengujian.
 
 ## Mencoba demo lokal
 

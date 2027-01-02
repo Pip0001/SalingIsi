@@ -81,3 +81,10 @@ Sebelum uji kampus, pengelola perlu mengotorisasi pengirim, memeriksa kebijakan 
 - [x] OTP enam digit, input numerik, tempel kode dan perlindungan HMAC. Kode pemulihan tetap terpisah.
 - [x] Build, 46 tes aplikasi dan 2 tes browser lulus lokal, termasuk tempel OTP dengan spasi.
 - [ ] Uji pengiriman Gmail ke kotak masuk PCR berizin sebelum penerapan kampus.
+
+### Sebelum v1.4.0 — Lupa kata sandi melalui OTP email
+
+- [x] Hentikan penerbitan dan penggunaan kode pemulihan. Pendaftaran langsung membuka sesi setelah OTP benar.
+- [x] Terima email kampus atau NIM dan kirim OTP reset ke alamat tersimpan. Pisahkan kode reset dari verifikasi akun. Cabut seluruh sesi setelah kata sandi diganti.
+- [x] Build, 47 tes aplikasi dan dua tes browser lulus lokal. Skenario ponsel mencakup daftar, reset, pencabutan sesi dan login ulang.
+- [ ] Uji penerimaan email reset melalui Gmail API dengan akun PCR berizin sebelum penerapan kampus.

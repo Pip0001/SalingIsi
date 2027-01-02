@@ -29,7 +29,7 @@ function AuthScene({ register, reset }) {
           : register ? <>Satu kampus,<br /><em>saling dukung.</em></> : <>Saling isi,<br /><em>saling bantu.</em></>}
       </div>
       <p>{reset
-        ? 'Jaga kerahasiaan kode pemulihanmu. Jangan bagikan kepada siapa pun.'
+        ? 'Gunakan OTP dari email kampusmu. Jangan bagikan kepada siapa pun.'
         : register
         ? 'Bergabung dengan teman kampus untuk saling membantu riset.'
         : 'Temukan responden dan bantu riset temanmu di satu tempat.'}</p>
@@ -69,10 +69,13 @@ export function Auth() {
     const timer = setTimeout(() => countdown(seconds - 1), 1000)
     return () => clearTimeout(timer)
   }, [seconds])
-  const [code, setCode] = useState('')
+  const [done, finish] = useState(false)
   const register = location.pathname === '/register'
   const reset = location.pathname === '/forgot-password'
   const login = !register && !reset
+  const buttonLabel = reset
+    ? (verification ? 'Simpan kata sandi baru' : 'Kirim OTP')
+    : verification ? 'Verifikasi dan masuk' : register ? 'Kirim kode verifikasi' : 'Masuk'
   const key = new URLSearchParams(location.search).get('isi')
   const query = /^[a-f0-9-]{36}$/.test(key || '') ? '?isi=' + key : ''
   const destination = query ? '/' + query + '#tukar' : '/'
@@ -98,13 +101,14 @@ export function Auth() {
       return fail('Kode prodi pada NIM sesuai dengan ' + matched + '. Periksa kembali pilihanmu.')
     if (demo) body.uid = Number(body.uid)
     body.remember = body.remember === 'on'
-    if (!login && body.password !== body.confirm) return fail('Konfirmasi kata sandi belum sama.')
-    const action = demo ? 'demo' : register ? 'register' : reset ? 'reset' : 'login'
+    const request = reset && (!verification || body.resend)
+    if (!login && !request && body.password !== body.confirm) return fail('Konfirmasi kata sandi belum sama.')
+    const action = request ? 'request-reset' : demo ? 'demo' : register ? 'register' : reset ? 'reset' : 'login'
     wait(true)
     fail('')
     try {
       const res = await fetch('/api/auth/' + action, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request ? { identifier: body.identifier } : body),
       })
       const result = await res.json()
       if (!res.ok || !result.ok) return fail(result.error || 'Silakan coba lagi.')
@@ -113,7 +117,7 @@ export function Auth() {
         countdown(60)
         return
       }
-      if (result.recovery) setCode(result.recovery)
+      if (reset) { countdown(0); finish(true) }
       else location.replace(destination)
     } catch {
       fail('Koneksi terputus. Periksa jaringan dan coba lagi.')
@@ -122,33 +126,25 @@ export function Auth() {
     }
   }
 
-  const illustrated = !code
   return (
-    <main className={'auth-shell' + (illustrated ? ' auth-split' : '') + (register && !code ? ' auth-wide' : '')}>
-      {illustrated ? <AuthScene reset={reset} register={register} /> : (
-        <div className="brand"><img src="/logo.svg" alt="" />Saling<span>Isi</span></div>
-      )}
+    <main className={'auth-shell auth-split' + (register ? ' auth-wide' : '')}>
+      <AuthScene reset={reset} register={register} />
       <section className="auth-card">
-        {code ? (
+        {done ? (
           <>
-            <KeyRound size={30} color="var(--accent)" />
-            <h1>{reset ? 'Kata sandi diperbarui' : 'Akunmu siap'}</h1>
-            <p>Simpan kode pemulihan ini di pengelola kata sandi. Kode hanya tampil sekali dan diperlukan jika kamu lupa kata sandi. Jangan bagikan kepada siapa pun.</p>
-            <code>{code}</code>
-            <a className="primary" href={reset ? '/login' + query : destination}>
-              {reset ? 'Masuk dengan kata sandi baru' : 'Sudah saya simpan, lanjutkan'}
-            </a>
+            <ShieldCheck size={30} color="var(--accent)" />
+            <h1>Kata sandi diperbarui</h1>
+            <p role="status">Semua sesi lama sudah berakhir. Silakan masuk kembali.</p>
+            <a className="primary" href={'/login' + query}>Masuk dengan kata sandi baru</a>
           </>
         ) : !config ? (
           error ? <button onClick={() => location.reload()}>{error} Coba lagi</button> : <p>Memuat…</p>
         ) : (
           <>
-            {illustrated && (
-              <div className="auth-campus"><GraduationCap size={18} />{config.campus}</div>
-            )}
+            <div className="auth-campus"><GraduationCap size={18} />{config.campus}</div>
             <div>
               <h1>{title}</h1>
-              <p>{reset ? 'Masukkan kode pemulihan yang kamu simpan saat mendaftar atau terakhir mengatur ulang kata sandi.'
+              <p>{reset ? 'Masukkan email kampus atau NIM. Jika akun terdaftar, OTP akan dikirim ke email kampusmu.'
                 : query ? 'Setelah masuk, kamu akan kembali ke riset untuk mengajak tukar.'
                 : register ? 'Gunakan data mahasiswa dan email kampusmu.'
                 : 'Selamat datang kembali! Masuk dengan akun kampusmu.'}</p>
@@ -202,19 +198,9 @@ export function Auth() {
                 </>
               ) : (
                 <label>Email kampus atau NIM
-                  <input name="identifier" required autoComplete="username" placeholder={'nama@' + config.domain} />
+                  <input name="identifier" readOnly={busy} required autoComplete="username" placeholder={'nama@' + config.domain} />
                 </label>
               )}
-              {reset && <label>Kode pemulihan<input placeholder="Masukkan kode pemulihan" name="recovery" required autoComplete="off" /></label>}
-              <div className={register ? 'auth-pair' : 'auth-passwords'}>
-                <Password label={reset ? 'Kata sandi baru' : 'Kata sandi'} name="password" login={login} />
-                {!login && <Password label="Konfirmasi kata sandi" name="confirm" placeholder={reset ? 'Ulangi kata sandi baru' : undefined} />}
-              </div>
-              {!login && <small id="password-help">Gunakan 10–128 karakter untuk kata sandi.</small>}
-              {login && <div className="auth-options">
-                <label><input name="remember" type="checkbox" /> Ingat saya</label>
-                <a href={'/forgot-password' + query}>Lupa kata sandi?</a>
-              </div>}
               {verification && <div className="auth-verify">
                 <p id="verify-help" role="status">{verification.local
                   ? 'Simulasi lokal. Lihat kode di terminal server.'
@@ -232,10 +218,21 @@ export function Auth() {
                     }} />
                 </label>
               </div>}
+              {(!reset || verification) && <>
+                <div className={register ? 'auth-pair' : 'auth-passwords'}>
+                  <Password label={reset ? 'Kata sandi baru' : 'Kata sandi'} name="password" login={login} />
+                  {!login && <Password label="Konfirmasi kata sandi" name="confirm" placeholder={reset ? 'Ulangi kata sandi baru' : undefined} />}
+                </div>
+                {!login && <small id="password-help">Gunakan 10–128 karakter untuk kata sandi.</small>}
+              </>}
+              {login && <div className="auth-options">
+                <label><input name="remember" type="checkbox" /> Ingat saya</label>
+                <a href={'/forgot-password' + query}>Lupa kata sandi?</a>
+              </div>}
               {error && <p role="alert">{error}</p>}
               <button disabled={busy} className="primary">
-                {busy ? 'Memproses…' : verification ? 'Verifikasi dan masuk' : register ? 'Kirim kode verifikasi' : reset ? 'Simpan kata sandi baru' : 'Masuk'}
-                {illustrated && !busy && <ArrowRight size={18} />}
+                {busy ? 'Memproses…' : buttonLabel}
+                {!busy && <ArrowRight size={18} />}
               </button>
               {verification && <button className="secondary" value="resend" formNoValidate disabled={busy || seconds > 0}>
                 {seconds ? 'Kirim ulang dalam ' + seconds + ' detik' : 'Kirim ulang kode'}

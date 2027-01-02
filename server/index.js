@@ -90,7 +90,7 @@ const server = createServer(async (req, res) => {
         return res.end(image)
       }
       const link = path.match(/^\/api\/isi\/([a-f0-9-]{36})$/)?.[1]
-      const auth = path.match(/^\/api\/auth\/(login|logout|register|reset|demo)$/)?.[1]
+      const auth = path.match(/^\/api\/auth\/(login|logout|register|request-reset|reset|demo)$/)?.[1]
       const rawToken = req.headers.cookie?.match(/(?:^|; *)si_session=([a-f0-9]{64})(?:;|$)/)?.[1]
       let token = rawToken ? digest(rawToken) : ''
       let uid = token && await store.getUser(token)
@@ -146,6 +146,18 @@ const server = createServer(async (req, res) => {
       if (auth) {
         if (auth !== 'logout' && !limitLogin(req.socket.remoteAddress))
           return json(429, { error: 'Terlalu banyak percobaan. Coba lagi dalam satu menit.' })
+        if (auth === 'request-reset') {
+          if (!mail) throw new Invalid('Pengiriman email belum dikonfigurasi. Hubungi pengelola SalingIsi.')
+          if (typeof body.identifier !== 'string' || !body.identifier.trim()) throw new Invalid('Masukkan email kampus atau NIM.')
+          // Respond before delivery so account existence is not disclosed by Gmail latency.
+          json(202, { ok: true, verification: true, local: !!mail.local })
+          try {
+            await store.auth.authenticate(auth, body, token)
+          } catch {
+            console.error('Permintaan OTP reset gagal diproses.')
+          }
+          return
+        }
         const result = await store.auth.authenticate(auth, body, token, demoEnabled)
         if (result.verification) return json(202, { ok: true, ...result })
         if (auth !== 'reset') {
@@ -154,7 +166,7 @@ const server = createServer(async (req, res) => {
           res.setHeader('Set-Cookie', 'si_session=' + (result.token || '') +
             '; Path=/; HttpOnly; SameSite=Lax' + age + secure)
         }
-        return json(200, { ok: true, recovery: result.recovery })
+        return json(200, { ok: true })
       }
       if (link) return json(200, await store.submitLinked(link, token, guest, body))
       return json(200, await store.act(token, path.slice(5), body))

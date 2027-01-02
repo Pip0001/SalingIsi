@@ -60,20 +60,58 @@ test('Tolak identitas ganda, domain, prodi, dan konfirmasi yang salah', async t 
   ]) await assert.rejects(auth('register', { ...student, ...change }), Invalid)
 })
 
-test('Pemulihan mengganti kode sekali pakai dan mencabut semua sesi', async t => {
-  const { store, student, auth } = await setup(t)
+test('OTP reset ke email tersimpan, sekali pakai dan mencabut semua sesi', async t => {
+  const { store, student, auth, inbox } = await setup(t)
   const first = await auth('register', student)
+  assert.equal(first.recovery, undefined)
   const old = { identifier: student.nim, password: student.password }
   const other = await auth('login', old)
-  const reset = { identifier: student.email, recovery: first.recovery,
-    password: 'baru-untuk-tes', confirm: 'baru-untuk-tes' }
-  await assert.rejects(auth('reset', { ...reset, recovery: 'salah' }), Invalid)
-  const next = await auth('reset', reset)
-  assert.notEqual(next.recovery, first.recovery)
+  const reset = { identifier: student.email, password: 'baru-untuk-tes', confirm: 'baru-untuk-tes' }
+  await assert.rejects(auth('reset', { ...reset, recovery: 'lama' }), Invalid)
+  await assert.rejects(auth('reset', { ...reset, code: inbox[student.email] }), Invalid)
+  delete inbox[student.email]
+  assert.deepEqual(await auth('request-reset', { identifier: 'unknown' }), {})
+  assert.deepEqual(inbox, {})
+  await auth('request-reset', { identifier: student.nim, email: 'other@mahasiswa.pcr.ac.id' })
+  reset.code = inbox[student.email]
+  assert.match(reset.code, /^[0-9]{6}$/)
+  assert.equal(Object.keys(inbox).length, 1)
+  const wrong = reset.code === '000000' ? '000001' : '000000'
+  await assert.rejects(auth('reset', { ...reset, code: wrong }), Invalid)
+  assert.ok(await store.getUser(digest(first.token)))
+  assert.deepEqual(await auth('reset', reset), {})
   for (const session of [first, other]) assert.equal(await store.getUser(digest(session.token)), undefined)
   await assert.rejects(auth('reset', reset), Invalid)
   await assert.rejects(auth('login', old), Invalid)
   assert.ok((await auth('login', reset)).token)
+})
+
+test('OTP reset kedaluwarsa dan batas percobaan tetap berlaku', async t => {
+  const { open, url, schema } = await isolated(t)
+  const { connect } = await import('../server/database.js')
+  const db = connect(url, schema)
+  t.after(() => db.end())
+  const { student } = await setup(t)
+  const issued = []
+  const store = await open({ send: async (_, code, purpose) => issued.push({ code, purpose }) })
+  const auth = (action, fields) => store.auth.authenticate(action, fields, '')
+  await auth('register', student)
+  await auth('register', { ...student, code: issued[0].code })
+  const fields = { identifier: student.nim, password: 'reset-password', confirm: 'reset-password' }
+  await auth('request-reset', fields)
+  await auth('request-reset', fields)
+  assert.equal(issued.length, 2)
+  assert.equal(issued[1].purpose, 'reset')
+  await db`UPDATE email_codes SET sent=sent-610000`
+  await assert.rejects(auth('reset', { ...fields, code: issued[1].code }), Invalid)
+  await auth('request-reset', fields)
+  const wrong = issued[2].code === '000000' ? '000001' : '000000'
+  for (let i = 0; i < 5; i++) await assert.rejects(auth('reset', { ...fields, code: wrong }), Invalid)
+  await assert.rejects(auth('reset', { ...fields, code: issued[2].code }), Invalid)
+  const local = await open({ local: true, send: async () => issued.push('unexpected') })
+  await db`UPDATE email_codes SET sent=sent-610000`
+  await local.auth.authenticate('request-reset', fields, '')
+  assert.equal(issued.length, 3)
 })
 
 test('PCR menerima NIM sepuluh angka dan memeriksa kode yang sudah diketahui', async t => {

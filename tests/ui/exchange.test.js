@@ -122,7 +122,7 @@ test('Keyboard, aksesibilitas dan pertukaran dua mahasiswa', { timeout: 90000 },
   )
 })
 
-test('Registrasi membutuhkan kode sebelum sesi PostgreSQL diterbitkan', { timeout: 60000 }, async t => {
+test('OTP registrasi, reset, pencabutan sesi dan login ulang di ponsel', { timeout: 60000 }, async t => {
   const { url, schema } = await isolated(t)
   const server = fork('server/index.js', ['--local-mail'], {
     silent: true,
@@ -160,6 +160,24 @@ test('Registrasi membutuhkan kode sebelum sesi PostgreSQL diterbitkan', { timeou
   }, code)
   assert.equal(await otp.inputValue(), code)
   await button(page, 'Verifikasi dan masuk').click()
-  await page.getByText('Akunmu siap').waitFor()
+  await page.locator('.dashboard').waitFor()
   assert.equal((await page.request.get('/api/state')).status(), 200)
+  output = ''
+  await page.goto('/forgot-password')
+  await page.locator('input[name=identifier]').fill('2555309003')
+  await button(page, 'Kirim OTP').click()
+  await otp.waitFor()
+  await audit(page, 'OTP reset')
+  const resetCode = output.match(/SalingIsi lokal\] ([0-9]{6})/)[1]
+  await otp.fill(resetCode)
+  await page.locator('[name=password]').fill('password-baru')
+  await page.locator('[name=confirm]').fill('password-baru')
+  await button(page, 'Simpan kata sandi baru').click()
+  await page.getByText('Kata sandi diperbarui').waitFor()
+  assert.equal((await page.request.get('/api/state')).status(), 401)
+  await page.getByText('Masuk dengan kata sandi baru').click()
+  await page.locator('input[name=identifier]').fill('test@mahasiswa.pcr.ac.id')
+  await page.locator('input[name=password]').fill('password-baru')
+  await button(page, 'Masuk').click()
+  await page.locator('.dashboard').waitFor()
 })

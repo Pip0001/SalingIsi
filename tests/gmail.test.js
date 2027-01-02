@@ -36,8 +36,10 @@ test('Gmail API memakai satu token untuk pengiriman serentak dan MIME per peneri
     messages.push(mime)
     return Response.json({ id: 'sent' })
   })
-  await Promise.all([send(to, code), send('b@example.invalid', code)])
+  await Promise.all([send(to, code), send('b@example.invalid', code, 'reset')])
   assert.equal(tokens, 1)
+  assert.ok(messages.some(m => m.includes('Subject: Atur ulang kata sandi SalingIsi')))
+  assert.ok(messages.some(m => m.includes('Subject: Verifikasi email kampus SalingIsi')))
   assert.equal(messages.filter(m => m.includes('To: ' + to)).length, 1)
 })
 

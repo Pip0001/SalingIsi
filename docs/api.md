@@ -11,14 +11,15 @@ Pendaftaran dan login pertama akun lama mengembalikan HTTP 202 dengan `{ok:true,
 | Metode dan jalur | Isi permintaan | Respons sukses |
 | --- | --- | --- |
 | GET `/auth/config` | Tanpa sesi | Kampus, domain, jurusan, kelompok prodi, kode NIM dan daftar demo |
-| POST `/auth/register` | `name, nim, email, department, program, password, confirm` | Sesi baru dan `{ok, recovery}` |
+| POST `/auth/register` | `name, nim, email, department, program, password, confirm` | Sesi baru dan `{ok:true}` |
 | POST `/auth/login` | `identifier` (email atau NIM), `password`, opsional `remember` boolean | Sesi dan `{ok:true}` |
 | POST `/auth/demo` | `uid` numerik dari config, khusus mode demo lokal | Sesi demo dan `{ok:true}` |
 | POST `/auth/logout` | `{}` | Cookie dihapus, `{ok:true}` |
-| POST `/auth/reset` | `identifier, recovery, password, confirm` | Semua sesi dicabut, `{ok, recovery}` dengan kode pengganti. Masuk ulang. |
+| POST `/auth/request-reset` | `identifier` (email kampus atau NIM) | HTTP 202 `{ok:true,verification:true,local:boolean}` tanpa mengungkap keberadaan akun. Ulangi setelah 60 detik untuk meminta OTP baru. |
+| POST `/auth/reset` | `identifier, code, password, confirm` | OTP khusus reset dikonsumsi dan semua sesi dicabut. Respons `{ok:true}`. Masuk ulang. |
 | GET `/state` | Sesi aktif | Data akun saat ini dan katalog |
 
-Kata sandi baru minimal 10 karakter setelah spasi tepi dipangkas dan maksimal 128 karakter. Simpan kode pemulihan saat ditampilkan. Jangan mencatat kode, cookie atau jawaban ke log. Cookie `si_session` memakai HttpOnly dan SameSite=Lax. Sesi biasa berlaku hingga 12 jam, atau 30 hari dengan `remember:true`. Gunakan HTTPS dengan `COOKIE_SECURE=1` untuk deployment di luar lingkungan lokal.
+Kata sandi baru minimal 10 karakter setelah spasi tepi dipangkas dan maksimal 128 karakter. Kode pemulihan lama tidak diterima. OTP reset hanya dikirim ke email yang tersimpan di akun. Jangan mencatat kode, cookie atau jawaban ke log. Cookie `si_session` memakai HttpOnly dan SameSite=Lax. Sesi biasa berlaku hingga 12 jam, atau 30 hari dengan `remember:true`. Gunakan HTTPS dengan `COOKIE_SECURE=1` untuk deployment di luar lingkungan lokal.
 
 ## Riset dan pertukaran
 
