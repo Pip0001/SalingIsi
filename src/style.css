@@ -1206,7 +1206,7 @@ input[type='checkbox'] {
   font-weight: 670;
   font-size: 14px;
 }
-.fields input,
+.fields input:where(:not([type=checkbox], [type=radio])),
 textarea,
 .selectwrap select,
 .account-search {
@@ -1779,7 +1779,7 @@ textarea:focus,
   .fields label {
     font-size: 13px;
   }
-  .fields input,
+  .fields input:where(:not([type=checkbox], [type=radio])),
   textarea,
   .selectwrap select,
   .account-search {

@@ -19,10 +19,13 @@
 .ux-scale label:has(:checked){outline:2px solid var(--accent);background:#dcf6eb}
 .ux-scale small{justify-content:space-between;margin-top:6px}
 .ux-scale>div{gap:6px}
-.ux-guide{position:fixed;right:18px;bottom:20px;width:min(355px,calc(100vw - 36px));max-height:55dvh;overflow:auto;z-index:55;padding:14px 18px;background:white;color:#132f29;border-radius:20px;box-shadow:0 10px 40px #18322d30;border:1px solid #8ac9b6;font-size:14px;line-height:1.5}
-.dialog-body>.ux-guide{position:static;width:100%;margin:0 0 18px;background:#f0faf6;box-shadow:none}
-.ux-heading{width:100%;font-weight:800;color:#104c40;text-align:left;padding:4px 0}
+.ux-guide{position:sticky;top:0;width:min(720px,calc(100% - 24px));margin:10px auto;max-height:55dvh;overflow:auto;z-index:9;padding:8px 16px;background:white;color:#132f29;border-radius:20px;box-shadow:0 10px 40px #18322d30;border:1px solid #8ac9b6;font-size:14px;line-height:1.5}
+.dialog-body>.ux-guide{position:static;max-height:none;width:100%;margin:0 0 18px;background:#f0faf6;box-shadow:none}
+.ux-heading{min-height:40px;width:100%;font-weight:800;color:#104c40;text-align:left;padding:4px 0}
+.ux-heading svg{flex:none}
 .ux-heading svg:last-child{margin-left:auto}
+.ux-heading[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.ux-guide:has([aria-expanded=false]){padding-block:3px;background:#f0faf6}
 .ux-guide p{margin:10px 0}
 .ux-guide .link{font-size:13px;margin-right:6px}
 .ux-guide .secondary{padding:8px 10px;min-height:36px;font-size:13px}
@@ -34,7 +37,7 @@
 .ux-stats>div{padding:14px;font-size:13px}
 .ux-stats strong{display:block;font-size:24px}
 .ux-buttons select{max-width:160px}
-@media(max-width:760px){.ux-guide{bottom:85px}.ux-stats>div{padding:10px}.ux-brand small{max-width:110px}.ux-scale>div{gap:4px}}
+@media(max-width:760px){.ux-stats>div{padding:10px}.ux-brand small{max-width:110px}.ux-scale>div{gap:4px}}
 .ux-sessions input[type=search]{display:block;width:100%;border:1px solid #a6c8bf;padding:12px;border-radius:12px;margin:6px 0}
 .ux-entry{border:1px solid var(--border);border-radius:14px;margin-top:12px;overflow:hidden}
 .ux-entry summary,.ux-line{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px}

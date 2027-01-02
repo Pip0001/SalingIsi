@@ -132,6 +132,7 @@ Batas saat ini satu pertanyaan bercabang per bagian, tanpa rute mundur. Lanjutka
 - [x] Pengelola mengonfirmasi login. Dashboard menampilkan detail sesi anonim dan mengizinkan admin menghapus satu sesi berdasarkan ID dan waktu. Tes PGlite dan Chrome dengan data simulasi lulus, termasuk pembatalan serta penolakan akses. Migrasi Supabase terpasang dan hak akses diperiksa tanpa menghapus sesi publik.
 - [x] Tambah pilihan hingga 100 sesi dengan konfirmasi daftar dan penghapusan dalam satu transaksi. Build demo, tes PGlite dan Chrome seluler dengan data simulasi lulus. Migrasi dan izin Supabase diperiksa tanpa menghapus data peserta. Uji penghapusan langsung di dashboard publik belum dilakukan.
 - [x] Rapikan pilihan dan persetujuan di halaman awal pengujian. Build demo dan tes Chrome lokal lulus pada lebar 320, 390 dan 1440 piksel. Periksa kembali pada perangkat peserta saat pilot.
+- [x] Rapikan kotak centang editor dan pindahkan panduan ke bawah header. Lima tugas, SEQ, SUS dan layar selesai lulus di Chromium pada lebar 320, 390, 1366 dan 1440 piksel dengan data simulasi. Uji keluar, lewati, menyerah dan kirim ulang lulus pada 390 dan 1366 piksel. Tes otomatis mencakup alur peserta di HP dan laptop. Perangkat fisik dan browser dalam aplikasi media sosial belum diuji.
 - [ ] Lakukan pilot dan periksa rekap. Belum ada data mahasiswa saat persiapan. Analisis terpisah per kelompok peserta. Siapkan kebijakan privasi dan kesiapan produksi pada v1.6.0.
 
 #### Pengujian dengan moderator

@@ -3,12 +3,14 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {readFile} from 'node:fs/promises'
 
-test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{timeout:120000},async t=>{
+const live=process.env.TEST_LIVE_DEMO==='1'
+const mobile={width:390,height:844}
+const laptop={width:1366,height:768}
+for(const viewport of [mobile,laptop]) test('Uji mandiri '+viewport.width+'px'+(live?' · pembuka publik':' · lima tugas dengan RPC simulasi'),{timeout:120000},async t=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
   t.after(()=>browser.close())
-  const p=await browser.newPage({viewport:{width:390,height:844}})
+  const p=await browser.newPage({viewport,isMobile:viewport===mobile,hasTouch:viewport===mobile})
   p.setDefaultTimeout(45000)
-  const live=process.env.TEST_LIVE_DEMO==='1'
   const base=live?'https://pip0001.github.io/SalingIsi/':'https://demo.invalid/SalingIsi/'
   const c={url:'https://mock.supabase.co',publishableKey:'sb_publishable_mock',contact:'test'}
   let payload, deleted, multiple=false
@@ -42,8 +44,8 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   const consent=p.locator('.ux-consent')
   await consent.waitFor()
   await p.evaluate(()=>document.fonts.ready)
-  for(const width of [1440,320,390]){
-    await p.setViewportSize({width,height:844})
+  for(const width of (viewport===mobile?[320,390]:[1440,1366])){
+    await p.setViewportSize({width,height:viewport.height})
     const label=await consent.boundingBox()
     const box=await consent.locator('input').boundingBox()
     const text=await consent.locator('span').boundingBox()
@@ -59,9 +61,24 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   const hit=name=>p.getByRole('button',{name,exact:true}).first().click()
   await hit('Mulai pengujian')
   await hit('Butuh bantuan?')
-  const fold=()=>p.locator('.ux-heading').click()
+  async function checkLayout(){
+    const overflow=await p.evaluate(()=>[...document.querySelectorAll(
+      'html,dialog[open],.dialog-body,.editor,.ux-page,.ux-guide,.ux-scale'
+    )].filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1).map(el=>el.className||el.tagName))
+    assert.deepEqual(overflow,[])
+  }
+  async function fold(){
+    const heading=p.locator('.ux-heading')
+    await heading.click()
+    assert.equal(await heading.getAttribute('aria-expanded'),'false')
+    const guide=await p.locator('.ux-guide').boundingBox()
+    const main=await p.locator('#konten').boundingBox()
+    assert.ok(guide.y+guide.height<=main.y+1)
+    await checkLayout()
+  }
   const rate=async last=>{
     await p.locator('input[name=seq][value="6"]').check()
+    await checkLayout()
     await hit(last?'Lanjut ke penilaian':'Tugas berikutnya')
   }
   await fold()
@@ -75,6 +92,7 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   await p.locator('input[name=q1]').first().check()
   await p.locator('dialog textarea').fill('Jawaban simulasi')
   await p.locator('.consent input').check()
+  await checkLayout()
   await hit('Kirim Jawaban')
   await rate()
   await fold()
@@ -89,6 +107,10 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   await d.getByPlaceholder('Pilihan 1').fill('Ya')
   await d.getByPlaceholder('Pilihan 2').fill('Tidak')
   await d.getByLabel(/Izinkan/).check()
+  for(const box of await d.locator('.mandatory input').all()){
+    assert.ok((await box.boundingBox()).width<=24)
+  }
+  await checkLayout()
   await hit('Lanjut')
   await hit('Terbitkan Riset')
   await rate()
@@ -108,14 +130,18 @@ test('Uji mandiri di ponsel, kirim minimal ke RPC simulasi dan baca dashboard',{
   await p.locator('.gimport input[type=file]').setInputFiles({
     name:'contoh.json',mimeType:'application/json',buffer:Buffer.from(decodeURIComponent(sample.split(',')[1])),
   })
+  await checkLayout()
   await hit('Impor 1 pertanyaan')
   await rate(true)
   for(let i=0;i<10;i++)await p.locator('input[name=s'+i+'][value="3"]').check()
+  await checkLayout()
   await hit('Kirim penilaian')
   await p.getByText('Terima kasih sudah mencoba!').waitFor()
   assert.deepEqual(payload.tasks.map(t=>t.status),Array(5).fill('Berhasil'))
   assert.equal(payload.tasks[0].help,true)
   assert.equal(JSON.stringify(payload).includes('Raka'),false)
+  await checkLayout()
+  if(viewport===laptop)return
   await p.goto(base+'#rekap-ux')
   await p.locator('input[name=email]').fill('admin@example.org')
   await p.locator('input[name=password]').fill('local-test')

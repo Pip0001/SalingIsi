@@ -225,7 +225,6 @@ function App({ evaluation }) {
         event.preventDefault()
         document.getElementById('konten').focus()
       }}>Lewati navigasi</a>
-      {evaluation && !Panel && evaluation.panel}
       {portfolio && !evaluation && (
         <div className="demo-strip">
           <strong>Demo</strong>
@@ -241,6 +240,7 @@ function App({ evaluation }) {
         </div>
       )}
       <Header />
+      {evaluation && !Panel && evaluation.panel}
       {failed && (
         <div className="offline">
           Koneksi ke server terputus. <button onClick={refresh}>Hubungkan lagi</button>
