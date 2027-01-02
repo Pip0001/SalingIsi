@@ -10,7 +10,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.0) |
 | 1.3.1 | Gmail API dan otorisasi pengirim | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.1) |
 | 1.4.0 | Tim Riset, undangan anggota, hak akses dan kontribusi per anggota | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.0) |
-| 1.4.1 | Smart Google Forms Import dengan OAuth baca saja | Menunggu verifikasi rilis |
+| 1.4.1 | Smart Google Forms Import dengan OAuth baca saja | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.1) |
 | 1.5.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
 | 2.0.0 | Prioritas fitur berdasarkan hasil evaluasi pengguna | Menunggu evaluasi |
 
@@ -105,7 +105,7 @@ Undangan tampil di aplikasi. Demo Pages menyimulasikan anggota dengan pergantian
 - [x] Hubungkan akun editor lewat Google Identity Services dan baca satu formulir dari Google Forms API. Klien Web terpisah dari pengirim OTP.
 - [x] Pratinjau, peringatan konversi, gabung atau ganti draf, batas 60 pertanyaan dan jalur cadangan Apps Script JSON di aplikasi lengkap maupun demo (khusus JSON di Pages).
 - [x] Build aplikasi dan demo, 55 tes aplikasi, tiga tes UI termasuk simulasi OAuth di ponsel dan satu tes demo lulus lokal. Simulasi mencakup penolakan akses, pembatalan, batas gabungan serta penggantian draf.
-- [ ] Verifikasi CI dan rilis v1.4.1.
+- [x] [CI dan demo publik](https://github.com/Pip0001/SalingIsi/actions/runs/53227632667) lulus. Tag dan GitHub Release v1.4.1 terverifikasi pada commit 1456431.
 - [ ] Konfigurasikan Client ID Web dan uji persetujuan OAuth dengan akun editor PCR serta formulir contoh. Tes otomatis memakai simulasi Google.
 
 Berikutnya v1.5.0 untuk mengevaluasi pengalaman pengguna bersama mahasiswa, termasuk kemudahan impor.
