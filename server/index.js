@@ -42,6 +42,11 @@ setInterval(() => {
   store.tick().catch(error => console.error('Gagal memeriksa tenggat pertukaran', error.message))
 }, 60000).unref()
 const demoEnabled = process.argv.includes('--demo') && host === '127.0.0.1'
+const formsId = process.env.GOOGLE_FORMS_CLIENT_ID?.trim() || ''
+const formsClient = /^[\w-]+\.apps\.googleusercontent\.com$/.test(formsId) ? formsId : ''
+const formsPolicy = formsClient
+  ? "; script-src 'self' https://accounts.google.com/gsi/client; frame-src 'self' https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://forms.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://accounts.google.com/gsi/style"
+  : ''
 const attempts = new Map()
 function limitLogin(ip) {
   const now = Date.now()
@@ -74,10 +79,12 @@ const server = createServer(async (req, res) => {
   res.setHeader('X-Frame-Options', 'DENY')
   res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
   res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('Referrer-Policy', formsClient ? 'strict-origin' : 'no-referrer')
   try {
     const path = new URL(req.url, 'http://localhost').pathname
     if (path.startsWith('/api/')) {
+      if (req.method === 'GET' && path === '/api/forms-config')
+        return json(200, { clientId: formsClient })
       const poster = path.match(/^\/api\/poster\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(\/small)?$/)
       if (poster && req.method === 'GET') {
         const image = await store.poster(poster[1], Boolean(poster[2]))
@@ -182,7 +189,7 @@ const server = createServer(async (req, res) => {
       res.setHeader('Cache-Control', 'private, max-age=3600')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" + formsPolicy,
     )
     res.end(readFileSync(file))
   } catch (err) {

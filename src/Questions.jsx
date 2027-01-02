@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react'
+import React, { useId, useState, useEffect, useRef } from 'react'
 import { ArrowDown, ArrowUp, Copy, Trash2, Plus, X, FileInput, Star } from 'lucide-react'
 import { Select } from './ui'
 import {
@@ -10,27 +10,57 @@ import {
   maxChoices,
   importForm,
 } from '../shared/questions'
+import { editorId } from '../shared/googleForms'
+import { prepareForms, previewForm } from './formsOAuth'
 import script from './GoogleForms.gs?raw'
 
 export const blank = { type: 'short', text: '', required: true }
-export function GoogleImport({ apply }) {
+export function GoogleImport({ apply, count }) {
   const [draft, setDraft] = useState(null)
+  const [merge, setMerge] = useState(true)
+  const [link, setLink] = useState('')
+  const [client, setClient] = useState(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [manual, setManual] = useState(false)
-  async function read(e) {
+  const pending = useRef()
+  useEffect(() => () => pending.current?.abort(), [])
+  function cancel() {
+    pending.current?.abort()
+    setBusy(false)
+    setDraft(null)
+    setMerge(true)
+    setError('')
+  }
+  async function preview(load) {
+    cancel()
+    const controller = new AbortController()
+    pending.current = controller
+    setBusy(true)
+    try {
+      const result = await load(controller.signal)
+      if (!controller.signal.aborted) setDraft(result)
+    } catch (err) {
+      if (!controller.signal.aborted)
+        setError(err instanceof SyntaxError ? 'File JSON tidak valid.' : err.message)
+    } finally {
+      if (!controller.signal.aborted) setBusy(false)
+    }
+  }
+  function read(e) {
     const file = e.target.files[0]
     if (!file) return
-    setError('')
-    setDraft(null)
-    try {
-      if (file.size > 2000000) throw Error('Ukuran JSON maksimal 2 MB.')
-      setDraft(importForm(await file.text()))
-    } catch (err) {
-      setError(err instanceof SyntaxError ? 'File JSON tidak valid.' : err.message)
-    }
     e.target.value = ''
+    preview(async () => {
+      if (file.size > 2000000) throw Error('Ukuran JSON maksimal 2 MB.')
+      return importForm(await file.text())
+    })
   }
+  function connect() {
+    preview(signal => previewForm(client, editorId(link), signal))
+  }
+  const total = (merge ? count : 0) + (draft?.questions.length || 0)
   async function copy() {
     try {
       await navigator.clipboard.writeText(script)
@@ -40,11 +70,31 @@ export function GoogleImport({ apply }) {
     }
   }
   return (
-    <details className="gimport">
+    <details className="gimport" onToggle={e => {
+      if (!e.currentTarget.open) return cancel()
+      if (!client) prepareForms().then(setClient).catch(err => { setClient(''); setError(err.message) })
+    }}>
       <summary>
         <FileInput size={18} />
         Impor dari Google Forms
       </summary>
+      {client === null ? <p role="status">Menyiapkan impor…</p> : client ? <>
+        <label>Tautan editor Google Forms
+          <input placeholder="https://docs.google.com/forms/d/…/edit" value={link}
+            onChange={e => { cancel(); setLink(e.target.value) }}
+            onKeyDown={e => {
+              if (e.key === 'Enter') { e.preventDefault(); if (link.trim() && !busy) connect() }
+            }} />
+        </label>
+        <small>Salin alamat dari mode edit. Pilih akun editor dan izinkan akses baca struktur formulir. Respons tidak diambil.</small>
+        <button className="secondary" type="button" disabled={busy || !link.trim()} onClick={connect}>
+          Hubungkan Google dan lihat pratinjau
+        </button>
+      </> : <p>{import.meta.env.MODE === 'portfolio'
+        ? 'Demo mendukung impor JSON. Koneksi Google tersedia di aplikasi lengkap.'
+        : 'Koneksi Google belum tersedia. Gunakan JSON atau minta pengelola mengaktifkan Google Forms API.'}</p>}
+      <details className="backup">
+        <summary>Impor file JSON lewat Apps Script</summary>
       <ol>
         <li>Buka Google Form milikmu dalam mode edit. Pilih ⋮ → Editor skrip (Apps Script).</li>
         <li>
@@ -79,30 +129,41 @@ export function GoogleImport({ apply }) {
         Impor satu arah untuk struktur pertanyaan. Respons, nilai kuis, validasi khusus, media dan
         logika percabangan tetap di Google Forms.
       </small>
+      </details>
+      {busy && <div role="status">Menunggu formulir… <button type="button" className="link" onClick={cancel}>Batalkan</button></div>}
       {error && <p role="alert">{error}</p>}
       {draft && (
         <div className="import-preview">
-          <b>
-            {draft.title} · {draft.questions.length} pertanyaan
-          </b>
-          {draft.warnings.map((w, i) => (
-            <p key={i}>{w}</p>
-          ))}
-          <p>
-            Judul, deskripsi, dan pertanyaan draf kuesioner ini akan diganti. Periksa kembali
-            sebelum terbit.
-          </p>
-          <button
-            type="button"
-            className="primary"
-            onClick={(e) => {
-              apply(draft)
-              setDraft(null)
-              e.currentTarget.closest('details').open = false
-            }}
-          >
-            Gunakan formulir
-          </button>
+          <b role="status">{draft.title} · {draft.questions.length} pertanyaan</b>
+          <p>{draft.desc}</p>
+          <small>Periksa pertanyaan wajib. Nilai kuis, media, validasi khusus dan percabangan tidak disalin.</small>
+          {draft.warnings.length > 0 && <details open>
+            <summary>{draft.warnings.length} catatan konversi</summary>
+            <ul>{draft.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          </details>}
+          <ol tabIndex={0} aria-label="Pratinjau pertanyaan">
+            {draft.questions.map((q, i) => <li key={i}>
+              <strong>{q.text}</strong>
+              <small>{kinds[q.type]} · {q.required ? 'Wajib' : 'Opsional'}</small>
+              {q.help && <p>{q.help}</p>}
+              {q.options && <p>{q.options.join(' · ')}</p>}
+              {q.high && <p>{q.low} {q.left} — {q.high} {q.right}</p>}
+            </li>)}
+          </ol>
+          <div className="pills" role="group" aria-label="Metode impor">
+            <button type="button" aria-pressed={merge} onClick={() => setMerge(true)}>Gabungkan</button>
+            <button type="button" aria-pressed={!merge} onClick={() => setMerge(false)}>Ganti semua</button>
+          </div>
+          <p>{merge ? 'Pertanyaan ditambahkan di akhir. Judul dan deskripsi hanya diisi jika kosong.'
+            : 'Judul, deskripsi, dan seluruh pertanyaan draf akan diganti.'}</p>
+          {total > limit && <p role="alert">Total {total} melebihi batas {limit} pertanyaan. Kurangi isi draf atau pilih Ganti semua.</p>}
+          <button type="button" className="primary" disabled={total > limit} onClick={e => {
+            apply(draft, merge)
+            cancel()
+            setLink('')
+            e.currentTarget.closest('.gimport').open = false
+          }}>Impor {draft.questions.length} pertanyaan</button>
+          <button type="button" className="link" onClick={cancel}>Batal</button>
         </div>
       )}
     </details>

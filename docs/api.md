@@ -1,4 +1,4 @@
-# API SalingIsi v1.4.0
+# API SalingIsi v1.4.1
 
 [README](../README.md) · [Panduan](../README.id.md) · [Skema data](database.md)
 
@@ -10,6 +10,7 @@ Pendaftaran dan login pertama akun lama mengembalikan HTTP 202 dengan `{ok:true,
 
 | Metode dan jalur | Isi permintaan | Respons sukses |
 | --- | --- | --- |
+| GET `/forms-config` | Tanpa sesi | `{clientId}` publik untuk OAuth Web atau string kosong jika belum dikonfigurasi |
 | GET `/auth/config` | Tanpa sesi | Kampus, domain, jurusan, kelompok prodi, kode NIM dan daftar demo |
 | POST `/auth/register` | `name, nim, email, department, program, password, confirm` | Sesi baru dan `{ok:true}` |
 | POST `/auth/login` | `identifier` (email atau NIM), `password`, opsional `remember` boolean | Sesi dan `{ok:true}` |

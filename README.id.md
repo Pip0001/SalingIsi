@@ -195,21 +195,50 @@ Jika risetmu bertanda **terkendala** saat memilih pasangan, pilih judulnya untuk
 
 Gunakan formulir yang bisa kamu edit. SalingIsi menyalin judul, deskripsi, pertanyaan, petunjuk, pilihan jawaban, dan pengaturan wajib isi ke draf kuesioner. Respons lama tetap di Google Forms. Perubahan berikutnya di kedua aplikasi berjalan terpisah.
 
-### 1. Salin skrip dari SalingIsi
+### Impor lewat tautan editor
 
-Buka **Buat Riset → Kuesioner → Impor dari Google Forms**, lalu klik **Salin skrip**. Jika penyalinan otomatis gagal, pilih **Lihat skrip** dan salin seluruh kode secara manual. Kode yang sama tersedia di [GoogleForms.gs](src/GoogleForms.gs).
+1. Di **Buat Riset** atau **Edit Riset**, pilih **Kuesioner → Impor dari Google Forms**.
+2. Buka formulir asli dalam mode edit dan salin URL dari bilah alamat, misalnya `https://docs.google.com/forms/d/ID/edit`. Tautan pendek dan tautan pengisian `/viewform` tidak memuat ID editor yang diperlukan.
+3. Tempel tautan, klik **Hubungkan Google dan lihat pratinjau**, lalu pilih akun editor dan izinkan pembacaan struktur formulir. Izinkan pop-up untuk situs ini.
+4. Periksa daftar pertanyaan, tipe, pilihan jawaban dan catatan konversi. **Gabungkan** menambahkan pertanyaan di akhir dan mengisi judul atau deskripsi yang masih kosong. **Ganti semua** mengganti judul, deskripsi dan pertanyaan draf. Batas akhir 60 pertanyaan.
+5. Klik **Impor … pertanyaan**, lengkapi detail dan tinjau sebelum menerbitkan atau menyimpan. **Batal** menutup pratinjau tanpa mengubah draf.
 
-### 2. Ekspor pertanyaan di Google Forms
+Judul bagian menjadi petunjuk. Kisi dipecah per baris. Unggahan file, durasi, kombinasi tanggal dengan waktu dan media perlu disesuaikan manual. Rating memakai bintang. Periksa juga catatan di bawah. Hindari mengimpor data pribadi ke riset yang dibagikan.
+
+### Pengaturan Google Cloud untuk pengelola
+
+Lakukan sekali per lingkungan aplikasi lengkap. GitHub Pages hanya menyediakan impor JSON.
+
+1. Aktifkan [Google Forms API](https://console.cloud.google.com/apis/library/forms.googleapis.com) di proyek Google Cloud. Di **Google Auth Platform → Data Access**, tambahkan hanya `https://www.googleapis.com/auth/forms.body.readonly` untuk impor. Izin ini dapat membaca struktur formulir yang bisa diakses akun. SalingIsi hanya meminta formulir dari tautan yang kamu tempel.
+2. Atur **Audience** sesuai kebijakan kampus. Untuk External dalam mode Testing, tambahkan akun editor di **Test users**. Penggunaan luas dapat memerlukan verifikasi Google atau persetujuan admin Workspace.
+3. Di [Clients](https://console.cloud.google.com/auth/clients), buat OAuth Client **Web application** terpisah dari klien desktop Gmail pengirim OTP. Tambahkan **Authorized JavaScript origins** yang persis sama dengan alamat aplikasi, misalnya `http://127.0.0.1:3000` dan `http://localhost:3000`, masing-masing tanpa jalur. Untuk produksi gunakan origin HTTPS. Alur pop-up ini tidak membutuhkan redirect URI aplikasi.
+4. Tambahkan baris berikut ke `.env` lokal. Ganti nilainya dengan Client ID Web asli. Jangan mengubah `GMAIL_*`, memasukkan Client Secret ke browser atau mengunggah `.env`.
+
+```dotenv
+GOOGLE_FORMS_CLIENT_ID=123456789-contoh.apps.googleusercontent.com
+```
+
+5. Jalankan `npm run build` lalu `npm start`. Untuk perubahan ID saja, mulai ulang server. Uji dengan formulir contoh milik akun berizin. Jika muncul `origin_mismatch`, cocokkan protokol, host dan port. Untuk 403, cek API, akun editor, Test users dan izin kampus.
+
+Browser meminta token sementara lewat Google Identity Services dan memanggil [forms.get](https://developers.google.com/workspace/forms/api/reference/rest/v1/forms/get) langsung. SalingIsi tidak menyimpan token di database atau penyimpanan browser dan tidak meminta akses jawaban maupun Gmail untuk impor. Izin Google dapat dicabut di pengaturan akun Google.
+
+### Alternatif tanpa OAuth web
+
+#### 1. Salin skrip dari SalingIsi
+
+Buka **Buat Riset → Kuesioner → Impor dari Google Forms → Impor file JSON lewat Apps Script**, lalu klik **Salin skrip**. Jika penyalinan otomatis gagal, pilih **Lihat skrip** dan salin seluruh kode secara manual. Kode yang sama tersedia di [GoogleForms.gs](src/GoogleForms.gs).
+
+#### 2. Ekspor pertanyaan di Google Forms
 
 1. Buka Google Forms dalam mode edit. Klik menu **⋮** di kanan atas, lalu pilih **Editor skrip** atau **Apps Script**.
 2. Di editor Apps Script yang terbuka, klik **+ → Skrip** untuk membuat file baru. Tempel kode tadi dan simpan.
 3. Pilih fungsi `eksporSalingIsi` di bilah alat, lalu klik **Jalankan**. Jika Google meminta izin, pilih akun yang mengelola formulir dan tinjau permintaan akses.
 4. Kembali ke tab **Google Forms**. Di jendela **Ekspor ke SalingIsi**, klik **Unduh JSON** untuk menyimpan `form-salingisi.json`.
 
-### 3. Tinjau dan terbitkan di SalingIsi
+#### 3. Tinjau dan terbitkan di SalingIsi
 
 1. Kembali ke panel **Impor dari Google Forms**. Pilih `form-salingisi.json` pada kolom **File JSON dari Google Forms**. Ukuran maksimal file adalah 2 MB.
-2. Periksa judul, jumlah pertanyaan, dan peringatan konversi. Klik **Gunakan formulir** jika sudah sesuai. **Tindakan ini mengganti judul, deskripsi, dan pertanyaan dalam draf yang sedang dibuka.**
+2. Periksa judul, jumlah pertanyaan, dan peringatan konversi. Pilih **Gabungkan** atau **Ganti semua**, lalu klik **Impor … pertanyaan**.
 3. Lengkapi durasi, target responden, dan prodi sasaran. Klik **Lanjut** untuk memeriksa dan mengedit pertanyaan.
 4. Klik **Lanjut** lagi untuk mencoba pratinjau di langkah **Tinjau**. Setelah selesai, klik **Terbitkan Riset**.
 

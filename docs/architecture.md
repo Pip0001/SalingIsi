@@ -14,6 +14,7 @@ flowchart TB
     CSV[CSV export]
     Import --> UI --> CSV
   end
+  Import -->|OAuth read-only| API[Google Forms API]
   Forms[Google Forms + Apps Script] -. Manual JSON export .-> Import
   UI -->|Open task link| External[App under test]
   subgraph server[Node.js]
@@ -41,7 +42,7 @@ flowchart TB
 - [Business rules](../server/store.js) check eligibility and capacity on the server. Transactions serialize competing writes so a final slot cannot be claimed twice.
 - [Deadline processing](../server/deadlines.js) runs through the store, including a check every minute while the server is running. No external scheduler is required.
 - [Poster processing](../server/posters.js) uses Sharp. PostgreSQL holds both display sizes. The browser builds CSV files from results visible to the owner and accepted members.
-- [Google Forms import](../src/GoogleForms.gs) copies a questionnaire into a draft. Existing responses remain in Google Forms and later changes do not sync.
+- [Google Forms import](../src/formsOAuth.js) uses Google Identity Services in the browser with a public client ID from the server. Only form structure is requested. The [Apps Script fallback](../src/GoogleForms.gs) copies a questionnaire into a draft. Existing responses remain in Google Forms and later changes do not sync.
 
 - [Team management](../server/teams.js) checks permissions inside the same serialized writes as form and exchange updates. Invitations, membership and personal exchange obligations are distinct. Shared results include only completed exchanges and volunteer responses.
 

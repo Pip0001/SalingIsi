@@ -2396,3 +2396,12 @@ dialog::backdrop { background:#0b2c2866 }
 @media (max-width:480px) {
   .demo-strip { font-size:12px; gap:6px 10px }
 }
+.gimport {min-width: 0; overflow-wrap: anywhere}
+.gimport .backup, .gimport small + button, .import-preview details {margin-top: 14px}
+.gimport .backup {border-top: 1px solid #bde7d6; padding-top: 13px}
+.gimport > details summary, .import-preview summary {font-size: 13px}
+.gimport:not([open]) > summary::after, .gimport details:not([open]) > summary::after {content: '+'}
+.gimport .import-preview ol, .import-preview ul {max-height: 220px; overflow: auto; padding: 10px 10px 10px 30px; background: #f5f8fb; border-radius: 10px}
+.import-preview ul {background: #fff6e6; font-size: 13px}
+.import-preview li small {display: block; margin-top: 4px}
+.import-preview .pills {flex-wrap: wrap}

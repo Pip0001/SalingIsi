@@ -335,6 +335,7 @@ export function Builder({ dialog: { back, id, peerId } }) {
     ...(original && { [original.type]: original.questions.map(questionSpec) }),
   }))
   const questions = items[data.type]
+  const existing = questions.length === 1 && questions[0] === blank ? [] : questions
   const update = (patch) => set((d) => ({ ...d, ...patch }))
   const replace = (qs) => edit({ ...items, [data.type]: qs })
   const [preview, setPreview] = useState([])
@@ -456,9 +457,13 @@ export function Builder({ dialog: { back, id, peerId } }) {
             </div>
             {data.type === 'survey' && (
               <GoogleImport
-                apply={({ title, desc, questions }) => {
-                  update({ title, desc })
-                  replace(questions)
+                count={existing.length}
+                apply={({ title, desc, questions }, merge) => {
+                  update({
+                    title: merge && data.title.trim() ? data.title : title,
+                    desc: merge && data.desc.trim() ? data.desc : desc,
+                  })
+                  replace(merge ? [...existing, ...questions] : questions)
                   say('Formulir diimpor. Periksa detail dan pertanyaan.')
                 }}
               />

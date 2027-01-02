@@ -181,3 +181,65 @@ test('OTP registrasi, reset, pencabutan sesi dan login ulang di ponsel', { timeo
   await button(page, 'Masuk').click()
   await page.locator('.dashboard').waitFor()
 })
+
+test('Impor Google simulasi, pratinjau, gabung dan ganti lewat JSON', { timeout: 60000 }, async t => {
+  const { url, schema } = await isolated(t)
+  const server = fork('server/index.js', ['--demo'], {
+    env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: url, UI_TEST_SCHEMA: schema,
+      PORT: '0', HOST: '127.0.0.1', COOKIE_SECURE: '0', GOOGLE_FORMS_CLIENT_ID: 'test.apps.googleusercontent.com' },
+  })
+  let browser
+  t.after(async () => { await browser?.close(); server.kill() })
+  const [baseURL] = await once(server, 'message', { signal: AbortSignal.timeout(15000) })
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+  const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } })
+  page.setDefaultTimeout(6000)
+  await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.google = {accounts:{oauth2:{initTokenClient(config) {
+      return {requestAccessToken() {
+        if (config.scope !== 'https://www.googleapis.com/auth/forms.body.readonly' || config.include_granted_scopes !== false)
+          throw Error('Unexpected scope')
+        config.callback({access_token:'test-only'})
+      }}
+    }}}}`,
+  }))
+  let reads = 0
+  await page.route('https://forms.googleapis.com/v1/forms/abc', route => {
+    assert.equal(route.request().headers().authorization, 'Bearer test-only')
+    return route.fulfill({ status: ++reads === 1 ? 403 : 200, json: {
+      info: { title: 'Riset baru', description: 'Deskripsi riset' },
+      items: [{ title: 'Nama', questionItem: { question: { textQuestion: {} } } }],
+    } })
+  })
+  await page.goto('/login')
+  await demo(page, 'Raka Pratama')
+  await page.getByRole('button', { name: 'Buat Riset' }).first().click()
+  const panel = page.locator('.gimport')
+  await panel.locator('summary').first().click()
+  await panel.getByLabel('Tautan editor Google Forms').fill('https://docs.google.com/forms/d/abc/edit')
+  const connect = button(panel, 'Hubungkan Google dan lihat pratinjau')
+  await connect.click()
+  await panel.getByText(/Akses ditolak/).waitFor()
+  await connect.click()
+  await panel.getByText('Nama', { exact: true }).waitFor()
+  await audit(page, 'Pratinjau Google Forms')
+  assert.equal(await page.getByLabel('Judul riset').inputValue(), '')
+  await button(panel, 'Batal').click()
+  await connect.click()
+  await button(panel, 'Impor 1 pertanyaan').click()
+  assert.equal(await page.getByLabel('Judul riset').inputValue(), 'Riset baru')
+  await panel.locator('summary').first().click()
+  await panel.locator('.backup summary').click()
+  await panel.locator('input[type=file]').setInputFiles({
+    name: 'form.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      format: 'SalingIsi-GForms-1', title: 'Draf kedua', desc: 'Deskripsi kedua',
+      questions: Array(60).fill({ text: 'Nama', type: 'short' }),
+    })),
+  })
+  await panel.getByText(/Total 61/).waitFor()
+  assert.ok(await button(panel, 'Impor 60 pertanyaan').isDisabled())
+  await button(panel, 'Ganti semua').click()
+  await button(panel, 'Impor 60 pertanyaan').click()
+  assert.equal(await page.getByLabel('Judul riset').inputValue(), 'Draf kedua')
+})

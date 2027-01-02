@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.4.1 — Smart Google Forms Import
+
+- Tempel tautan editor Google Forms, hubungkan akun dengan izin baca dan periksa pertanyaan sebelum mengimpor.
+- Gabungkan pertanyaan atau ganti isi draf. Periksa catatan untuk kisi, bagian dan item yang dilewati.
+- Impor JSON lewat Apps Script tetap tersedia, termasuk di GitHub Pages.
+
+Aktifkan Google Forms API dan atur `GOOGLE_FORMS_CLIENT_ID` untuk OAuth Web. Pengujian otomatis memakai simulasi Google. Uji akun kampus diperlukan setelah konfigurasi.
+
+[Panduan pengaturan](https://github.com/Pip0001/SalingIsi/blob/v1.4.1/README.id.md#impor-dari-google-forms)
+
 ## v1.4.0 — Tim Riset dan Kolaborasi
 
 - Buat riset kelompok atau bentuk tim dari riset individu. Undang lewat NIM atau email kampus. Undangan masuk di aplikasi.

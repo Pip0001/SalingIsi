@@ -90,6 +90,12 @@ The full app requires a single-use email code before creating a student account.
 
 Verification confirms mailbox access. Student status and NIM ownership still require campus checks. Guest responses remain self-declared. GitHub Pages uses fictional profiles and sends no email. [Setup and upgrade guide](README.id.md#verifikasi-email-kampus).
 
+## Smart Google Forms Import
+
+In the full app, open **Buat Riset → Kuesioner → Impor dari Google Forms**. Paste the editor URL ending in `/d/ID/edit`, connect an editor account and review the questions and warnings. **Gabungkan** appends questions and fills blank metadata. **Ganti semua** replaces the draft title, description and questions. Confirm the import before publishing. The total limit is 60 questions. Sections become hints, grids expand by row, and uploads, media and branching need manual review.
+
+Enable Google Forms API, configure the consent screen and test users, then create a **Web application** OAuth client separate from Gmail OTP. Register the exact JavaScript origin (e.g. `http://127.0.0.1:3000` or the production HTTPS origin). Set `GOOGLE_FORMS_CLIENT_ID` in the server's local `.env` and restart. No client secret is needed. Google Identity Services requests only `https://www.googleapis.com/auth/forms.body.readonly`. The browser reads the selected form directly without persisting the access token or fetching responses. The Apps Script JSON fallback also works on GitHub Pages. See the [setup and troubleshooting guide](README.id.md#impor-dari-google-forms).
+
 ## Accessibility and browser tests
 
 Press Tab and Enter to skip the header. Escape closes the profile menu or a clean dialog and restores focus. The [accessibility report](docs/accessibility.md) covers focus, contrast, form guidance and the limits of automated checks.
