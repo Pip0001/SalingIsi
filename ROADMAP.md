@@ -9,7 +9,7 @@ Catatan ini mengikuti perkembangan proyek. Setiap perubahan fitur atau rilis per
 | 1.2.0 | Deployment dan demo publik dengan data fiktif terisolasi | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.2.0) |
 | 1.3.0 | Verifikasi email kampus dan peninjauan keamanan | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.0) |
 | 1.3.1 | Gmail API dan otorisasi pengirim | [Terbit](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.1) |
-| 1.4.0 | Tim Riset, undangan anggota, hak akses dan kontribusi per anggota | Direncanakan |
+| 1.4.0 | Tim Riset, undangan anggota, hak akses dan kontribusi per anggota | Menunggu verifikasi rilis |
 | 1.5.0 | Uji kegunaan bersama mahasiswa, SUS dan evaluasi waktu mencari responden | Direncanakan |
 | 2.0.0 | Prioritas fitur berdasarkan hasil evaluasi pengguna | Menunggu evaluasi |
 
@@ -87,4 +87,14 @@ Sebelum uji kampus, pengelola perlu mengotorisasi pengirim, memeriksa kebijakan 
 - [x] Hentikan penerbitan dan penggunaan kode pemulihan. Pendaftaran langsung membuka sesi setelah OTP benar.
 - [x] Terima email kampus atau NIM dan kirim OTP reset ke alamat tersimpan. Pisahkan kode reset dari verifikasi akun. Cabut seluruh sesi setelah kata sandi diganti.
 - [x] Build, 47 tes aplikasi dan dua tes browser lulus lokal. Skenario ponsel mencakup daftar, reset, pencabutan sesi dan login ulang.
-- [ ] Uji penerimaan email reset melalui Gmail API dengan akun PCR berizin sebelum penerapan kampus.
+- [x] Pengguna mengonfirmasi OTP reset berhasil diterima melalui email PCR.
+
+### v1.4.0 — Tim Riset dan Kolaborasi
+
+- [x] Buat riset kelompok atau bentuk tim dari riset individu. Pembaruan skema PostgreSQL saat server dijalankan mempertahankan riset lama sebagai riset individu.
+- [x] Ketua mengundang lewat NIM atau email kampus, mengelola anggota, memindahkan kepemimpinan, mengarsipkan dan menghapus riset. Anggota aktif dapat menyunting formulir, melihat hasil dan mengekspor CSV.
+- [x] Pertukaran menjadi tanggung jawab pribadi. Sistem mencegah pengisian riset sendiri dan pertukaran sesama anggota tim. Riwayat dan kontribusi dapat dilihat di tim.
+- [x] Build aplikasi dan demo, 52 tes lokal, dua tes UI dan satu tes browser demo lulus dengan data uji.
+- [ ] Verifikasi CI dan rilis v1.4.0.
+
+Undangan tampil di aplikasi. Demo Pages menyimulasikan anggota dengan pergantian peran dalam satu tab. Berikutnya v1.5.0 untuk menguji alur bersama mahasiswa, mengukur SUS dan waktu mencari responden.

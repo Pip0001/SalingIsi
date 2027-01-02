@@ -1,3 +1,4 @@
+import { TeamFields, TeamBadge, Invitations } from './Teams'
 import { Cover, Pager, ShowcaseBar } from './Showcase'
 import { parentTopic } from '../shared/topics'
 import { Topic, TopicSelect } from './Topic'
@@ -28,10 +29,11 @@ function studyStatus(s) {
   return s.paused ? 'Arsip' : s.open ? 'Aktif' : s.held ? 'Kuota terisi' : 'Selesai'
 }
 
-const defaults = { query: '', status: 'Semua', type: '', sort: 'new' }
+const defaults = { ownership: 'Semua riset', query: '', status: 'Semua', type: '', sort: 'new' }
 
 export function Mine() {
-  const { myStudies, open, exchanges } = useSite()
+  const { myStudies, open, studies, me } = useSite()
+  const invites = studies.filter(s => s.invited)
   const [filters, setFilters] = useState(defaults)
   const [compact, setCompact] = useState(false)
   const [requested, setPage] = useState(1)
@@ -47,8 +49,9 @@ export function Mine() {
   }
   const query = filters.query.trim().toLowerCase()
   const matches = myStudies.filter(s =>
+    (filters.ownership === 'Semua riset' || (s.team_name ? 'Kelompok' : 'Individu') === filters.ownership) &&
     (!filters.type || filters.type === s.type) &&
-    (!query || [s.title, ...s.topics, ...s.topics.map(parentTopic)].join(' ').toLowerCase().includes(query)))
+    (!query || [s.title, s.team_name, ...s.topics, ...s.topics.map(parentTopic)].join(' ').toLowerCase().includes(query)))
   const counts = { Semua: matches.length, Aktif: 0, 'Kuota terisi': 0, Selesai: 0, Arsip: 0 }
   for (const s of matches) counts[studyStatus(s)]++
   const sorted = matches.filter(s => filters.status === 'Semua' || studyStatus(s) === filters.status)
@@ -64,7 +67,7 @@ export function Mine() {
   const offset = (page - 1) * pageSize
   const visible = sorted.slice(offset, offset + pageSize)
   function toggle(s) {
-    const n = exchanges.filter((x) => x.own === s.id && x.status === 'pending').length
+    const n = s.pendingCount
     open('confirm', {
       title: s.paused ? 'Aktifkan kembali riset?' : 'Arsipkan riset?',
       danger: !s.paused,
@@ -87,7 +90,13 @@ export function Mine() {
           <Plus size={19} /> Buat Riset
         </button>
       </div>
-      {!myStudies.length ? (
+      <div className="pills team-tabs" role="group" aria-label="Kepemilikan riset">
+        {['Semua riset','Individu','Kelompok','Undangan'].map(k =>
+          <button key={k} aria-pressed={filters.ownership === k} onClick={() => patch({ ...defaults, ownership: k })}>
+            {k}{k === 'Undangan' && ' (' + invites.length + ')'}
+          </button>)}
+      </div>
+      {filters.ownership === 'Undangan' ? <Invitations list={invites} onJoin={() => patch({ ...defaults, ownership: 'Kelompok' })} /> : !myStudies.length ? (
         <div className="empty">
           <h3>Belum ada riset</h3>
           <p>Pilih Buat Riset untuk membuat kuesioner atau uji aplikasi pertamamu.</p>
@@ -143,6 +152,7 @@ export function Mine() {
                   {s.topics.length > 2 && <small>+{s.topics.length - 2}</small>}
                 </div>
                 <h3>{s.title}</h3>
+                {s.team_name && <TeamBadge s={s} />}
                 {s.priority && <span className="priority-tag">Prioritas hingga {date(s.priority_until)}</span>}
                 {s.priority_left > 0 && <small>Prioritas dilanjutkan saat riset diaktifkan.</small>}
               </div>
@@ -157,7 +167,7 @@ export function Mine() {
                 <button className="secondary" title="Edit Riset" aria-label={'Edit Riset ' + s.title}
                   onClick={() => open('create', { id: s.id })}><Pencil size={16} /> Edit</button>
                 {import.meta.env.MODE !== 'portfolio' && !s.paused && <ShareLink study={s} />}
-                <StudyMenu s={s} toggle={toggle} />
+                {s.owner === me.id && <StudyMenu s={s} toggle={toggle} />}
               </div>
             </article>
           ))}
@@ -186,6 +196,9 @@ function StudyMenu({ s, toggle }) {
         <Ellipsis size={20} />
       </button>
       {expanded && <div onMouseDown={e => e.preventDefault()}>
+        <button onClick={() => { setExpanded(false); open('team', { id: s.id }) }}>
+          {s.team_name ? 'Kelola Tim' : 'Bentuk Tim'}
+        </button>
         <button onClick={() => { setExpanded(false); toggle(s) }}>
           {s.paused ? <Play size={16} /> : <Archive size={16} />}
           {s.paused ? 'Aktifkan' : 'Arsipkan'}
@@ -200,15 +213,16 @@ function StudyMenu({ s, toggle }) {
 }
 
 export function DeleteStudy({ dialog: { id, snapshot } }) {
-  const { study, exchanges, close, act, busy, go } = useSite()
+  const { study, close, act, busy, go, open } = useSite()
   const s = study(id)
-  const pending = exchanges.filter(x => x.own === id && x.status === 'pending').length
+  const pending = s.pendingCount
   if (s.held) return (
     <Modal title="Riset belum bisa dihapus">
       <p>“{s.title}” masih memiliki {s.held} pertukaran aktif. Selesaikan pertukaran, sepakati pembatalan, atau tunggu sampai tenggat berakhir.</p>
       {!s.paused && <p>Untuk menghentikan respons baru tanpa kehilangan hasil, buka menu ⋯ lalu pilih Arsipkan.</p>}
       <div className="actions">
         <button className="secondary" autoFocus onClick={close}>Kembali</button>
+        {s.team_name && <button className="secondary" onClick={() => open('team', { id })}>Kelola Tim</button>}
         <button className="primary" onClick={() => go('tukar')}>Lihat Pertukaran</button>
       </div>
     </Modal>
@@ -292,12 +306,11 @@ function ProgramChoices({ options, value, onChange, recipient }) {
   )
 }
 
-export function Builder({ dialog: { back, id } }) {
-  const { open, close, act, programs, users, me, say, busy, user, study, exchanges } = useSite()
+export function Builder({ dialog: { back, id, peerId } }) {
+  const { open, close, act, programs, users, me, say, busy, user, study } = useSite()
   const [original] = useState(() => id ? study(id) : null)
-  const requiredPrograms = [...new Set(exchanges
-    .filter(x => x.own === id && x.status === 'active').map(x => user(x.peer).program))]
-  const recipient = back ? user(study(back).owner) : null
+  const requiredPrograms = original?.requiredPrograms || []
+  const recipient = back ? user(peerId || study(back).owner) : null
   const [step, next] = useState(1),
     [confirm, ask] = useState(false)
   const [data, set] = useState(() => original ? {
@@ -329,14 +342,14 @@ export function Builder({ dialog: { back, id } }) {
   const min = original ? Math.max(1, study(id).count + study(id).held) : 1
   const max = Math.max(users.length - 1, original?.target || 0)
   const eligible = users.filter(
-    u => data.audience !== null && u.id !== me.id && accepts(data.audience, u.program),
+    u => data.audience !== null && !(original?.members || [me.id]).includes(u.id) && accepts(data.audience, u.program),
   ).length
   function quit() {
-    if (poster || data.topics.length || data.title || data.desc || data.task || data.url) ask(true)
+    if (data.team || poster || data.topics.length || data.title || data.desc || data.task || data.url) ask(true)
     else exit()
   }
   function exit() {
-    if (back) open('study', { id: back })
+    if (back) open('study', { id: back, peerId })
     else close()
   }
   function showStep(n) {
@@ -347,6 +360,7 @@ export function Builder({ dialog: { back, id } }) {
     e.preventDefault()
     if (loadingPoster) return
     if (step === 1) {
+      if (data.team && !data.team.name.trim()) return say('Isi nama tim.', true)
       if (!data.topics.length) {
         e.currentTarget.querySelector('.topic-picker input')?.focus()
         return say('Pilih minimal satu kategori riset.', true)
@@ -377,7 +391,7 @@ export function Builder({ dialog: { back, id } }) {
           goto: back ? null : 'riset',
           msg: original ? 'Perubahan riset disimpan' : 'Riset berhasil diterbitkan',
           after: (d) => {
-            if (back) open('study', { id: back, selected: d.studies[0].id })
+            if (back) open('study', { id: back, peerId, selected: d.studies[0].id })
           },
         },
       )
@@ -416,6 +430,14 @@ export function Builder({ dialog: { back, id } }) {
       >
         {step === 1 && (
           <div className="fields">
+            {!original && <div className="team-kind">
+              <strong>Kepemilikan riset</strong>
+              <div className="pills" role="group" aria-label="Kepemilikan riset">
+                <button type="button" aria-pressed={!data.team} onClick={() => update({ team: null })}>Individu</button>
+                <button type="button" aria-pressed={!!data.team} onClick={() => update({ team: data.team || { name: '', identifier: '' } })}>Kelompok</button>
+              </div>
+              {data.team && <TeamFields team={data.team} set={team => update({ team })} />}
+            </div>}
             <div className="pills">
               {[
                 ['survey', ClipboardList],
@@ -524,6 +546,7 @@ export function Builder({ dialog: { back, id } }) {
             <Poster study={data} src={poster} />
             <Topic value={data.topics} />
             <h2 className="detailtitle">{data.title}</h2>
+            {data.team && <strong className="team-caption">Tim {data.team.name}</strong>}
             <p>{data.desc}</p>
             {data.type === 'app' && (
               <p className="description">

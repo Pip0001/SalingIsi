@@ -1,7 +1,7 @@
 ![SalingIsi — student surveys and app testing](docs/images/banner.jpg)
 
 [![Build and test](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml/badge.svg?branch=main)](https://github.com/Pip0001/SalingIsi/actions/workflows/check-salingisi.yml)
-[![Latest release](https://img.shields.io/badge/release-v1.3.1-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.3.1)
+[![Latest release](https://img.shields.io/badge/release-v1.4.0-146252)](https://github.com/Pip0001/SalingIsi/releases/tag/v1.4.0)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-246c54)
 ![React 19](https://img.shields.io/badge/React-19-246c54)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-6148aa)
@@ -26,10 +26,21 @@ Survey links disappear in group chats. A student who completes a classmate’s s
 
 | Mode | What you need | When results become visible |
 | --- | --- | --- |
-| **Isi Sukarela** · Volunteer | Meet the study criteria. No study of your own required. | The owner sees the response after submission. |
+| **Isi Sukarela** · Volunteer | Meet the study criteria. No study of your own required. | The owner and active team see the response after submission. |
 | **Ajak Tukar** · Exchange | Sign in and offer a study that fits the other student. | Both responses unlock when both students submit. |
 
 An accepted exchange reserves a place in each study for 72 hours. If only one person submits before timeout, their study receives 24 hours of priority. A student can still volunteer through a shared link.
+
+## Research teams
+
+Choose **Kelompok** in the study editor or open **Riset Saya → ⋯ → Bentuk Tim** on an existing study. A team belongs to a single study. Leaders invite registered students by NIM or campus email. Invitees accept or decline in **Riset Saya → Undangan**. Invitations appear in the app.
+
+- Active members can edit, share, view past and current results, and export CSV. Check respondent consent before adding anyone. Only the leader manages membership, transfers leadership, archives or deletes the study.
+- Choose an individual recipient for each exchange. The two students involved remain responsible. Both submissions must arrive before either team sees results. A completed exchange counts once for the participating member. Volunteer responses count toward the study total separately.
+- Members cannot respond to their own study or exchange with teammates. Close outstanding invitations to exchange and active commitments for the study before leaving or removing someone. Leaders must transfer their role first. Previous contributions remain counted.
+- Filter by ownership, inspect open tasks and review the latest 30 team activities. The server adds team tables at startup. Back up PostgreSQL first. Existing studies remain individual.
+
+**Try it in the demo.** As Raka, form a team on an existing study and invite Nara Wijaya. Switch to Nara in the same tab and accept under **Riset Saya → Undangan**. [Detailed guide](README.id.md#tim-riset-dan-kolaborasi).
 
 ## Product tour
 

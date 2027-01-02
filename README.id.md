@@ -74,6 +74,30 @@ Pilih **Kartu** untuk melihat sampul atau **Daftar** untuk membandingkan progres
 
 Urutkan berdasarkan waktu terbit, jumlah respons, progres terendah atau jumlah pertukaran aktif. Setiap halaman berisi maksimal sembilan riset. Gunakan **Lihat Hasil**, **Edit**, atau ikon tautan untuk menyalin tautan riset. Menu **⋯** berisi opsi arsipkan, aktifkan kembali atau hapus sesuai status riset.
 
+## Tim Riset dan kolaborasi
+
+Satu tim mengelola satu riset. Riset yang sudah ada tetap individu sampai pemilik memilih **⋯ → Bentuk Tim**. Formulir, tautan dan respons lama tetap tersedia. Beri tahu responden siapa yang dapat melihat data dan pastikan izin mereka mencakup anggota baru sebelum membagikan hasil.
+
+1. Di **Riset Saya → Buat Riset**, pilih **Kelompok**, isi nama tim dan, jika diinginkan, masukkan NIM atau email kampus anggota pertama. Gunakan akun yang sudah terdaftar. Setelah terbit, buka **Kelola Tim** untuk mengundang anggota lain satu per satu.
+2. Undangan muncul di notifikasi dan **Riset Saya → Undangan**. Pilih **Terima undangan** atau **Tolak**. Selama menunggu, calon anggota belum dapat mengedit atau membuka hasil. Ketua dapat membatalkan undangan.
+3. Gunakan filter **Individu**, **Kelompok** atau **Undangan**. Cari nama tim atau judul riset. Buka nama tim untuk memeriksa daftar anggota, tugas terbuka, kontribusi dan 30 aktivitas terbaru, termasuk siapa yang menyimpan revisi formulir.
+4. Di **Jelajahi → Ajak Tukar**, pilih penerima ajakan dari tim tujuan dan riset yang ingin ditawarkan. Pada tautan bersama, pilih kombinasi riset dan nama penerima yang tersedia. Hanya mahasiswa yang dituju yang dapat menerima. Kriteria program studi berlaku bagi kedua orang yang bertukar.
+
+| Tindakan | Ketua | Anggota aktif |
+| --- | --- | --- |
+| Edit formulir, lihat hasil semua versi, unduh CSV dan salin tautan | Ya | Ya |
+| Mengirim dan menerima ajakan pribadi | Ya | Ya |
+| Mengundang, mengeluarkan anggota dan mengalihkan jabatan | Ya | Tidak |
+| Mengarsipkan, mengaktifkan kembali dan menghapus | Ya | Tidak |
+
+**Kontribusi.** Satu pertukaran selesai menambah satu respons untuk riset tim dan satu kontribusi bagi anggota yang melakukannya. Respons sukarela menambah total tanpa dikreditkan ke anggota tertentu. Jawaban pertama tetap terkunci untuk seluruh tim sampai kedua pihak mengirim. Akun anggota tidak bisa mengisi riset tim sendiri atau bertukar dengan rekan satu tim. Respons tamu bergantung pada cookie browser sehingga identitas lintas perangkat tidak dapat dipastikan.
+
+**Keluar dari tim.** Tutup ajakan tertunda dan selesaikan pertukaran aktif untuk riset tersebut terlebih dahulu. Ketua harus memilih **Jadikan ketua** pada anggota lain sebelum keluar. Mantan anggota kehilangan akses pengelolaan dan hasil, sedangkan kontribusi yang selesai tetap dihitung. Salinan CSV yang sudah diunduh tidak dapat ditarik kembali.
+
+**Coba di [demo](https://pip0001.github.io/SalingIsi/).** Sebagai Raka buka **Riset Saya → ⋯ → Bentuk Tim**, beri nama dan pilih Nara Wijaya. Gunakan **Ganti peran** ke Nara pada tab yang sama, buka **Riset Saya → Undangan** dan terima. Akun demo hanya dapat mengundang sesama akun demo. Muat ulang untuk menghapus simulasi.
+
+**Pembaruan server.** Cadangkan PostgreSQL, jalankan `npm ci`, `npm run build` dan `npm start`. Saat mulai, server menambahkan kolom nama tim serta tabel keanggotaan dan aktivitas. Gunakan konfigurasi Gmail dan OTP yang sudah ada.
+
 ## Kategori dan filter riset
 
 Di langkah **Detail**, centang satu atau beberapa kategori untuk kuesioner atau uji aplikasi, termasuk hasil impor Google Forms. Centang **Teknologi** untuk membuka 25 bidang dalam lima kelompok. Kamu bisa menggabungkan **Pendidikan**, **Kesehatan**, **Machine Learning** dan **Aplikasi Mobile** dalam satu riset. Biarkan bidang kosong untuk Teknologi umum. Pilihan tampil di kartu, detail, tautan dan formulir pengisian.
@@ -107,7 +131,7 @@ Pilih **Riset Saya → Edit** untuk mengubah detail, prodi, kuota, pertanyaan at
 
 Di **Riset Saya**, pilih **⋯ → Arsipkan** untuk menghentikan pengumpulan respons baru. Riset hilang dari Jelajahi dan tautannya berhenti menerima respons. Ajakan yang belum diterima dibatalkan. Formulir, hasil setiap versi dan pertukaran aktif tetap tersedia. Buka **Arsip → ⋯ → Aktifkan** untuk menggunakan kembali tautan yang sama jika kuota masih tersedia.
 
-**⋯ → Hapus riset** hanya tersedia bagi pemilik. Jika masih ada pertukaran aktif, dialog mengarahkanmu ke **Pertukaran**. Selesaikan semua pertukaran, sepakati pembatalan dengan setiap pasangan, atau tunggu hingga tenggat berakhir. Aturan ini juga berlaku untuk riset yang diarsipkan.
+**⋯ → Hapus riset** hanya tersedia bagi pemilik individu atau ketua tim. Jika masih ada pertukaran aktif, dialog mengarahkanmu ke **Pertukaran**. Selesaikan semua pertukaran, sepakati pembatalan dengan setiap pasangan, atau tunggu hingga tenggat berakhir. Aturan ini juga berlaku untuk riset yang diarsipkan.
 
 1. Periksa judul, jumlah respons dan ajakan tertunda di dialog **Hapus**.
 2. Unduh CSV untuk setiap versi yang ingin disimpan. Pilih **Batal** atau tekan Esc untuk kembali.
@@ -155,7 +179,7 @@ Untuk akses dari jaringan berbeda, gunakan server dengan HTTPS, set `COOKIE_SECU
 1. Buka **Jelajahi** dan klik **Isi Sukarela** pada riset yang ingin kamu bantu.
 2. Baca tujuan riset. Untuk uji aplikasi, klik **Buka Aplikasi**, coba tugas lalu kembali ke formulir.
 3. Isi pertanyaan wajib, centang persetujuan, lalu pilih **Kirim Jawaban**.
-4. Pemilik riset mendapat notifikasi dan bisa membuka **Riset Saya → Lihat Hasil**. Tab **Per respons** dan kolom **Cara pengisian** di CSV membedakan jawaban **Sukarela** dan **Tukar**.
+4. Pemilik dan anggota aktif mendapat notifikasi dan bisa membuka **Riset Saya → Lihat Hasil**. Tab **Per respons** dan kolom **Cara pengisian** di CSV membedakan jawaban **Sukarela** dan **Tukar**.
 
 ## Alur tukar riset
 
@@ -163,7 +187,7 @@ Untuk akses dari jaringan berbeda, gunakan server dengan HTTPS, set `COOKIE_SECU
 2. Cari riset di **Jelajahi**, pilih **Ajak Tukar**, lalu pilih risetmu yang akan diisi oleh pasangan.
 3. Pasangan menerima ajakan. Sistem mencadangkan satu slot responden untuk tiap riset.
 4. Masing-masing mengisi riset pasangannya melalui menu **Pertukaran**. Jawaban pertama tetap terkunci sampai jawaban kedua dikirim.
-5. Setelah pertukaran selesai, kedua pemilik dapat melihat hasil riset masing-masing di **Riset Saya** dan mengunduh CSV.
+5. Setelah pertukaran selesai, kedua pihak beserta anggota tim aktif dapat melihat hasil riset masing-masing di **Riset Saya** dan mengunduh CSV.
 
 Jika risetmu bertanda **terkendala** saat memilih pasangan, pilih judulnya untuk melihat alasan. Misalnya, jika prodi pasangan berbeda dari target risetmu, gunakan tombol **Cari mahasiswa** untuk menemukan mahasiswa dari prodi yang sesuai.
 

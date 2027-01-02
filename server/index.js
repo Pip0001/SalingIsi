@@ -62,7 +62,7 @@ let vite
 const server = createServer(async (req, res) => {
   const json = (status, value) => {
     if (value.studies) {
-      for (const study of value.studies) if (study.owner !== value.uid) delete study.share_key
+      for (const study of value.studies) if (!study.members.includes(value.uid)) delete study.share_key
     }
     if (shareOrigin && value.studies && req.socket.remoteAddress === '127.0.0.1') value.shareOrigin = shareOrigin
     res.writeHead(status, {

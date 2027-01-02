@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test(
-  'Demo statis tanpa API, peran terpisah, reset dan isolasi tab',
+  'Demo tanpa API, pertukaran, tim riset, reset dan isolasi tab',
   { timeout: 120000 },
   async (t) => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
@@ -81,6 +81,35 @@ test(
     await page.locator('.swaprow').filter({ hasText: 'Nadia' }).click()
     await answer('Contoh jawaban Raka')
     await page.getByText('Pertukaran selesai!').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('nav a[href="#riset"]').click()
+    await page.locator('.mine').getByRole('button', { name: 'Buat Riset' }).click()
+    const dialog = page.locator('dialog')
+    await dialog.getByRole('button', { name: 'Kelompok', exact: true }).click()
+    await dialog.getByLabel('Nama tim').fill('Lab Interaksi')
+    await dialog.getByLabel('Judul riset').fill('Navigasi perpustakaan kampus')
+    await dialog.locator('.topic-picker input').first().check()
+    await dialog.getByLabel('Deskripsi').fill('Mengukur kemudahan mencari buku.')
+    await dialog.getByText('Lanjut', { exact: true }).click()
+    await dialog.getByPlaceholder('Tulis pertanyaanmu').fill('Apa yang perlu diperbaiki?')
+    await dialog.getByText('Lanjut', { exact: true }).click()
+    await dialog.getByText('Terbitkan Riset').click()
+    await page.locator('.team-badge').filter({ hasText: 'Lab Interaksi' }).waitFor()
+    await page.getByRole('button', { name: /^Kelola / }).last().click()
+    await page.getByRole('button', { name: 'Bentuk Tim', exact: true }).click()
+    await page.getByLabel('Nama tim').fill('Tim Aksesibilitas')
+    await page.locator('dialog select').selectOption({ label: 'Nara Wijaya' })
+    await page.locator('dialog').getByRole('button', { name: 'Bentuk Tim', exact: true }).click()
+    await page.locator('dialog').getByText('Menunggu persetujuan').waitFor()
+    await page.keyboard.press('Escape')
+    await role.selectOption({ label: 'Nara Wijaya' })
+    await page.locator('.profile').getByText('Nara Wijaya').waitFor()
+    await page.locator('nav a[href="#riset"]').click()
+    await page.getByRole('button', { name: 'Undangan (1)' }).click()
+    await page.getByRole('button', { name: 'Terima undangan' }).click()
+    await page.locator('.team-badge').filter({ hasText: 'Tim Aksesibilitas' }).click()
+    await page.locator('dialog').getByText('Anggota (2)').waitFor()
+    assert.equal(await page.locator('dialog').getByText('Kirim undangan').count(), 0)
     await page.keyboard.press('Escape')
     await page.locator('nav a[href="#jelajahi"]').click()
     await page.reload()

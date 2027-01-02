@@ -129,6 +129,7 @@ function ResearchCard({ s, compact, variant }) {
           {s.title}
         </button>
       </h3>
+      {s.team_name && <small className="team-caption">{s.team_name} · {s.members.length} anggota</small>}
       <Person id={s.owner} />
       <div className="cardfoot participation">
         <Progress s={s} />
@@ -194,9 +195,9 @@ export function Discover({ savedOnly }) {
   const savedIds = new Set(saved)
   const occupied = new Set(exchanges.filter(x => ['active', 'done'].includes(x.status)).map(x => x.theirs))
   const filtered = studies.filter((s) => {
+    if (s.members.includes(me.id)) return false
     if (savedOnly) return savedIds.has(s.id)
     return (
-      s.owner !== me.id &&
       !s.volunteered &&
       s.open &&
       accepts(s.audience, me.program) &&
@@ -209,9 +210,9 @@ export function Discover({ savedOnly }) {
       return (
         matchesTopics(s.topics, f.topics) &&
         (!f.type || s.type === f.type) &&
-        (!f.program || owner.program === f.program) &&
+        (!f.program || s.members.some(id => user(id).program === f.program)) &&
         (!f.max || s.minutes <= Number(f.max)) &&
-        [s.title, ...s.topics, ...s.topics.map(parentTopic), owner.name, owner.program]
+        [s.title, s.team_name, ...s.members.map(id => user(id).name), ...s.topics, ...s.topics.map(parentTopic), owner.name, owner.program]
           .join(' ')
           .toLowerCase()
           .includes(f.query.trim().toLowerCase())
@@ -417,18 +418,19 @@ function offerIssue(own, peer, exchanges) {
   return ''
 }
 
-export function StudyDetail({ dialog: { id, selected } }) {
-  const { study, user, me, exchanges, myStudies, open, act, busy, setFilters, go } = useSite()
+export function StudyDetail({ dialog: { id, selected, peerId } }) {
+  const { study, user, me, exchanges, myStudies, open, act, busy, setFilters, go, teammates } = useSite()
   const s = study(id)
-  const peer = user(s.owner)
+  const [selectedPeer, choose] = useState(peerId || s.owner)
+  const peer = user(s.members.includes(selectedPeer) ? selectedPeer : s.owner)
   const x = exchanges.find(
     (x) => x.theirs === id && ['pending', 'active', 'done'].includes(x.status),
   )
   const [own, setOwn] = useState(selected ?? myStudies.find(s => s.open)?.id ?? myStudies[0]?.id)
   const o = myStudies.find((c) => c.id === own)
-  const issue = o && offerIssue(o, peer, exchanges)
+  const issue = teammates.includes(peer.id) ? 'Pilih mahasiswa di luar timmu untuk bertukar.' : o && offerIssue(o, peer, exchanges)
   const start = () =>
-    act('offer', { id, own: o.id }, { after: () => open('offerSent', { peer: s.owner }) })
+    act('offer', { id, own: o.id, peer: peer.id }, { after: () => open('offerSent', { peer: peer.id }) })
   return (
     <Modal title="Detail riset">
       <Poster study={s} />
@@ -439,6 +441,7 @@ export function StudyDetail({ dialog: { id, selected } }) {
       </div>
       <Topic value={s.topics} />
       <h2 className="detailtitle">{s.title}</h2>
+      {s.team_name && <strong className="team-caption">{s.team_name} · {s.members.length} anggota</strong>}
       <Person id={s.owner} detail />
       <p className="description">{s.desc}</p>
       {s.task && (
@@ -482,6 +485,11 @@ export function StudyDetail({ dialog: { id, selected } }) {
           </p>
           <hr />
           <h3 className="exchange-heading">Ajak Tukar</h3>
+          {s.team_name && <div className="fields"><label>Penerima ajakan
+            <Select value={peer.id} onChange={e => choose(Number(e.target.value))}>
+              {s.members.map(id => <option key={id} value={id}>{user(id).name} · {user(id).program}</option>)}
+            </Select>
+          </label></div>}
           {o ? (
             <>
               <div className="fields">
@@ -504,14 +512,14 @@ export function StudyDetail({ dialog: { id, selected } }) {
           ) : (
             <Hint>
               Tidak ada risetmu yang tersedia untuk pasangan ini. Buat riset baru yang bisa diisi
-              oleh {user(s.owner).name}.
+              oleh {peer.name}.
             </Hint>
           )}
-          <button className="link newlink" onClick={() => open('create', { back: id })}>
+          <button className="link newlink" onClick={() => open('create', { back: id, peerId: peer.id })}>
             <Plus size={16} />
             Buat riset baru
           </button>
-          {issue && (
+          {issue && o && (
             <div role="status">
               <Hint>{issue}</Hint>
               {o.open && !accepts(o.audience, peer.program) && o.audience.map(program => (
@@ -535,7 +543,7 @@ export function StudyDetail({ dialog: { id, selected } }) {
           {o && !issue && (
             <>
               <Hint>
-                Kamu mengisi riset {user(s.owner).name.split(' ')[0]} dan ia mengisi risetmu. Hasil
+                Kamu mengisi riset {peer.name.split(' ')[0]} dan ia mengisi risetmu. Hasil
                 baru terbuka setelah kalian berdua selesai.
               </Hint>
               <button className="primary block space" disabled={busy} onClick={start}>

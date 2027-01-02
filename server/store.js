@@ -1,3 +1,4 @@
+import { teamActions } from './teams.js'
 import { otherTopic, normalizeTopics } from '../shared/topics.js'
 import { encodePoster } from './posters.js'
 import { day, settleDeadlines } from './deadlines.js'
@@ -159,6 +160,9 @@ async function operations(sql) {
   const notify = (uid, body, studyId = null) =>
     sql`INSERT INTO notices (uid,body,created,study_id) VALUES (${uid},${body},${Date.now()},${studyId})`
 
+  const teams = teamActions({ sql, check, notify, person, demo })
+  const together = (studies, a, b) => studies.some(s => s.members.includes(a) && s.members.includes(b))
+
   // The owner must reconfirm if responses or unfinished exchanges changed.
   function deletionState(s, swaps) {
     const open = swaps.filter(x => (x.sa === s.id || x.sb === s.id) &&
@@ -168,6 +172,7 @@ async function operations(sql) {
   }
 
   async function read() {
+    const membership = await sql`SELECT * FROM study_members ORDER BY uid`
     const swaps = await sql`SELECT * FROM swaps ORDER BY updated DESC, id DESC`
     const studies = (await sql`SELECT *, (SELECT COUNT(*) FROM volunteers WHERE sid=studies.id)
       AS voluntary FROM studies ORDER BY created DESC, id DESC`).map(({ spec, ...s }) => {
@@ -180,14 +185,17 @@ async function operations(sql) {
       fields.audience = selection(fields.audience).map(currentProgram)
       fields.version ??= 1
       fields.revision ??= 1
-      return { ...s, ...fields, count, held, open: !s.paused && count + held < fields.target }
+      const team = membership.filter(m => m.sid === s.id)
+      const members = [s.owner, ...team.filter(m => m.accepted).map(m => m.uid)]
+      const pendingMembers = team.filter(m => !m.accepted).map(m => m.uid)
+      return { ...s, ...fields, members, pendingMembers, count, held, open: !s.paused && count + held < fields.target }
     })
     return { studies: studies.filter(s => !s.deleted), swaps }
   }
   async function state(uid) {
     const { studies, swaps } = await read()
     const mine = swaps.filter((x) => x.a === uid || x.b === uid)
-    // aa is a's response to sb. Only the study owner receives it after both submit.
+    // Exchange duties stay personal even when the results belong to the whole team.
     const available = new Set(studies.map(s => s.id))
     const exchanges = mine.filter(x => available.has(x.a === uid ? x.sa : x.sb)).map((x) => {
       const incoming = x.b === uid
@@ -210,17 +218,41 @@ async function operations(sql) {
       (await sql`SELECT sid FROM volunteers WHERE uid=${uid}`).map(v => v.sid),
     )
     const received = await sql`SELECT v.* FROM volunteers v JOIN studies s ON s.id=v.sid
-      WHERE s.owner=${uid}`
+      WHERE s.owner=${uid} OR EXISTS (SELECT 1 FROM study_members m WHERE m.sid=s.id AND m.uid=${uid} AND m.accepted)`
     const archive = await sql`SELECT f.* FROM study_forms f JOIN studies s ON f.sid=s.id
-      WHERE s.owner=${uid} ORDER BY f.version DESC`
+      WHERE s.owner=${uid} OR EXISTS (SELECT 1 FROM study_members m WHERE m.sid=s.id AND m.uid=${uid} AND m.accepted) ORDER BY f.version DESC`
+    const history = await sql`SELECT e.* FROM team_events e JOIN studies s ON s.id=e.sid
+      WHERE s.owner=${uid} OR EXISTS (SELECT 1 FROM study_members m WHERE m.sid=s.id AND m.uid=${uid} AND m.accepted)
+      ORDER BY e.id DESC`
+    const teammates = new Set(studies.filter(s => s.members.includes(uid)).flatMap(s => s.members))
+    teammates.delete(uid)
     for (const s of studies) {
+      s.invited = s.pendingMembers.includes(uid)
+      if (s.owner !== uid) delete s.pendingMembers
       s.priority = s.priority_until > Date.now() && !s.paused
       s.volunteered = volunteered.has(s.id)
-      if (s.owner !== uid) continue
-      s.deleteState = deletionState(s, swaps)
+      if (!s.members.includes(uid)) continue
+      if (s.owner === uid) s.deleteState = deletionState(s, swaps)
+      const related = swaps.filter(x => x.sa === s.id || x.sb === s.id)
+      s.pendingCount = related.filter(x => x.status === 'pending').length
+      s.requiredPrograms = [...new Set(related.filter(x => x.status === 'active')
+        .map(x => person(x.sa === s.id ? x.b : x.a).program))]
+      if (s.team_name) {
+        s.history = history.filter(e => e.sid === s.id).slice(0, 30)
+        s.workload = {}
+        for (const x of related.filter(x => ['pending', 'active'].includes(x.status))) {
+          const who = x.sa === s.id ? x.a : x.b
+          s.workload[who] = (s.workload[who] || 0) + 1
+        }
+        s.contributions = {}
+        for (const x of related.filter(x => x.status === 'done')) {
+          const who = x.sa === s.id ? x.a : x.b
+          s.contributions[who] = (s.contributions[who] || 0) + 1
+        }
+      }
       s.archive = archive.filter(f => f.sid === s.id)
         .map(f => ({ version: f.version, questions: JSON.parse(f.questions) }))
-      s.results = mine
+      s.results = swaps
         .filter((x) => x.status === 'done' && (s.id === x.sa || s.id === x.sb))
         .map((x) => ({
           mode: 'exchange',
@@ -236,6 +268,7 @@ async function operations(sql) {
     }
     return {
       uid,
+      teammates: [...teammates],
       users: users.map(({ id, name, program, nim, department }) =>
         id === uid ? { id, name, program, nim, department } : { id, name: name + (demo.some(u => u.id === id) && uid >= 1001 ? ' (demo)' : ''), program }),
       programs,
@@ -279,7 +312,7 @@ async function operations(sql) {
   const volunteers = new Set((await sql`SELECT uid,sid FROM volunteers`).map(v => v.uid + ':' + v.sid))
   const hasVolunteered = (uid, sid) => volunteers.has(uid + ':' + sid)
   function blocked(uid, s, swaps) {
-    if (s.owner === uid)
+    if (s.members.includes(uid))
       return 'Kamu adalah pemilik riset ini. Bagikan tautan kepada mahasiswa lain.'
     if (hasVolunteered(uid, s.id)) return 'Kamu sudah mengisi riset ini.'
     if (s.paused) return 'Riset ini sedang diarsipkan.'
@@ -304,7 +337,7 @@ async function operations(sql) {
     await sql`INSERT INTO volunteers (sid,uid,answers,submitted)
       VALUES (${s.id},${uid},${JSON.stringify(values)},${Date.now()})`
     await discardInvalidOffers()
-    await notify(s.owner, 'Ada jawaban sukarela baru untuk “' + s.title + '”.', s.id)
+    for (const member of s.members) await notify(member, 'Ada jawaban sukarela baru untuk “' + s.title + '”.', s.id)
   }
   async function linked(key, token, guest, body) {
     const { studies, swaps } = await read()
@@ -325,13 +358,15 @@ async function operations(sql) {
       return {
         study: { title, desc, topic: s.topic, topics: s.topics, poster: s.poster, type, minutes, task, url, audience, questions, version: s.version },
         campus,
-        owner: person(s.owner).name + (demo.some(u => u.id === s.owner) ? ' (demo)' : ''),
+        owner: s.team_name || person(s.owner).name + (demo.some(u => u.id === s.owner) ? ' (demo)' : ''),
         account: account || null,
         name: person(account)?.name,
         offers: account
           ? studies
-              .filter((o) => o.owner === account && !blocked(s.owner, o, swaps))
-              .map(({ id, title }) => ({ id, title }))
+              .filter(o => o.members.includes(account))
+              .flatMap(o => s.members.filter(peer => !together(studies, account, peer) && !blocked(peer, o, swaps))
+                .map(peer => s.team_name ? { id: o.id, title: o.title, peer, name: person(peer).name }
+                  : { id: o.id, title: o.title }))
           : [],
         programs,
       }
@@ -339,7 +374,7 @@ async function operations(sql) {
     check(body && body.account === (account || null), 'Akun berubah. Muat ulang formulir.')
     if (body.action === 'offer') {
       check(account, 'Masuk terlebih dahulu untuk mengajak tukar.')
-      await change(account, token, 'offer', { id: s.id, own: body.own })
+      await change(account, token, 'offer', { id: s.id, own: body.own, peer: body.peer })
       return { offered: true }
     }
     if (!account) {
@@ -367,31 +402,40 @@ async function operations(sql) {
     const { studies, swaps } = await read()
     const study = (id) => studies.find((s) => s.id === id)
     const s = study(body.id)
-    if (action === 'switch') {
+    if (action === 'team') {
+      await teams.change(s, uid, body, swaps)
+    } else if (action === 'switch') {
       check(demo.some(u => u.id === uid) && demo.some(u => u.id === body.uid))
       await sql`UPDATE logins SET uid=${body.uid} WHERE token=${token}`
     } else if (action === 'read') {
       await sql`UPDATE notices SET seen=1 WHERE uid=${uid}`
     } else if (action === 'save') {
-      check(s && s.owner !== uid)
+      check(s && !s.members.includes(uid))
       if (body.saved) await sql`INSERT INTO saved VALUES (${uid},${s.id}) ON CONFLICT DO NOTHING`
       else await sql`DELETE FROM saved WHERE uid=${uid} AND sid=${s.id}`
     } else if (action === 'create') {
       const spec = validateStudy(body, users)
       await updatePoster(spec, body.posterUpload)
-      await sql`INSERT INTO studies (owner,spec,share_key,created)
-        VALUES (${uid},${JSON.stringify(spec)},${randomUUID()},${Date.now()})`
+      const [created] = await sql`INSERT INTO studies (owner,spec,share_key,created)
+        VALUES (${uid},${JSON.stringify(spec)},${randomUUID()},${Date.now()}) RETURNING id`
+      if (body.team) await teams.change({ ...created, owner: uid, title: spec.title, members: [uid], pendingMembers: [] },
+        uid, { op: 'start', name: body.team.name, identifier: body.team.identifier }, swaps)
     } else if (action === 'delete') {
       check(s && s.owner === uid, 'Hanya pemilik yang bisa menghapus riset ini.')
       check(!s.held, 'Masih ada pertukaran aktif. Selesaikan atau sepakati pembatalan bersama pasangan.')
       check(body.confirmed === true && body.deleteState === deletionState(s, swaps),
         'Data riset berubah. Tutup dialog dan periksa kembali sebelum menghapus.')
+      for (const member of [...s.members, ...s.pendingMembers]) {
+        if (member !== uid) await notify(member, 'Ketua menghapus riset “' + s.title + '”.')
+      }
+      await sql`DELETE FROM team_events WHERE sid=${s.id}`
+      await sql`DELETE FROM study_members WHERE sid=${s.id}`
       for (const x of swaps.filter(x => x.sa === s.id || x.sb === s.id)) {
         if (x.status === 'pending') {
           await sql`UPDATE swaps SET status='cancelled', aa=NULL, ab=NULL, updated=${Date.now()}
             WHERE id=${x.id}`
-          await notify(x.a === uid ? x.b : x.a,
-            'Pertukaran dengan ' + first(uid) + ' dibatalkan karena riset telah dihapus.')
+          await notify(x.sa === s.id ? x.b : x.a,
+            'Ajakan untuk “' + s.title + '” dibatalkan karena riset telah dihapus.')
         } else if (x.status === 'done') {
           // aa answers sb, ab answers sa. Keep the other researcher's result.
           await sql`UPDATE swaps SET ${sql(x.sa === s.id ? 'ab' : 'aa')}=NULL WHERE id=${x.id}`
@@ -406,7 +450,7 @@ async function operations(sql) {
       await sql`UPDATE studies SET spec='{"deleted":true}', paused=1, share_key=${randomUUID()}
         WHERE id=${s.id}`
     } else if (action === 'edit') {
-      check(s && s.owner === uid, 'Hanya pemilik yang dapat mengedit riset.')
+      check(s && s.members.includes(uid), 'Hanya pemilik atau anggota aktif yang dapat mengedit riset.')
       check(body.revision === s.revision, 'Riset sudah diubah. Tutup editor dan buka kembali.')
       const spec = validateStudy(body, users, s)
       check(spec.target >= s.count + s.held,
@@ -430,6 +474,7 @@ async function operations(sql) {
             await notify(isA ? x.b : x.a, 'Formulir “' + spec.title + '” diperbarui. Buka ulang sebelum mengisi.')
         }
       }
+      if (s.team_name) await teams.log(s.id, uid, 'menyimpan revisi ' + spec.revision + ' · formulir v' + spec.version)
       await updatePoster(spec, body.posterUpload, s.poster)
       await sql`UPDATE studies SET spec=${JSON.stringify(spec)} WHERE id=${s.id}`
       await discardInvalidOffers()
@@ -448,18 +493,21 @@ async function operations(sql) {
       await recordVolunteer(uid, s, swaps, body)
     } else if (action === 'offer') {
       const o = study(body.own)
-      check(o?.owner === uid && s && s.owner !== uid, 'Pilih risetmu dan riset mahasiswa lain.')
+      const peer = body.peer ?? s?.owner
+      check(o?.members.includes(uid) && s?.members.includes(peer) && !s.members.includes(uid),
+        'Pilih risetmu dan penerima ajakan yang aktif.')
+      check(!together(studies, uid, peer), 'Tidak bisa bertukar dengan rekan satu tim.')
       check(o.open && s.open, 'Salah satu riset sudah ditutup atau penuh.')
       check(
         accepts(s.audience, person(uid).program) &&
-          accepts(o.audience, person(s.owner).program),
+          accepts(o.audience, person(peer).program),
         'Program studi tidak sesuai dengan kriteria responden.',
       )
       check(
-        !hasVolunteered(uid, s.id) && !hasVolunteered(s.owner, o.id),
+        !hasVolunteered(uid, s.id) && !hasVolunteered(peer, o.id),
         'Salah satu dari kalian sudah mengisi riset ini secara sukarela. Pilih riset lain.',
       )
-      const pair = { a: uid, b: s.owner, sa: o.id, sb: s.id }
+      const pair = { a: uid, b: peer, sa: o.id, sb: s.id }
       check(
         !conflict(
           pair,
@@ -468,8 +516,8 @@ async function operations(sql) {
         'Salah satu riset sudah pernah diisi atau sedang dipertukarkan oleh pasangan ini.',
       )
       await sql`INSERT INTO swaps (a,b,sa,sb,status,updated)
-        VALUES (${uid},${s.owner},${o.id},${s.id},'pending',${Date.now()})`
-      await notify(s.owner, first(uid) + ' mengajakmu bertukar untuk riset “' + s.title + '”.')
+        VALUES (${uid},${peer},${o.id},${s.id},'pending',${Date.now()})`
+      await notify(peer, first(uid) + ' mengajakmu bertukar untuk riset “' + s.title + '”.')
     } else {
       const x = swaps.find((y) => y.id === body.id)
       check(x && (x.a === uid || x.b === uid), 'Pertukaran tidak ditemukan.')

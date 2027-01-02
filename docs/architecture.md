@@ -40,8 +40,10 @@ flowchart TB
 - [Routing](../server/index.js) serves account pages, shared forms, posters and the JSON API. A shared link can open a survey without signing in. Swapping requires an account.
 - [Business rules](../server/store.js) check eligibility and capacity on the server. Transactions serialize competing writes so a final slot cannot be claimed twice.
 - [Deadline processing](../server/deadlines.js) runs through the store, including a check every minute while the server is running. No external scheduler is required.
-- [Poster processing](../server/posters.js) uses Sharp. PostgreSQL holds both display sizes. The browser builds CSV files from results visible to the owner.
+- [Poster processing](../server/posters.js) uses Sharp. PostgreSQL holds both display sizes. The browser builds CSV files from results visible to the owner and accepted members.
 - [Google Forms import](../src/GoogleForms.gs) copies a questionnaire into a draft. Existing responses remain in Google Forms and later changes do not sync.
+
+- [Team management](../server/teams.js) checks permissions inside the same serialized writes as form and exchange updates. Invitations, membership and personal exchange obligations are distinct. Shared results include only completed exchanges and volunteer responses.
 
 ## Response visibility
 
@@ -49,12 +51,12 @@ flowchart TB
 flowchart TD
   A[Choose a study] --> B{Participation}
   B -->|Volunteer| C[Submit eligible response]
-  C --> D[Owner can view results]
+  C --> D[Study team can view results]
   B -->|Exchange| E[Offer an eligible study]
   E --> F[Partner accepts and reserves two slots]
   F --> G[First submission stays locked]
   G --> H{Second response in time?}
-  H -->|Yes| I[Both owners see results]
+  H -->|Yes| I[Both study teams see results]
   H -->|No| J[Close exchange and release slots]
   F -->|Neither submits before timeout| J
   J --> K[If one submitted, prioritize their study for 24 hours]

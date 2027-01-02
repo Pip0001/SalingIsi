@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.4.0 — Tim Riset dan Kolaborasi
+
+- Buat riset kelompok atau bentuk tim dari riset individu. Undang lewat NIM atau email kampus. Undangan masuk di aplikasi.
+- Ketua dan anggota aktif berbagi formulir, riwayat revisi, hasil dan ekspor CSV. Ketua mengatur keanggotaan, arsip dan penghapusan.
+- Pilih penerima ajakan. Setiap pertukaran menjadi tanggung jawab pribadi dan kontribusi tercatat setelah kedua pihak selesai.
+
+[Coba demo](https://pip0001.github.io/SalingIsi/) · [Panduan dan pembaruan PostgreSQL](https://github.com/Pip0001/SalingIsi/blob/v1.4.0/README.id.md#tim-riset-dan-kolaborasi)
+
 ## v1.3.1 — Gmail API
 
 - Server mengirim kode verifikasi dalam format teks dan HTML melalui Gmail API dengan izin `gmail.send`.

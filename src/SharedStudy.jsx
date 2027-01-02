@@ -192,22 +192,23 @@ export function SharedStudy({ shareKey }) {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault()
-                      send({ action: 'offer', own: Number(own) })
+                      const offer = data.offers[Number(own)]
+                      send({ action: 'offer', own: offer.id, peer: offer.peer })
                     }}
                   >
                     <label>
                       Riset yang kamu tawarkan
                       <Select required value={own} onChange={(e) => setOwn(e.target.value)}>
                         <option value="">Pilih riset aktif</option>
-                        {data.offers.map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.title}
+                        {data.offers.map((o, i) => (
+                          <option key={i} value={i}>
+                            {o.title}{o.name && ' → ' + o.name}
                           </option>
                         ))}
                       </Select>
                     </label>
                     <small>
-                      Setelah {data.owner} menerima ajakan, kalian saling mengisi. Hasil terbuka
+                      Setelah {data.offers[own]?.name || data.owner} menerima ajakan, kalian saling mengisi. Hasil terbuka
                       saat keduanya selesai.
                     </small>
                     <button disabled={busy} className="primary">

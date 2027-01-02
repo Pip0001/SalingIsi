@@ -1,3 +1,4 @@
+import { TeamPanel } from './Teams'
 import { Auth } from './Auth'
 import { SharedStudy } from './SharedStudy'
 import React, { useState, useRef, useEffect } from 'react'
@@ -165,9 +166,10 @@ function App() {
   const user = (id) => data.users.find((u) => u.id === id)
   const study = (id) => data.studies.find((s) => s.id === id)
   const me = user(data.uid)
-  const myStudies = data.studies.filter((s) => s.owner === me.id)
+  const myStudies = data.studies.filter((s) => s.members.includes(me.id))
   const exchange = (id) => data.exchanges.find((x) => x.id === id)
   const dialogs = {
+    team: TeamPanel,
     info: Help,
     notices: Notices,
     study: StudyDetail,
@@ -184,6 +186,8 @@ function App() {
   // Another tab may delete a study while a dialog is open here.
   const outdated = dialog && (
     (['study', 'results', 'deleteStudy', 'create'].includes(dialog.kind) && dialog.id && !study(dialog.id)) ||
+    (dialog.id && ['results','create','deleteStudy','team'].includes(dialog.kind) && !myStudies.some(s => s.id === dialog.id)) ||
+    (dialog.kind === 'deleteStudy' && study(dialog.id)?.owner !== me.id) ||
     (dialog.back && !study(dialog.back)) ||
     (['exchange', 'finished'].includes(dialog.kind) && !exchange(dialog.id))
   )
@@ -392,7 +396,7 @@ function Help() {
           [
             ClipboardList,
             'Buat riset untuk bertukar',
-            'Siapkan kuesioner atau tautan uji aplikasi beserta pertanyaan umpan balik.',
+            'Pilih Individu atau Kelompok. Untuk bergabung dengan tim, buka Riset Saya → Undangan. Anggota berbagi hasil dan bertukar atas nama sendiri.',
           ],
           [
             Search,

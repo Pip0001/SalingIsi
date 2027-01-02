@@ -1,4 +1,4 @@
-# API SalingIsi v1.3.1
+# API SalingIsi v1.4.0
 
 [README](../README.md) · [Panduan](../README.id.md) · [Skema data](database.md)
 
@@ -23,11 +23,11 @@ Kata sandi baru minimal 10 karakter setelah spasi tepi dipangkas dan maksimal 12
 
 ## Riset dan pertukaran
 
-Semua POST di dua tabel berikut memerlukan sesi dan **`as` berupa angka yang sama dengan `uid` dari GET /state**. Server mengembalikan snapshot baru seperti GET /state dengan `uid, users, programs, campus, studies, exchanges, saved, notices`. Hasil dan riwayat versi hanya tersedia bagi pemilik. Gunakan snapshot terbaru setelah setiap perubahan.
+Semua POST di dua tabel berikut memerlukan sesi dan **`as` berupa angka yang sama dengan `uid` dari GET /state**. Server mengembalikan snapshot baru seperti GET /state dengan `uid, users, programs, campus, studies, exchanges, saved, notices`. Hasil dan riwayat versi hanya tersedia bagi pemilik dan anggota aktif. Gunakan snapshot terbaru setelah setiap perubahan.
 
 | POST | Properti tambahan | Fungsi |
 | --- | --- | --- |
-| `/create` | Definisi riset | Membuat formulir |
+| `/create` | Definisi riset, opsional `team: {name, identifier}` | Membuat formulir |
 | `/edit` | `id, revision` dan definisi lengkap | Menolak revisi usang |
 | `/pause` | `id, paused` boolean | Mengarsipkan atau membuka kembali |
 | `/delete` | `id, confirmed:true, deleteState` dari snapshot | Hapus setelah konfirmasi. Pertukaran aktif harus selesai dulu. |
@@ -37,12 +37,26 @@ Semua POST di dua tabel berikut memerlukan sesi dan **`as` berupa angka yang sam
 
 | POST | Properti tambahan | Perubahan |
 | --- | --- | --- |
-| `/offer` | `id` riset tujuan dan `own` ID riset sendiri | Ajakan baru berstatus `pending` |
+| `/offer` | `id` riset tujuan dan `own` ID riset individu atau tim, opsional `peer` ID penerima (default ketua) | Ajakan baru berstatus `pending` |
 | `/accept`, `/reject` | `id` pertukaran | Penerima memilih `active` atau `rejected` |
 | `/cancel` | `id` pertukaran | Pengirim menarik ajakan tertunda |
 | `/requestCancel` | `id` pertukaran | Minta pembatalan saat aktif |
 | `/approveCancel`, `/declineCancel` | `id` pertukaran | Pasangan menyetujui atau menolak pembatalan |
 | `/submit` | `id` pertukaran dan isian riset pasangan | Jawaban pertama terkunci hingga keduanya mengirim dan status menjadi `done` |
+
+### Tim
+
+POST `/team` memakai `as`, `id` riset dan `op`. Untuk tim demo gunakan identifier `demo-17` untuk Nara. Untuk akun biasa gunakan NIM atau email kampus yang terdaftar.
+
+| op | Parameter dan izin |
+| --- | --- |
+| start | Pemilik individu mengirim `name` dan opsional `identifier` |
+| invite | Ketua mengirim `identifier` |
+| revoke, transfer, remove | Ketua mengirim `target` berupa ID mahasiswa |
+| join, decline | Penerima undangan |
+| leave | Anggota aktif selain ketua |
+
+`members` mencakup ketua dan anggota aktif. `invited` berlaku bagi pengguna saat ini. Hanya ketua menerima `pendingMembers`. Tim menerima `history`, `workload` dan `contributions`. Untuk tautan kelompok, gunakan pasangan `id` dan `peer` dari `offers` sebagai `own` dan `peer`. Ajakan hanya dapat dijawab oleh penerimanya.
 
 Waktu berupa milidetik Unix. `deadline` berlaku selama 72 jam setelah diterima. Jika ada permintaan pembatalan, batas respons `cancelDue` adalah 24 jam dengan tenggat awal tetap berlaku. Lihat [alur status](architecture.md#response-visibility).
 
